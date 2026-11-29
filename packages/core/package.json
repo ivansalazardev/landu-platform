@@ -1,0 +1,19 @@
+{
+  "name": "landu-platform",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Landu B2B Managed Marketplace — Modular Monolith Core (Vertical Packs, Hybrid Top 3 Engine, Milestone State Machine & Double-Entry Escrow Ledger)",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Landu — Managed Marketplace B2B de Automatización e IA con Top 3 Auditado</title>
+  <meta name="description" content="Convierte tu cuello de botella operativo en 3 propuestas técnicas a precio cerrado, auditadas y comparables en 7 días, con pagos protegidos por hitos en Escrow SEPA." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Sticky Navigation -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" onclick="setView('landing')" aria-label="Inicio Landu">
+        <span class="brand-mark">L</span>
+        <span>Landu</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Navegación principal">
+        <button class="nav-tab active" data-view="landing" onclick="setView('landing')">Propuesta Dual</button>
+        <button class="nav-tab" data-view="brief" onclick="setView('brief')">1. AI Brief Builder</button>
+        <button class="nav-tab" data-view="top3" onclick="setView('top3')">2. Comparador Top 3 &amp; Escrow</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="btn btn-outline btn-sm" onclick="setView('landing'); setAudience('proveedores'); document.getElementById('provider-form-anchor').scrollIntoView({behavior:'smooth'});">
+          Soy Proveedor
+        </button>
+        <button class="btn btn-primary btn-sm" onclick="setView('brief')">
+          Estructurar Reto (15 min)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== VIEW 1: DUAL LANDING ==================== -->
+    <section id="view-landing" class="view-section active">
+      <div class="hero-grid">
+        <div>
+          <div class="audience-switch" role="tablist" aria-label="Perfil de visitante">
+            <button id="sw-empresas" class="switch-btn active" role="tab" onclick="setAudience('empresas')">Para Empresas (Demanda)</button>
+            <button id="sw-proveedores" class="switch-btn" role="tab" onclick="setAudience('proveedores')">Para Boutiques Tech (Oferta)</button>
+          </div>
+
+          <!-- Empresas Hero -->
+          <div id="hero-empresas">
+            <h1>Las 3 mejores propuestas técnicas a precio cerrado, auditadas en 7 días.</h1>
+            <p class="hero-lead">
+              Landu transforma un problema operativo difuso en un pliego técnico estandarizado, filtra el mercado entre boutiques de IA y automatización verificadas, y custodia cada euro en <strong>Escrow por hitos</strong> hasta la puesta en producción.
+            </p>
+            <div class="hero-cta-row">
+              <button class="btn btn-primary" onclick="setView('brief')">Probar AI Brief Builder →</button>
+              <button class="btn btn-outline" onclick="setView('top3')">Ver Panel Comparativo Top 3</button>
+            </div>
+            <div class="hero-proof-strip">
+              <div class="proof-item">
+                <strong>0 €</strong>
+                <span>Coste de licencia para la empresa</span>
+              </div>
+              <div class="proof-item">
+                <strong>≤ 7 días</strong>
+                <span>Del reto al Top 3 comparable</span>
+              </div>
+              <div class="proof-item">
+                <strong>20/40/30/10</strong>
+                <span>Pagos protegidos en Escrow SEPA</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Proveedores Hero -->
+          <div id="hero-proveedores" style="display:none;">
+            <h1>Cero preventa fría. Compite solo en retos de 15k–45k € con presupuesto validado.</h1>
+            <p class="hero-lead">
+              Seleccionamos únicamente <strong>25–30 boutiques técnicas fundadoras en España</strong> (6 a 25 ingenieros). Recibe pliegos claros sin ambigüedad, compite contra un máximo de 4 especialistas y cobra automáticamente al validar cada hito.
+            </p>
+            <div class="hero-cta-row">
+              <button class="btn btn-primary" onclick="document.getElementById('provider-form-anchor').scrollIntoView({behavior:'smooth'})">
+                Solicitar Plaza Founding Partner →
+              </button>
+              <button class="btn btn-outline" onclick="setView('brief')">Ver Ejemplo de Pliego que Recibirás</button>
+            </div>
+            <div class="hero-proof-strip">
+              <div class="proof-item">
+                <strong>0 €/mes</strong>
+                <span>Cuota fija Año 1 Founding Partner</span>
+              </div>
+              <div class="proof-item">
+                <strong>10 % éxito</strong>
+                <span>Solo sobre hitos cobrados</span>
+              </div>
+              <div class="proof-item">
+                <strong>5 días hábiles</strong>
+                <span>Silencio positivo en cobros</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right-side Executive Spec Card -->
+        <aside class="spec-card">
+          <div id="spec-empresas">
+            <div class="spec-card-header">
+              <span class="spec-kicker">Vertical de Lanzamiento · España</span>
+              <span class="badge badge-forest">MVP Activo</span>
+            </div>
+            <ul class="spec-list">
+              <li class="spec-row">
+                <span>Foco operativo</span>
+                <strong>Automatización, APIs ERP e IA Aplicada</strong>
+              </li>
+              <li class="spec-row">
+                <span>Empresa ideal</span>
+                <strong>PYMEs y Mid-Market (30–150 emp.)</strong>
+              </li>
+              <li class="spec-row">
+                <span>Ticket estándar</span>
+                <strong>15.000 € – 45.000 € (5–10 sem.)</strong>
+              </li>
+              <li class="spec-row">
+                <span>Filtro de propuestas</span>
+                <strong>Rúbrica 100 pts (LLM + Experto)</strong>
+              </li>
+              <li class="spec-row">
+                <span>Garantía legal</span>
+                <strong>MSA/SOW + Mediación 72h + RC 300k€</strong>
+              </li>
+            </ul>
+          </div>
+
+          <div id="spec-proveedores" style="display:none;">
+            <div class="spec-card-header">
+              <span class="spec-kicker">Reglas Founding Partner</span>
+              <span class="badge badge-forest">Plazas Limitadas: 30</span>
+            </div>
+            <ul class="spec-list">
+              <li class="spec-row">
+                <span>Perfil admitido</span>
+                <strong>Boutiques de 6 a 25 profesionales</strong>
+              </li>
+              <li class="spec-row">
+                <span>Competidores por reto</span>
+                <strong>Máx. 6–8 invitados → Top 3 final</strong>
+              </li>
+              <li class="spec-row">
+                <span>Protección anti-curiosos</span>
+                <strong>Pain Score ≥ 13/20 + Presupuesto</strong>
+              </li>
+              <li class="spec-row">
+                <span>Paridad tarifaria</span>
+                <strong>Tarifas iguales a mercado directo</strong>
+              </li>
+              <li class="spec-row">
+                <span>Seguridad de cobro</span>
+                <strong>Fondos depositados antes del hito</strong>
+              </li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Empresas Details -->
+      <div id="section-empresas-body">
+        <div class="section-block">
+          <span class="section-eyebrow">Proceso Estandarizado de Extremo a Extremo</span>
+          <h2>Cómo eliminamos 6 semanas de incertidumbre y presupuestos incomparables</h2>
+          <p class="section-desc">
+            En lugar de entregarte un listado de 20 agencias comerciales, Landu actúa como tu capa técnica de compras y custodia durante toda la ejecución.
+          </p>
+          <div class="steps-grid">
+            <div class="step-card">
+              <div class="step-num">01 / BRIEF IA (15 MIN)</div>
+              <h3>Pliego Técnico Sin Ambigüedad</h3>
+              <p>Nuestro asistente traduce tu proceso manual en requisitos cerrados, integraciones reales, exclusiones y 4 hitos medibles.</p>
+            </div>
+            <div class="step-card">
+              <div class="step-num">02 / RED CURADA</div>
+              <h3>Licitación Privada a 6–8 Boutiques</h3>
+              <p>Solo invitamos a ingenierías con casos verificados por teléfono y capacidad disponible. Todas cotizan sobre la misma plantilla.</p>
+            </div>
+            <div class="step-card">
+              <div class="step-num">03 / ALGORITMO TOP 3</div>
+              <h3>Comparativa Homogénea (100 pts)</h3>
+              <p>Puntuamos solvencia técnica, historial real, paridad de tarifas y riesgos ocultos. Recibes solo los 3 finalistas con veredicto imparcial.</p>
+            </div>
+            <div class="step-card">
+              <div class="step-num">04 / ESCROW Y MEDIACIÓN</div>
+              <h3>Pagas al Validar Cada Hito</h3>
+              <p>Contrato marco MSA/SOW listo en 24h, cuenta segregada SEPA por fases (20/40/30/10) y mediación técnica independiente en 72h.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <span class="section-eyebrow">Posicionamiento Real</span>
+          <h2>Por qué Landu no es un directorio de leads ni una plataforma freelance</h2>
+          <div class="table-wrap">
+            <table class="clean-table">
+              <thead>
+                <tr>
+                  <th>Dimensión Crítica</th>
+                  <th>Directorios (Clutch, Sortlist)</th>
+                  <th>Marketplaces Freelance</th>
+                  <th class="col-highlight">Landu (Managed Marketplace)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Selección de Oferta</strong></td>
+                  <td>Listado abierto; el cliente recibe 10+ llamadas comerciales.</td>
+                  <td>Perfiles individuales sin respaldo de equipo multidisciplinar.</td>
+                  <td class="col-highlight">Curación cerrada por IA + experto limitada a <strong>Top 3 comparable</strong>.</td>
+                </tr>
+                <tr>
+                  <td><strong>Comparabilidad</strong></td>
+                  <td>Cada agencia envía un PDF distinto imposible de cotejar.</td>
+                  <td>Presupuestos por horas sin arquitectura cerrada.</td>
+                  <td class="col-highlight">Plantilla única: precio cerrado, horas por rol y coste mensual post-entrega.</td>
+                </tr>
+                <tr>
+                  <td><strong>Intermediación en Entrega</strong></td>
+                  <td>Ninguna (desaparecen al pasar el contacto).</td>
+                  <td>Facturación básica sin mediación técnica profunda.</td>
+                  <td class="col-highlight"><strong>Activa:</strong> MSA/SOW estándar, Escrow SEPA por hitos y mediación 72h.</td>
+                </tr>
+                <tr>
+                  <td><strong>Fuente de Confianza</strong></td>
+                  <td>Reseñas públicas sesgables.</td>
+                  <td>Estrellas subjetivas post-encargo.</td>
+                  <td class="col-highlight">Datos reales de cumplimiento en plazo, desviación y verificación telefónica.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Proveedores Details + Onboarding Form -->
+      <div id="section-proveedores-body" style="display:none;">
+        <div class="section-block" id="provider-form-anchor">
+          <span class="section-eyebrow">Incorporación Supply-First (Cupo Inicial: 30 Boutiques)</span>
+          <h2>Solicita tu auditoría de entrada como Founding Partner</h2>
+          <p class="section-desc">
+            Registra tu ficha técnica base. Validamos manualmente a cada boutique con 2 referencias reales para asegurar que nunca compitas contra agencias generalistas ni vendedores de humo.
+          </p>
+
+          <div class="workspace-grid">
+            <form class="panel" onsubmit="submitProviderApplication(event)" style="display:flex;flex-direction:column;gap:14px;">
+              <div class="field-group">
+                <label class="field-label" for="p-name">Nombre de la Boutique / Razón Social</label>
+                <input id="p-name" type="text" required placeholder="Ej. Kinetix Ops Lab S.L." />
+              </div>
+
+              <div class="field-row">
+                <div class="field-group">
+                  <label class="field-label" for="p-team">Tamaño del equipo (personas)</label>
+                  <input id="p-team" type="number" min="1" max="200" value="12" required />
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="p-senior">% Perfiles Senior (&gt;5 años)</label>
+                  <input id="p-senior" type="number" min="0" max="100" value="65" required />
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field-group">
+                  <label class="field-label" for="p-rate">Tarifa media declarada (€/h)</label>
+                  <input id="p-rate" type="number" min="35" max="180" value="72" required />
+                  <span class="field-hint">Referencia para auditoría de paridad tarifaria</span>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="p-refs">¿Facilitáis 2 clientes para verificación telefónica?</label>
+                  <select id="p-refs">
+                    <option value="yes">Sí, 2 casos reales de los últimos 18 meses</option>
+                    <option value="no">No (confidencialidad total)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="p-stack">Especialidades y Conectores ERP dominados</label>
+                <input id="p-stack" type="text" required placeholder="Ej. Python, Agentes LLM, Azure AI, SAP B1, Business Central, Odoo" value="Python, Agentes LLM, Integración SAP B1 / Business Central" />
+              </div>
+
+              <label style="display:flex;align-items:flex-start;gap:10px;font-size:0.82rem;color:var(--ink-secondary);cursor:pointer;">
+                <input id="p-rc" type="checkbox" checked style="margin-top:3px;" />
+                <span>Confirmo disponibilidad de Seguro de Responsabilidad Civil TIC (≥ 300.000 €) y aceptación del acuerdo Founding Partner (0 € fijo, 10 % sobre hitos cobrados, paridad tarifaria y no elusión 18 meses).</span>
+              </label>
+
+              <button type="submit" class="btn btn-primary">Evaluar Pre-Cualificación Founding Partner →</button>
+
+              <div id="provider-result-box" style="display:none;padding:14px;border-radius:8px;border:1px solid var(--border-hairline);background:var(--bg-page);"></div>
+            </form>
+
+            <div class="panel">
+              <h3 style="margin-top:0;font-size:1rem;">Cómo te protege Landu frente al desgaste comercial</h3>
+              <ul class="spec-list" style="margin-top:16px;">
+                <li class="spec-row">
+                  <span>Filtro Anti-Curiosos</span>
+                  <strong>Solo enviamos retos con Pain Score ≥ 13/20</strong>
+                </li>
+                <li class="spec-row">
+                  <span>Tiempo de propuesta</span>
+                  <strong>Plantilla estandarizada de ≤ 35 min</strong>
+                </li>
+                <li class="spec-row">
+                  <span>Feedback competitivo</span>
+                  <strong>Si no ganas, la IA explica en qué cuartil quedaste</strong>
+                </li>
+                <li class="spec-row">
+                  <span>Cobro sin morosidad</span>
+                  <strong>Hito pre-depositado en vIBAN SEPA antes de producir</strong>
+                </li>
+                <li class="spec-row">
+                  <span>Efecto reputación</span>
+                  <strong>Cada hito cumplido a tiempo eleva tu puntuación Bayesiana</strong>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: AI BRIEF BUILDER ==================== -->
+    <section id="view-brief" class="view-section">
+      <div style="margin-bottom:24px;">
+        <span class="section-eyebrow">Módulo 1 · Captura Estandarizada de Retos</span>
+        <h2>AI Brief Builder: De problema operativo a Pliego Técnico en 15 minutos</h2>
+        <p class="section-desc" style="margin-bottom:0;">
+          Completa los 4 bloques guiados (o carga un caso real de PYME española) para generar al instante el pliego neutro, el cálculo de <em>Pain Score</em>, la alerta de riesgos ERP y la estructura de 4 hitos en Escrow.
+        </p>
+      </div>
+
+      <div class="preset-bar">
+        <span class="preset-label">Cargar ejemplo real:</span>
+        <button class="btn btn-outline btn-sm" onclick="loadBriefPreset('distribucion')">Distribución: Pedidos PDF → SAP B1</button>
+        <button class="btn btn-outline btn-sm" onclick="loadBriefPreset('industria')">Industria: Calidad IA → Business Central</button>
+        <button class="btn btn-outline btn-sm" onclick="loadBriefPreset('servicios')">Ingeniería: Copiloto Ofertas → Odoo</button>
+      </div>
+
+      <div class="workspace-grid">
+        <!-- Left: 4-Block Guided Interview -->
+        <div class="panel">
+          <div class="wizard-steps" role="tablist">
+            <button class="w-step active" onclick="setWizardStep(1)">
+              <span class="w-step-num">BLOQUE A</span>
+              <span class="w-step-title">Dolor y KPI</span>
+            </button>
+            <button class="w-step" onclick="setWizardStep(2)">
+              <span class="w-step-num">BLOQUE B</span>
+              <span class="w-step-title">Sistemas y ERP</span>
+            </button>
+            <button class="w-step" onclick="setWizardStep(3)">
+              <span class="w-step-num">BLOQUE C</span>
+              <span class="w-step-title">Seguridad</span>
+            </button>
+            <button class="w-step" onclick="setWizardStep(4)">
+              <span class="w-step-num">BLOQUE D</span>
+              <span class="w-step-title">Presupuesto</span>
+            </button>
+          </div>
+
+          <!-- Step 1 -->
+          <div class="form-step active">
+            <div class="field-group">
+              <label class="field-label" for="b-sector">Sector y tamaño aproximado de la empresa (anonimizado)</label>
+              <input id="b-sector" type="text" oninput="updateBriefPreview()" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="b-pain">P1. ¿Qué proceso concreto hoy es manual, lento o genera errores?</label>
+              <textarea id="b-pain" oninput="updateBriefPreview()"></textarea>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="b-cost">P2. Coste cuantificado actual (horas/semana, plantilla o fallos)</label>
+              <textarea id="b-cost" oninput="updateBriefPreview()"></textarea>
+              <span class="field-hint">Incluir cifras concretas mejora la precisión de las propuestas y el Pain Score.</span>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="b-kpi">P3. Métrica exacta de éxito a 60 días (Definition of Success)</label>
+              <input id="b-kpi" type="text" oninput="updateBriefPreview()" />
+            </div>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="form-step">
+            <div class="field-group">
+              <label class="field-label" for="b-erp">P4. Software / ERP principal con el que debe integrarse</label>
+              <input id="b-erp" type="text" oninput="updateBriefPreview()" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="b-infra">P5. ¿Entorno Cloud con API o Servidor Local (On-Premise)?</label>
+              <select id="b-infra" onchange="updateBriefPreview()">
+                <option value="onprem_unknown">On-Premise / Desconocemos si existe API abierta</option>
+                <option value="cloud_api">Cloud con API REST documentada disponible</option>
+              </select>
+              <span class="field-hint">Si la API no está confirmada, Landu inserta automáticamente una cláusula de validación segura en Hito 1.</span>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="b-format">P6. Formato en el que entran los datos originales</label>
+              <input id="b-format" type="text" oninput="updateBriefPreview()" />
+            </div>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="form-step">
+            <div class="field-group">
+              <label class="field-label" for="b-users">P7. Usuarios finales y perfil digital</label>
+              <input id="b-users" type="text" oninput="updateBriefPreview()" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="b-sec">P8. Restricciones de seguridad, RGPD o alojamiento</label>
+              <input id="b-sec" type="text" oninput="updateBriefPreview()" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="b-owner">P9. Sponsor interno con 2 h/semana para validar entregas</label>
+              <input id="b-owner" type="text" oninput="updateBriefPreview()" />
+            </div>
+          </div>
+
+          <!-- Step 4 -->
+          <div class="form-step">
+            <div class="field-row">
+              <div class="field-group">
+                <label class="field-label" for="b-weeks">P10. Plazo objetivo (semanas)</label>
+                <input id="b-weeks" type="number" min="4" max="20" value="8" oninput="updateBriefPreview()" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="b-budget">P11. Horquilla presupuestaria cómoda</label>
+                <select id="b-budget" onchange="updateBriefPreview()">
+                  <option value="15000-25000">15.000 € – 25.000 €</option>
+                  <option value="20000-35000" selected>20.000 € – 35.000 €</option>
+                  <option value="35000-55000">35.000 € – 55.000 €</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="b-decider">P12. Capacidad de decisión al recibir el Top 3 en 7 días</label>
+              <select id="b-decider" onchange="updateBriefPreview()">
+                <option value="yes_ceo_coo">Decisor directo (CEO / COO) con presupuesto listo este trimestre</option>
+                <option value="committee">Requiere comité interno adicional (3–5 semanas)</option>
+                <option value="exploring">Solo explorando precios orientativos para el próximo año</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="b-commit">Protocolo Anti-Window-Shopping (Experimento E5)</label>
+              <select id="b-commit" onchange="updateBriefPreview()">
+                <option value="deposit_300">Variante B: Depósito Reembolsable 300 € (descontado en Hito 1 / devolución 100% 24h)</option>
+                <option value="agenda_lock">Variante A: Gratuito con bloqueo de sesión de decisión en calendario</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="wizard-footer">
+            <button id="btn-w-prev" class="btn btn-outline btn-sm" onclick="setWizardStep(currentWizardStep - 1)">← Bloque anterior</button>
+            <button id="btn-w-next" class="btn btn-primary btn-sm" onclick="nextWizardStep()">Siguiente bloque →</button>
+          </div>
+        </div>
+
+        <!-- Right: Live Standardized RFP Preview -->
+        <div class="panel panel-sticky">
+          <div class="brief-doc-header">
+            <div>
+              <span class="spec-kicker">Pliego Técnico Generado en Vivo</span>
+              <div style="font-size:0.85rem;color:var(--ink-secondary);margin-top:4px;">
+                Benchmark Mercado: <strong id="rfp-benchmark" style="font-family:var(--font-mono);color:var(--ink-primary);">—</strong>
+              </div>
+            </div>
+            <span id="rfp-pain-badge" class="badge badge-forest">Pain Score —</span>
+          </div>
+
+          <div id="rfp-live-html" class="rfp-preview-box"></div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;">
+            <button class="btn btn-dark btn-sm" onclick="copyBriefMarkdown()">Copiar Pliego (.md)</button>
+            <button class="btn btn-outline btn-sm" onclick="downloadBriefMarkdown()">Descargar .md</button>
+            <button class="btn btn-primary btn-sm" style="margin-left:auto;" onclick="setView('top3')">Simular Top 3 Resultante →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: TOP 3 COMPARATOR & ESCROW ==================== -->
+    <section id="view-top3" class="view-section">
+      <div style="margin-bottom:22px;">
+        <span class="section-eyebrow">Módulo 3 &amp; 4 · Algoritmo Top 3 + Trust &amp; Delivery Layer</span>
+        <h2>Panel Comparativo Top 3 — Evaluación Homogénea Auditada</h2>
+        <p id="top3-challenge-banner" class="section-desc" style="margin-bottom:0;"></p>
+      </div>
+
+      <!-- 3 Candidate Cards -->
+      <div id="top3-cards-grid" class="top3-cards"></div>
+
+      <!-- Homogeneous Comparison Matrix -->
+      <div style="margin-top:28px;">
+        <h3 style="margin:0 0 12px;font-size:1.05rem;">Matriz Técnica y Financiera Lado a Lado</h3>
+        <div class="table-wrap">
+          <table class="clean-table">
+            <thead>
+              <tr>
+                <th>Variable Auditada</th>
+                <th class="col-highlight">Candidato A — Kinetix Ops Lab (91,5)</th>
+                <th>Candidato B — Nexo Industrial AI (86,0)</th>
+                <th>Candidato C — Vértice Datos B2B (81,5)</th>
+              </tr>
+            </thead>
+            <tbody id="top3-matrix-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Escrow & SOW Activation Modal -->
+  <div id="modal-escrow" class="modal-backdrop" onclick="if(event.target === this) closeEscrowModal()">
+    <div class="modal-dialog" role="dialog" aria-modal="true">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border-hairline);">
+        <div>
+          <span class="spec-kicker">Capa de Intermediación y Garantía</span>
+          <h3 id="modal-escrow-title" style="margin:4px 0 0;font-size:1.15rem;">Activación MSA/SOW y Escrow SEPA</h3>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="closeEscrowModal()">Cerrar ✕</button>
+      </div>
+
+      <div id="modal-escrow-body"></div>
+
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border-hairline);">
+        <button class="btn btn-outline btn-sm" onclick="closeEscrowModal()">Volver al Top 3</button>
+        <button class="btn btn-primary btn-sm" onclick="confirmEscrowSimulation()">Emitir MSA/SOW y vIBAN Hito 1 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><strong>Landu</strong> · Managed Marketplace B2B de Automatización e IA · Prototipo Funcional MVP 1</span>
+      <span>Pliego Estandarizado + Algoritmo Top 3 (100 pts) + Escrow SEPA 20/40/30/10</span>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
