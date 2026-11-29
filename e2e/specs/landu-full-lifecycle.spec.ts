@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 const API_BASE = process.env.API_BASE_URL ?? 'http://127.0.0.1:4000';
 
-test.describe('Landu Platform — Full EU MVP E2E Journey (Swiss Ledger)', () => {
+test.describe('Landu Platform — Full EU MVP E2E Journey (Prism Triad)', () => {
   test('Public Landing, Design System & SSR SEO Benchmark Calculator load with zero errors', async ({
     page,
   }) => {
@@ -11,9 +11,9 @@ test.describe('Landu Platform — Full EU MVP E2E Journey (Swiss Ledger)', () =>
     await expect(page.getByText('Landu')).toBeVisible();
     await expect(page.getByRole('link', { name: /AI Brief Builder/i }).first()).toBeVisible();
 
-    // 2. Swiss Ledger Design System showcase
+    // 2. Prism Triad Design System showcase
     await page.goto('/design-system');
-    await expect(page.getByText(/Swiss Ledger/i)).toBeVisible();
+    await expect(page.getByText(/Prism Triad/i)).toBeVisible();
 
     // 3. Public SSR SEO Calculator (/calculadora-precios)
     await page.goto('/calculadora-precios?erp=SAP+Business+One&proceso=erp_api_integration');

@@ -13,9 +13,9 @@ const ITEMS: Array<{
   max: number;
   color: string;
 }> = [
-  { key: 'technicalFit', label: 'Adecuación Técnica', max: 35, color: '#0F5C4A' },
-  { key: 'bayesianHistory', label: 'Historial Bayesiano', max: 25, color: '#2B6E5D' },
-  { key: 'netViability', label: 'Viabilidad & Paridad', max: 25, color: '#131619' },
+  { key: 'technicalFit', label: 'Adecuación Técnica', max: 35, color: '#0E4D58' },
+  { key: 'bayesianHistory', label: 'Historial Bayesiano', max: 25, color: '#1F8A70' },
+  { key: 'netViability', label: 'Viabilidad & Paridad', max: 25, color: '#111315' },
   { key: 'clarityAndRisk', label: 'Claridad & Riesgos', max: 15, color: '#A1540A' },
 ];
 

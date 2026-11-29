@@ -50,7 +50,7 @@ async function main() {
   // 2. All 7 Next.js SSR / Static Routes
   const routes = [
     ['/', ['Landu', 'AI Brief Builder']],
-    ['/design-system', ['Swiss Ledger', 'Landu']],
+    ['/design-system', ['Prism Triad', 'Landu']],
     ['/brief-builder', ['AI Brief Builder']],
     ['/challenges', ['Top 3']],
     ['/provider', ['Portal Proveedor']],
