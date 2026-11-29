@@ -1,0 +1,21 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: landu-postgres-eu
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-landu}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-landu_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-landu_platform}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-landu} -d ${POSTGRES_DB:-landu_platform}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - landu_pgdata:/var/lib/postgresql/data
+
+volumes:
+  landu_pgdata:
