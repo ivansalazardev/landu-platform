@@ -13,7 +13,7 @@ import { LedgerService } from './ledger.service';
     },
     {
       provide: 'MANGOPAY_ESCROW_ADAPTER',
-      useClass: ProductionMangopayVibanAdapter,
+      useFactory: () => new ProductionMangopayVibanAdapter(),
     },
     LedgerService,
   ],
