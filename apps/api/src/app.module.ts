@@ -9,6 +9,7 @@ import { LedgerModule } from './modules/ledger/ledger.module';
 import { ProposalsModule } from './modules/proposals/proposals.module';
 import { ScoringModule } from './modules/scoring/scoring.module';
 import { SupplyModule } from './modules/supply/supply.module';
+import { WorkflowsModule } from './modules/workflows/workflows.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { SupplyModule } from './modules/supply/supply.module';
     CommsModule,
     ScoringModule,
     LedgerModule,
+    WorkflowsModule,
   ],
   controllers: [HealthController],
   providers: [
