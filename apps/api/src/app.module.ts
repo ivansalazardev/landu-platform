@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_PIPE } from '@nestjs/core';
 import { ZodValidationPipe } from 'nestjs-zod';
 import { HealthController } from './health/health.controller';
+import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { BriefingModule } from './modules/briefing/briefing.module';
 import { CommsModule } from './modules/comms/comms.module';
 import { ContractsModule } from './modules/contracts/contracts.module';
@@ -23,6 +24,7 @@ import { WorkflowsModule } from './modules/workflows/workflows.module';
     LedgerModule,
     WorkflowsModule,
     ContractsModule,
+    AnalyticsModule,
   ],
   controllers: [HealthController],
   providers: [
