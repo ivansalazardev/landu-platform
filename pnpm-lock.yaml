@@ -17,6 +17,15 @@ importers:
 
   apps/api:
     dependencies:
+      '@landu/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@landu/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@landu/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@nestjs/common':
         specifier: ^10.4.15
         version: 10.4.22(reflect-metadata@0.2.2)(rxjs@7.8.2)
