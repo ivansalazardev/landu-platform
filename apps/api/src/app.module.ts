@@ -4,9 +4,10 @@ import { ZodValidationPipe } from 'nestjs-zod';
 import { HealthController } from './health/health.controller';
 import { BriefingModule } from './modules/briefing/briefing.module';
 import { IdentityModule } from './modules/identity/identity.module';
+import { SupplyModule } from './modules/supply/supply.module';
 
 @Module({
-  imports: [IdentityModule, BriefingModule],
+  imports: [IdentityModule, BriefingModule, SupplyModule],
   controllers: [HealthController],
   providers: [
     {
