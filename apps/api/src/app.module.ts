@@ -3,11 +3,13 @@ import { APP_PIPE } from '@nestjs/core';
 import { ZodValidationPipe } from 'nestjs-zod';
 import { HealthController } from './health/health.controller';
 import { BriefingModule } from './modules/briefing/briefing.module';
+import { CommsModule } from './modules/comms/comms.module';
 import { IdentityModule } from './modules/identity/identity.module';
+import { ProposalsModule } from './modules/proposals/proposals.module';
 import { SupplyModule } from './modules/supply/supply.module';
 
 @Module({
-  imports: [IdentityModule, BriefingModule, SupplyModule],
+  imports: [IdentityModule, BriefingModule, SupplyModule, ProposalsModule, CommsModule],
   controllers: [HealthController],
   providers: [
     {
