@@ -1,11 +1,23 @@
 {
-  "name": "landu-platform",
+  "name": "@landu/core",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Landu B2B Managed Marketplace — Modular Monolith Core (Vertical Packs, Hybrid Top 3 Engine, Milestone State Machine & Double-Entry Escrow Ledger)",
+  "description": "Landu B2B Managed Marketplace — Pure Domain Core (Vertical Packs, Pain Score, Hybrid Top 3 Engine, Milestone State Machine & Double-Entry Escrow Ledger)",
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/esm/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/esm/index.d.ts",
+      "import": "./dist/esm/index.js",
+      "require": "./dist/cjs/index.js"
+    }
+  },
   "scripts": {
+    "build": "tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && node -e \"const fs=require('fs');fs.writeFileSync('dist/cjs/package.json',JSON.stringify({type:'commonjs'}));fs.writeFileSync('dist/esm/package.json',JSON.stringify({type:'module'}));\"",
     "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {

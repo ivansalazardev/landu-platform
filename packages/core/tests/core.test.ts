@@ -12,9 +12,13 @@ import {
 import {
   addBusinessDays,
   assertValidMilestoneTransition,
+  buildDeposit300LedgerTx,
+  buildDeposit300RefundLedgerTx,
   buildMilestoneFundingLedgerTx,
   buildMilestoneSettlementLedgerTx,
+  buildPartialRefundLedgerTx,
 } from '../src/domains/ledger/milestone-state-machine.js';
+import { calculatePainScore } from '../src/domains/briefing/pain-score.js';
 import {
   MangopayVibanEscrowAdapter,
   StripeConnectEscrowAdapter,
@@ -191,3 +195,41 @@ test('Milestone State Machine enforces legal paths, 5-business-day silent approv
   assert.equal(p1.pspProvider, 'stripe_connect');
   assert.equal(p2.pspProvider, 'mangopay');
 });
+
+test('calculatePainScore computes deterministic 0-20 score and injects Hito 1 clause when API unconfirmed', () => {
+  const result = calculatePainScore({
+    quantifiedCostText: '3 administrativos dedicando 28 h/semana (6.200 EUR/mes) y 4,5% errores',
+    successKpiText: 'Automatizar 90% de pedidos PDF en < 90 segundos con < 1,5% error',
+    deciderInvolvement: 'yes_ceo_coo',
+    commitmentMode: 'refundable_deposit_300',
+    apiConfirmed: false,
+    budgetMinEur: 20_000,
+    budgetMaxEur: 35_000,
+    erpSystem: 'SAP Business One',
+  });
+
+  assert.equal(result.painScore, 20);
+  assert.equal(result.qualified, true);
+  assert.equal(result.requiresHito1AssumptionClause, true);
+  assert.ok(result.hito1AssumptionClause?.includes('SAP Business One'));
+});
+
+test('Deposit 300 EUR, 24h auto-refund, and mediated partial refund maintain zero-sum invariant', () => {
+  const dep = buildDeposit300LedgerTx({ challengeId: 'ch-1', clientOrgId: 'org-c' });
+  assert.equal(dep.entries.reduce((s, e) => s + e.amountCents, 0), 0);
+
+  const refund = buildDeposit300RefundLedgerTx({ challengeId: 'ch-1', clientOrgId: 'org-c' });
+  assert.equal(refund.entries.reduce((s, e) => s + e.amountCents, 0), 0);
+
+  const partial = buildPartialRefundLedgerTx({
+    milestoneId: 'ms-2',
+    clientOrgId: 'org-c',
+    providerOrgId: 'org-p',
+    milestoneAmountCents: 1_000_000,
+    clientRefundCents: 400_000,
+  });
+  assert.equal(partial.entries.reduce((s, e) => s + e.amountCents, 0), 0);
+  assert.equal(partial.entries.find((e) => e.accountCode === 'PROVIDER_PAYABLE_90')?.amountCents, -540_000);
+  assert.equal(partial.entries.find((e) => e.accountCode === 'LANDU_COMMISSION_REVENUE')?.amountCents, -60_000);
+});
+
