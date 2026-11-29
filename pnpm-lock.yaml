@@ -63,6 +63,12 @@ importers:
 
   apps/web:
     dependencies:
+      '@landu/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@landu/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       next:
         specifier: ^15.2.4
         version: 15.5.29(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -72,6 +78,9 @@ importers:
       react-dom:
         specifier: ^19.0.0
         version: 19.3.1(react@19.3.1)
+      zod:
+        specifier: ^3.24.2
+        version: 3.25.76
     devDependencies:
       '@eslint/js':
         specifier: ^9.22.0
@@ -88,6 +97,9 @@ importers:
       eslint:
         specifier: ^9.22.0
         version: 9.39.5
+      tsx:
+        specifier: ^4.19.2
+        version: 4.23.15
       typescript:
         specifier: ^5.7.2
         version: 5.9.3
