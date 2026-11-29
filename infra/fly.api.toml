@@ -1,0 +1,35 @@
+# Fly.io Production Manifest — Landu Modular Monolith API (Strict EU Residency)
+app = "landu-api-eu"
+primary_region = "fra"
+
+[build]
+  dockerfile = "infra/Dockerfile.api"
+
+[env]
+  NODE_ENV = "production"
+  PORT = "4000"
+  LANDU_REGION = "eu-central-1"
+  LLM_ZDR_ENFORCED = "true"
+  LLM_ALLOWED_REGIONS = "eu-central-1,eu-west-1"
+  ESCROW_DEFAULT_PROVIDER = "stripe_connect"
+  VERIFACTU_ENV = "production"
+
+[http_service]
+  internal_port = 4000
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 2
+  processes = ["app"]
+
+  [[http_service.checks]]
+    grace_period = "15s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/health"
+
+[[vm]]
+  memory = "1gb"
+  cpu_kind = "shared"
+  cpus = 2
