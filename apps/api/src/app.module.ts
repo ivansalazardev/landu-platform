@@ -5,6 +5,7 @@ import { HealthController } from './health/health.controller';
 import { BriefingModule } from './modules/briefing/briefing.module';
 import { CommsModule } from './modules/comms/comms.module';
 import { IdentityModule } from './modules/identity/identity.module';
+import { LedgerModule } from './modules/ledger/ledger.module';
 import { ProposalsModule } from './modules/proposals/proposals.module';
 import { ScoringModule } from './modules/scoring/scoring.module';
 import { SupplyModule } from './modules/supply/supply.module';
@@ -17,6 +18,7 @@ import { SupplyModule } from './modules/supply/supply.module';
     ProposalsModule,
     CommsModule,
     ScoringModule,
+    LedgerModule,
   ],
   controllers: [HealthController],
   providers: [
