@@ -1,33 +1,35 @@
 /* ============================================================================
-   Landu Platform — Swiss Ledger B2B Design System (Propuesta 1 Oficial)
-   Warm Alabaster · Deep Ink · Alpine Forest · Burnished Amber
+   Landu Platform — Prism Triad B2B Design System (Propuesta 4 · C4 Oficial)
+   Studio Paper · Obsidian · Deep Petrol · Signal Sage · Outfit + Inter + Mono
    ============================================================================ */
 
 :root {
   /* Surfaces */
-  --bg-page: #f7f6f2;
+  --bg-page: #faf9f7;
   --bg-surface: #ffffff;
-  --bg-subtle: #efede7;
-  --bg-ink: #131619;
-  --bg-ink-elevated: #1e2328;
+  --bg-subtle: #f1efe9;
+  --bg-ink: #111315;
+  --bg-ink-elevated: #181c1f;
 
   /* Typography & Inks */
-  --ink-primary: #14171a;
-  --ink-secondary: #4c5560;
-  --ink-muted: #707984;
-  --ink-inverse: #f7f6f2;
-  --ink-inverse-muted: #a6b0ba;
+  --ink-primary: #111315;
+  --ink-secondary: #4a525a;
+  --ink-muted: #6c747e;
+  --ink-inverse: #faf9f7;
+  --ink-inverse-muted: #9ba3aa;
 
   /* Borders */
-  --border-hairline: #e2dfd6;
-  --border-strong: #c9c4b8;
-  --border-ink: #2a3036;
+  --border-hairline: #e4e1da;
+  --border-strong: #ccc8be;
+  --border-ink: #282e33;
 
-  /* Brand & Semantic Accents */
-  --accent-forest: #0f5c4a;
-  --accent-forest-hover: #0a4638;
-  --accent-forest-soft: #e6f1ee;
-  --accent-forest-border: #b8d9ce;
+  /* Brand & Semantic Accents (Prism Triad: Deep Petrol + Signal Sage) */
+  --accent-petrol: #0e4d58;
+  --accent-sage: #1f8a70;
+  --accent-forest: #0e4d58;
+  --accent-forest-hover: #0a3c45;
+  --accent-forest-soft: #e6f3f5;
+  --accent-forest-border: #b3d8de;
 
   --accent-amber: #a1540a;
   --accent-amber-soft: #fdf3e7;
@@ -44,13 +46,14 @@
   --radius-lg: 12px;
   --radius-pill: 999px;
 
-  --shadow-xs: 0 1px 2px rgba(19, 22, 25, 0.05);
-  --shadow-subtle: 0 1px 2px rgba(19, 22, 25, 0.04), 0 6px 18px rgba(19, 22, 25, 0.035);
-  --shadow-elevated: 0 12px 32px rgba(19, 22, 25, 0.09);
+  --shadow-xs: 0 1px 2px rgba(17, 19, 21, 0.05);
+  --shadow-subtle: 0 1px 2px rgba(17, 19, 21, 0.04), 0 6px 18px rgba(17, 19, 21, 0.035);
+  --shadow-elevated: 0 12px 32px rgba(17, 19, 21, 0.09);
 
   /* Fonts (loaded cleanly in RootLayout with instant system fallbacks) */
+  --font-display: "Outfit", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-serif: var(--font-display);
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Spacing & Container */

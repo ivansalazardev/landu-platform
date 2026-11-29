@@ -20,32 +20,32 @@ import {
 } from '@/components/ui';
 
 export const metadata: Metadata = {
-  title: 'Design System — Swiss Ledger',
+  title: 'Design System — Prism Triad (C4)',
   description:
-    'Sistema de diseño editorial industrial-suizo de Landu: logotipo oficial, tokens cromáticos, tipografía Newsreader + Inter + JetBrains Mono y componentes B2B.',
+    'Sistema visual oficial de Landu (Propuesta 4 · C4): logotipo Prism Triad con L custom, paleta Studio Paper + Obsidian + Deep Petrol + Signal Sage, tipografía Outfit + Inter + JetBrains Mono y componentes B2B.',
 };
 
 const COLOR_TOKENS = [
-  { name: 'Warm Alabaster', varName: '--bg-page', hex: '#F7F6F2', role: 'Fondo editorial principal' },
+  { name: 'Studio Paper', varName: '--bg-page', hex: '#FAF9F7', role: 'Fondo editorial principal' },
   { name: 'Pure Surface', varName: '--bg-surface', hex: '#FFFFFF', role: 'Tarjetas y formularios' },
-  { name: 'Stone Subtle', varName: '--bg-subtle', hex: '#EFEDE7', role: 'Superficies secundarias y tablas' },
-  { name: 'Deep Ink', varName: '--bg-ink', hex: '#131619', role: 'Bloques de autoridad y modo oscuro' },
-  { name: 'Alpine Forest', varName: '--accent-forest', hex: '#0F5C4A', role: 'Acción primaria, verificación y Escrow OK' },
+  { name: 'Obsidian', varName: '--bg-ink', hex: '#111315', role: 'Bloques de autoridad y modo oscuro' },
+  { name: 'Deep Petrol', varName: '--accent-petrol', hex: '#0E4D58', role: 'Acción primaria, ingeniería y faceta vertical' },
+  { name: 'Signal Sage', varName: '--accent-sage', hex: '#1F8A70', role: 'Verificación, Escrow OK y faceta horizontal' },
   { name: 'Burnished Amber', varName: '--accent-amber', hex: '#A1540A', role: 'Silencio positivo 5d y alertas de revisión' },
   { name: 'Swiss Crimson', varName: '--accent-danger', hex: '#9F2D2D', role: 'Knock-Outs (KO), disputas 72h y DLP' },
-  { name: 'Hairline Stone', varName: '--border-hairline', hex: '#E2DFD6', role: 'Retícula y divisores de precisión' },
+  { name: 'Hairline Stone', varName: '--border-hairline', hex: '#E4E1DA', role: 'Retícula y divisores de precisión' },
 ];
 
 export default function DesignSystemPage() {
   return (
     <main className="container">
       <section className="section">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxWidth: '760px' }}>
-          <span className="kicker">Landu Brand &amp; UI Architecture · Propuesta 1 Oficial</span>
-          <h1 className="display-h1">Swiss Ledger Design System</h1>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxWidth: '780px' }}>
+          <span className="kicker">Landu Brand &amp; UI Architecture · Propuesta 4 Oficial (C4)</span>
+          <h1 className="display-h1">Prism Triad Design System</h1>
           <p className="lead">
-            Lenguaje visual editorial industrial-suizo diseñado para transmitir solvencia
-            fiduciaria, transparencia algorítmica y rigor contractual B2B en Europa.
+            Sistema visual contemporáneo de ingeniería y custodia fiduciaria B2B: isotipo geométrico
+            Prism Triad, wordmark propietario C4 («L» Prisma Custom) y paleta Deep Petrol + Signal Sage.
           </p>
         </div>
       </section>
@@ -55,15 +55,15 @@ export default function DesignSystemPage() {
       {/* 1. LOGO & MARK SYSTEM */}
       <section className="section">
         <div style={{ marginBottom: '20px' }}>
-          <span className="kicker">01 · Identidad Vectorial Oficial</span>
+          <span className="kicker">01 · Identidad Vectorial Oficial (C4)</span>
           <h2 className="display-h2" style={{ marginTop: '6px' }}>
-            Logotipo e Isotipo Escalonado Top 3
+            Logotipo Prism Triad + Wordmark «L» Prisma Custom
           </h2>
         </div>
 
         <div className="grid-3">
           <Card>
-            <CardHeader kicker="Superficie Alabaster" title="Versión Principal (Light)" />
+            <CardHeader kicker="Superficie Studio Paper" title="Versión Principal (Light)" />
             <CardBody
               style={{
                 background: 'var(--bg-page)',
@@ -87,10 +87,10 @@ export default function DesignSystemPage() {
                 gap: '4px',
               }}
             >
-              <span className="kicker" style={{ color: '#34A88B' }}>
-                Superficie Deep Ink
+              <span className="kicker" style={{ color: '#2BB594' }}>
+                Superficie Obsidian
               </span>
-              <h3 className="display-h3" style={{ color: '#F7F6F2' }}>
+              <h3 className="display-h3" style={{ color: '#FAF9F7' }}>
                 Versión Invertida (Dark)
               </h3>
             </div>
@@ -107,7 +107,7 @@ export default function DesignSystemPage() {
           </Card>
 
           <Card>
-            <CardHeader kicker="Sello / Favicon / Avatar" title="Isotipo Monocromo & Color" />
+            <CardHeader kicker="Sello / Favicon / Merch" title="Isotipo Color, Monocromo & App Icon" />
             <CardBody
               style={{
                 minHeight: '150px',
@@ -116,20 +116,20 @@ export default function DesignSystemPage() {
                 justifyContent: 'space-around',
               }}
             >
-              <LanduMark size={44} tone="light" />
+              <LanduMark size={44} tone="color" />
               <LanduMark size={44} tone="mono" />
               <div
                 style={{
                   width: '56px',
                   height: '56px',
-                  borderRadius: '10px',
-                  background: '#131619',
+                  borderRadius: '12px',
+                  background: '#111315',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                <LanduMark size={34} tone="dark" />
+                <LanduMark size={36} tone="color-dark" />
               </div>
             </CardBody>
           </Card>
@@ -143,7 +143,7 @@ export default function DesignSystemPage() {
         <div style={{ marginBottom: '20px' }}>
           <span className="kicker">02 · Tokens Cromáticos Semánticos</span>
           <h2 className="display-h2" style={{ marginTop: '6px' }}>
-            Paleta Swiss Ledger
+            Paleta Prism Triad
           </h2>
         </div>
 
@@ -184,11 +184,11 @@ export default function DesignSystemPage() {
           <Card>
             <CardHeader
               kicker="03 · Jerarquía Tipográfica"
-              title="Newsreader · Inter · JetBrains Mono"
+              title="Outfit · Inter · JetBrains Mono"
             />
             <CardBody style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>
-                <span className="kicker">Display H1 · Newsreader 600</span>
+                <span className="kicker">Display H1 · Outfit 600</span>
                 <p className="display-h2" style={{ marginTop: '4px' }}>
                   Rigor de ingeniería, custodia fiduciaria.
                 </p>
@@ -196,8 +196,8 @@ export default function DesignSystemPage() {
               <div>
                 <span className="kicker">Body UI · Inter 400/600</span>
                 <p style={{ margin: '4px 0 0', fontSize: '0.94rem', color: 'var(--ink-secondary)' }}>
-                  Contraste WCAG AAA sobre superficie alabastro, diseñado para lectura prolongada de
-                  pliegos técnicos, cláusulas MSA y matrices comparativas.
+                  Contraste WCAG AAA sobre Studio Paper, diseñado para lectura prolongada de
+                  pliegos técnicos, cláusulas MSA y matrices comparativas Top 3.
                 </p>
               </div>
               <div>
