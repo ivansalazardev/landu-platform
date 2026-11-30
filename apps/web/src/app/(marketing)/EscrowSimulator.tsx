@@ -50,67 +50,63 @@ export function EscrowSimulator() {
       aria-labelledby="escrow-simulator-heading"
     >
       <div className="container">
-        <div className="lp-obsidian-grid">
-          <div className="lp-obsidian-copy">
-            <span className="lp-kicker-dark">
-              Arquitectura Financiera y Legal · Invariante Contable
-            </span>
+        <div className="lp-escrow-grid">
+          <div className="lp-escrow-copy">
+            <span className="lp-eyebrow-dark">Custodia financiera SEPA</span>
             <h2 id="escrow-simulator-heading" className="lp-h2-dark">
-              Custodia Escrow SEPA por 4 hitos. Landu jamás toca fondos de terceros.
+              Pagos liberados contra hitos verificables. Landu jamás toca tus fondos.
             </h2>
             <p className="lp-lead-dark">
-              Cada proyecto abre un <strong>vIBAN SEPA segregado</strong> en Entidad de Dinero
-              Electrónico regulada. Todo movimiento se registra en un libro mayor inmutable de
-              partida doble con balance cero verificable.
+              Cada proyecto abre un <strong>vIBAN segregado</strong> en Entidad de Dinero
+              Electrónico regulada. Cada movimiento se registra en partida doble inmutable con
+              silencio positivo de 5 días hábiles y mediación vinculante en menos de 72{'\u00A0'}h.
             </p>
 
-            <div className="lp-dark-badges">
-              <span className="lp-dark-badge-sage">PARTIDA DOBLE · BALANCE = 0,00{'\u00A0'}€</span>
-              <span className="lp-dark-badge-amber">SILENCIO POSITIVO · 5 DÍAS HÁBILES</span>
-              <span className="lp-dark-badge-crimson">MEDIACIÓN VINCULANTE · &lt; 72{'\u00A0'}H</span>
-            </div>
-
             <div
-              className="lp-ledger-box"
+              className="lp-ledger"
               aria-label="Resumen de partida doble"
               aria-live="polite"
             >
-              <div className="lp-ledger-row">
-                <span>DEPÓSITO SERIEDAD (DEDUCIDO EN HITO 1)</span>
-                <span className="lp-ledger-val">-300,00{'\u00A0'}€</span>
+              <div className="lp-ledger-head">
+                <span>Asiento de liquidación</span>
+                <span className="lp-ledger-tag">Partida doble</span>
               </div>
               <div className="lp-ledger-row">
-                <span>NETO A TRANSFERIR EN HITO 1 (20{'\u00A0'}% − 300{'\u00A0'}€)</span>
+                <span>Depósito deducido en Hito 1</span>
+                <span className="lp-ledger-val">−300,00{'\u00A0'}€</span>
+              </div>
+              <div className="lp-ledger-row">
+                <span>Neto a transferir en Hito 1 (20{'\u00A0'}% − 300{'\u00A0'}€)</span>
                 <span className="lp-ledger-val">
                   {m1NetAfterDeposit.toLocaleString('es-ES')},00{'\u00A0'}€
                 </span>
               </div>
               <div className="lp-ledger-row">
-                <span>LIQUIDACIÓN A BOUTIQUE VERIFICADA (90{'\u00A0'}%)</span>
+                <span>Liquidación a boutique (90{'\u00A0'}%)</span>
                 <span className="lp-ledger-val">
                   +{providerPayout.toLocaleString('es-ES')},00{'\u00A0'}€
                 </span>
               </div>
               <div className="lp-ledger-row">
-                <span>COMISIÓN ÉXITO LANDU (10{'\u00A0'}% + 21{'\u00A0'}% IVA VERIFACTU)</span>
+                <span>Comisión éxito Landu (10{'\u00A0'}% + IVA)</span>
                 <span className="lp-ledger-val">
                   +{landuFeeBase.toLocaleString('es-ES')},00{'\u00A0'}€ (+
                   {landuFeeVat.toLocaleString('es-ES')}{'\u00A0'}€ IVA)
                 </span>
               </div>
-              <div className="lp-ledger-row lp-ledger-row-total">
-                <span>BALANCE INVARIANTE LEDGER (PARTIDA DOBLE)</span>
-                <span>0,00{'\u00A0'}€ · VERIFICADO</span>
+              <div className="lp-ledger-row lp-ledger-total">
+                <span>Balance invariante del libro mayor</span>
+                <span>0,00{'\u00A0'}€ · Verificado</span>
               </div>
             </div>
           </div>
 
-          <div className="lp-dark-panel">
-            <div className="lp-dark-panel-head">
+          <div className="lp-sim-panel">
+            <div className="lp-sim-top">
               <div>
-                <span className="lp-kicker-dark">Simulador de Hitos 20 / 40 / 30 / 10</span>
-                <div className="font-mono lp-dark-budget-val" aria-live="polite">
-                  Presupuesto cerrado: {simulatedBudget.toLocaleString('es-ES')}{'\u00A0'}€
+                <span className="lp-sim-label">Presupuesto cerrado</span>
+                <div className="font-mono lp-sim-amount" aria-live="polite">
+                  {simulatedBudget.toLocaleString('es-ES')}{'\u00A0'}€
                 </div>
               </div>
               <div className="lp-budget-pills" role="group" aria-label="Seleccionar presupuesto">
@@ -132,40 +128,44 @@ export function EscrowSimulator() {
               </div>
             </div>
 
-            <div className="lp-milestone-bar-dark" aria-hidden="true">
+            <div className="lp-milestone-bar" aria-hidden="true">
               <div className="lp-milestone-seg-1" />
               <div className="lp-milestone-seg-2" />
               <div className="lp-milestone-seg-3" />
               <div className="lp-milestone-seg-4" />
             </div>
 
-            <div className="lp-milestones-dark-grid">
+            <ol className="lp-milestone-list">
               {MILESTONE_SPEC.map((m) => {
                 const amountEur = Math.round((simulatedBudget * m.weightPct) / 100);
                 return (
-                  <div key={m.number} className="lp-milestone-dark-card">
-                    <div className="lp-milestone-top">
-                      <span className="font-mono lp-milestone-label">
-                        HITO {m.number} · {m.weightPct}{'\u00A0'}%
+                  <li key={m.number} className="lp-milestone-row">
+                    <div className="lp-milestone-row-left">
+                      <span className="font-mono lp-milestone-idx">
+                        Hito {m.number} · {m.weightPct}{'\u00A0'}%
                       </span>
-                      <span className="font-mono lp-milestone-amount">
+                      <span className="lp-milestone-desc">{m.title}</span>
+                    </div>
+                    <div className="lp-milestone-row-right">
+                      <span className="font-mono lp-milestone-eur">
                         {amountEur.toLocaleString('es-ES')}{'\u00A0'}€
                       </span>
+                      <span
+                        className={`lp-milestone-status ${
+                          m.tone === 'sage'
+                            ? 'is-sage'
+                            : m.tone === 'amber'
+                              ? 'is-amber'
+                              : 'is-muted'
+                        }`}
+                      >
+                        {m.stateLabel}
+                      </span>
                     </div>
-                    <p className="lp-milestone-title">{m.title}</p>
-                    <div>
-                      {m.tone === 'sage' ? (
-                        <span className="lp-dark-badge-sage">{m.stateLabel}</span>
-                      ) : m.tone === 'amber' ? (
-                        <span className="lp-dark-badge-amber">{m.stateLabel}</span>
-                      ) : (
-                        <span className="font-mono lp-milestone-status-muted">{m.stateLabel}</span>
-                      )}
-                    </div>
-                  </div>
+                  </li>
                 );
               })}
-            </div>
+            </ol>
           </div>
         </div>
       </div>

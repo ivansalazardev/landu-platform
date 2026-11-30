@@ -4,11 +4,7 @@ import { ProviderOnboardingDtoSchema, type ProviderOnboardingDto } from '@landu/
 import React, { useRef, useState } from 'react';
 import {
   Alert,
-  Badge,
   Button,
-  Card,
-  CardBody,
-  CardHeader,
   CheckboxField,
   Field,
   Input,
@@ -162,22 +158,27 @@ export function FoundingPartnerForm() {
   }
 
   return (
-    <Card>
-      <CardHeader
-        kicker="Validación Contractual · Estándar Landu"
-        title="Ficha técnica de candidatura"
-        description="Tus datos de tarifa base y capacidades se indexan para matching preciso por ERP y control de paridad."
-        action={<Badge tone="forest">Respuesta ≤ 48{'\u00A0'}h</Badge>}
-      />
-      <CardBody>
-        <form
-          ref={formRef}
-          onSubmit={handleFoundingPartnerSubmit}
-          noValidate
-          className="lp-fp-form"
-        >
+    <div className="lp-form-sheet">
+      <div className="lp-form-sheet-head">
+        <div>
+          <h3 className="lp-form-sheet-title">Ficha técnica de candidatura</h3>
+          <p className="lp-form-sheet-sub">
+            Evaluamos tu tarifa base, póliza RC y stack ERP en menos de 48{'\u00A0'}h.
+          </p>
+        </div>
+        <span className="lp-form-sla">Respuesta ≤ 48{'\u00A0'}h</span>
+      </div>
+
+      <form
+        ref={formRef}
+        onSubmit={handleFoundingPartnerSubmit}
+        noValidate
+        className="lp-fp-form"
+      >
+        <fieldset className="lp-fieldset">
+          <legend className="lp-legend">Identidad de la boutique</legend>
           <div className="grid-3">
-            <Field label="Razón Social de la Boutique" htmlFor="fp-legal" error={errors.legalName}>
+            <Field label="Razón social" htmlFor="fp-legal" error={errors.legalName}>
               <Input
                 id="fp-legal"
                 name="legalName"
@@ -210,11 +211,7 @@ export function FoundingPartnerForm() {
                 required
               />
             </Field>
-            <Field
-              label="Email Socio / Dirección Técnica"
-              htmlFor="fp-email"
-              error={errors.contactEmail}
-            >
+            <Field label="Email dirección técnica" htmlFor="fp-email" error={errors.contactEmail}>
               <Input
                 id="fp-email"
                 name="contactEmail"
@@ -233,9 +230,12 @@ export function FoundingPartnerForm() {
               />
             </Field>
           </div>
+        </fieldset>
 
+        <fieldset className="lp-fieldset">
+          <legend className="lp-legend">Capacidad y tarifa base</legend>
           <div className="grid-4">
-            <Field label="Ciudad Sede" htmlFor="fp-city" error={errors.city}>
+            <Field label="Ciudad sede" htmlFor="fp-city" error={errors.city}>
               <Input
                 id="fp-city"
                 name="city"
@@ -269,7 +269,7 @@ export function FoundingPartnerForm() {
               />
             </Field>
             <Field
-              label="Tarifa Base (€/h)"
+              label="Tarifa base (€/h)"
               htmlFor="fp-rate"
               hint="Paridad anti-inflación"
               error={errors.declaredBlendedRateEur}
@@ -293,11 +293,7 @@ export function FoundingPartnerForm() {
                 required
               />
             </Field>
-            <Field
-              label="Póliza RC (€ ≥ 300k)"
-              htmlFor="fp-rc"
-              error={errors.rcPolicyLimitEur}
-            >
+            <Field label="Póliza RC (€ ≥ 300k)" htmlFor="fp-rc" error={errors.rcPolicyLimitEur}>
               <Input
                 id="fp-rc"
                 name="rcPolicyLimitEur"
@@ -316,10 +312,13 @@ export function FoundingPartnerForm() {
               />
             </Field>
           </div>
+        </fieldset>
 
+        <fieldset className="lp-fieldset">
+          <legend className="lp-legend">Experiencia ERP y casos en producción</legend>
           <div className="grid-2">
             <Field
-              label="Conectores ERP / Stack Dominado (separados por coma)"
+              label="Conectores ERP / stack (separados por coma)"
               htmlFor="fp-erps"
               error={errors.erpConnectors}
             >
@@ -338,7 +337,7 @@ export function FoundingPartnerForm() {
               />
             </Field>
             <Field
-              label="Ratio Senior (0.20 a 1.00)"
+              label="Ratio senior (0.20 a 1.00)"
               htmlFor="fp-senior"
               hint="Ej. 0.70 = 70 % ingenieros senior"
               error={errors.seniorRatio}
@@ -364,7 +363,7 @@ export function FoundingPartnerForm() {
           </div>
 
           <Field
-            label="Resumen de Capacidades y Casos en Producción"
+            label="Resumen de capacidades y 2 casos con ROI medido"
             htmlFor="fp-cap"
             hint="Usado para emparejar tu boutique con retos ERP compatibles. Pulsa ⌘/Ctrl + Enter para enviar."
             error={errors.capabilitiesSummary}
@@ -384,66 +383,64 @@ export function FoundingPartnerForm() {
               required
             />
           </Field>
+        </fieldset>
 
-          <div className="lp-fp-checks">
-            <CheckboxField
-              id="fp-noncirc"
-              name="acceptsNonCircumvention18m"
-              checked={form.acceptsNonCircumvention18m}
-              onChange={(v) => {
-                clearFieldError('acceptsNonCircumvention18m');
-                setForm({ ...form, acceptsNonCircumvention18m: v });
-              }}
-              error={errors.acceptsNonCircumvention18m}
-              label="Acepto la cláusula de paridad tarifaria y no elusión de 18 meses para clientes presentados en Landu."
-            />
-            <CheckboxField
-              id="fp-fee"
-              name="acceptsSuccessFee10Pct"
-              checked={form.acceptsSuccessFee10Pct}
-              onChange={(v) => {
-                clearFieldError('acceptsSuccessFee10Pct');
-                setForm({ ...form, acceptsSuccessFee10Pct: v });
-              }}
-              error={errors.acceptsSuccessFee10Pct}
-              label="Acepto la comisión de éxito del 10 % + IVA descontada automáticamente al liquidarse cada hito aprobado en Escrow."
-            />
-          </div>
+        <div className="lp-fp-checks">
+          <CheckboxField
+            id="fp-noncirc"
+            name="acceptsNonCircumvention18m"
+            checked={form.acceptsNonCircumvention18m}
+            onChange={(v) => {
+              clearFieldError('acceptsNonCircumvention18m');
+              setForm({ ...form, acceptsNonCircumvention18m: v });
+            }}
+            error={errors.acceptsNonCircumvention18m}
+            label="Acepto la cláusula de paridad tarifaria y no elusión de 18 meses para clientes presentados en Landu."
+          />
+          <CheckboxField
+            id="fp-fee"
+            name="acceptsSuccessFee10Pct"
+            checked={form.acceptsSuccessFee10Pct}
+            onChange={(v) => {
+              clearFieldError('acceptsSuccessFee10Pct');
+              setForm({ ...form, acceptsSuccessFee10Pct: v });
+            }}
+            error={errors.acceptsSuccessFee10Pct}
+            label="Acepto la comisión de éxito del 10 % + IVA descontada automáticamente al liquidarse cada hito aprobado en Escrow."
+          />
+        </div>
 
-          {submitState.status === 'error' ? (
-            <Alert tone="danger" title="Validación incompleta">
-              {submitState.message}
-            </Alert>
-          ) : null}
+        {submitState.status === 'error' ? (
+          <Alert tone="danger" title="Validación incompleta">
+            {submitState.message}
+          </Alert>
+        ) : null}
 
-          {submitState.status === 'success' ? (
-            <Alert tone="forest" title="Solicitud Founding Partner procesada">
-              {submitState.message}
-            </Alert>
-          ) : null}
+        {submitState.status === 'success' ? (
+          <Alert tone="forest" title="Solicitud Founding Partner procesada">
+            {submitState.message}
+          </Alert>
+        ) : null}
 
-          <div className="lp-fp-actions">
-            <Button variant="outline" href="/design-system">
-              Ver Brandbook & Design System
-            </Button>
-            <Button
-              id="btn-submit-founding-partner"
-              type="submit"
-              variant="primary"
-              disabled={submitState.status === 'submitting'}
-            >
-              {submitState.status === 'submitting' ? (
-                'Validando solicitud…'
-              ) : (
-                <>
-                  Enviar Solicitud Founding Partner
-                  <IconArrowRight />
-                </>
-              )}
-            </Button>
-          </div>
-        </form>
-      </CardBody>
-    </Card>
+        <div className="lp-fp-actions">
+          <Button
+            id="btn-submit-founding-partner"
+            type="submit"
+            variant="primary"
+            size="lg"
+            disabled={submitState.status === 'submitting'}
+          >
+            {submitState.status === 'submitting' ? (
+              'Validando solicitud…'
+            ) : (
+              <>
+                Enviar Solicitud Founding Partner
+                <IconArrowRight />
+              </>
+            )}
+          </Button>
+        </div>
+      </form>
+    </div>
   );
 }
