@@ -30,7 +30,7 @@ export function RubricBar({
     <div style={{ display: 'flex', flexDirection: 'column', gap: compact ? '8px' : '12px' }}>
       {ITEMS.map((item) => {
         const value = Math.max(0, Math.min(item.max, breakdown[item.key]));
-        const pct = (value / item.max) * 100;
+        const ratio = value / item.max;
         return (
           <div key={item.key} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <div
@@ -43,11 +43,16 @@ export function RubricBar({
             >
               <span style={{ color: 'var(--ink-secondary)', fontWeight: 500 }}>{item.label}</span>
               <span className="font-mono" style={{ fontWeight: 600, color: 'var(--ink-primary)' }}>
-                {value.toFixed(1)}{' '}
+                {value.toFixed(1).replace('.', ',')}{' '}
                 <span style={{ color: 'var(--ink-muted)', fontWeight: 400 }}>/ {item.max}</span>
               </span>
             </div>
             <div
+              role="progressbar"
+              aria-label={item.label}
+              aria-valuemin={0}
+              aria-valuemax={item.max}
+              aria-valuenow={Number(value.toFixed(1))}
               style={{
                 height: compact ? '6px' : '8px',
                 borderRadius: '999px',
@@ -57,11 +62,13 @@ export function RubricBar({
             >
               <div
                 style={{
-                  width: `${pct}%`,
+                  width: '100%',
                   height: '100%',
                   background: item.color,
                   borderRadius: '999px',
-                  transition: 'width 0.25s ease',
+                  transformOrigin: 'left center',
+                  transform: `scaleX(${ratio})`,
+                  transition: 'transform 220ms cubic-bezier(0.2, 0, 0, 1)',
                 }}
               />
             </div>

@@ -13,6 +13,7 @@
 .lp-band {
   padding: 72px 0;
   border-bottom: 1px solid var(--border-hairline);
+  scroll-margin-top: 84px;
 }
 
 .lp-band-hero {
@@ -35,6 +36,10 @@
   border-bottom: 1px solid var(--border-ink);
 }
 
+.lp-band-closing {
+  border-bottom: 0;
+}
+
 /* Section Headers */
 .lp-section-head {
   display: flex;
@@ -42,6 +47,10 @@
   gap: 10px;
   max-width: 720px;
   margin-bottom: 40px;
+}
+
+.lp-section-head-flush {
+  margin-bottom: 0;
 }
 
 .lp-section-head-row {
@@ -62,6 +71,10 @@
   color: #2bb594;
 }
 
+.lp-kicker-muted {
+  color: var(--ink-muted);
+}
+
 .lp-h2-dark {
   font-family: var(--font-display);
   font-size: clamp(1.6rem, 2.7vw, 2.25rem);
@@ -70,6 +83,7 @@
   letter-spacing: -0.02em;
   color: var(--ink-inverse);
   margin: 0;
+  text-wrap: balance;
 }
 
 .lp-lead-dark {
@@ -77,6 +91,7 @@
   line-height: 1.62;
   color: var(--ink-inverse-muted);
   margin: 0;
+  text-wrap: pretty;
 }
 
 /* Hero Architecture */
@@ -101,6 +116,7 @@
   letter-spacing: -0.025em;
   color: var(--ink-primary);
   margin: 0;
+  text-wrap: balance;
 }
 
 .lp-hero-lead {
@@ -109,6 +125,7 @@
   color: var(--ink-secondary);
   margin: 0;
   max-width: 58ch;
+  text-wrap: pretty;
 }
 
 .lp-hero-actions {
@@ -526,6 +543,15 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lp-dossier-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .lp-step-card {
@@ -789,6 +815,234 @@
   color: var(--ink-inverse-muted);
 }
 
+/* Semantic Helpers (Replacing Inline Styles) */
+.lp-mini-metric-val-sage {
+  color: var(--accent-sage-ink);
+}
+
+.lp-dossier-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent-petrol);
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: var(--radius-xs);
+}
+
+.lp-dossier-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.lp-compare-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.lp-photo-frame-reset {
+  margin: 0;
+}
+
+.lp-photo-caption-text {
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+  text-wrap: pretty;
+}
+
+.lp-usecase-budget {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.lp-usecase-title {
+  font-family: var(--font-display);
+}
+
+.lp-usecase-kpi {
+  color: var(--accent-petrol);
+  font-weight: 600;
+}
+
+.lp-obsidian-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.lp-dark-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.lp-ledger-val {
+  color: var(--ink-inverse);
+}
+
+.lp-dark-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.lp-dark-budget-val {
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--ink-inverse);
+  margin-top: 4px;
+}
+
+.lp-milestone-seg-1 {
+  flex: 20;
+  background: #2bb594;
+  border-radius: 4px 2px 2px 4px;
+}
+
+.lp-milestone-seg-2 {
+  flex: 40;
+  background: #187a8a;
+  border-radius: 2px;
+}
+
+.lp-milestone-seg-3 {
+  flex: 30;
+  background: #38525a;
+  border-radius: 2px;
+}
+
+.lp-milestone-seg-4 {
+  flex: 10;
+  background: #c97b2b;
+  border-radius: 2px 4px 4px 2px;
+}
+
+.lp-milestone-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lp-milestone-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink-inverse-muted);
+}
+
+.lp-milestone-amount {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #2bb594;
+}
+
+.lp-milestone-title {
+  margin: 2px 0 6px;
+  font-size: 0.82rem;
+  line-height: 1.42;
+  color: var(--ink-inverse);
+  text-wrap: pretty;
+}
+
+.lp-milestone-status-muted {
+  font-size: 0.69rem;
+  color: var(--ink-inverse-muted);
+  text-transform: uppercase;
+}
+
+.lp-rule-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.lp-rule-desc {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--ink-secondary);
+  text-wrap: pretty;
+}
+
+.lp-fp-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.lp-fp-heading {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 0;
+  color: var(--ink-inverse);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.lp-fp-strong {
+  color: var(--ink-inverse);
+}
+
+.lp-fp-meta {
+  padding-top: 14px;
+  border-top: 1px solid var(--border-ink);
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  color: var(--ink-inverse-muted);
+}
+
+.lp-fp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.lp-fp-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.lp-fp-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.lp-arrow-icon {
+  flex-shrink: 0;
+  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.btn:hover .lp-arrow-icon,
+.lp-btn-sage-dark:hover .lp-arrow-icon,
+.lp-dossier-link:hover .lp-arrow-icon {
+  transform: translateX(2px);
+}
+
+/* Focus-Visible States (Light & Dark Surfaces) */
+.lp-shortlist-tab:focus-visible {
+  outline: 2px solid var(--accent-petrol);
+  outline-offset: 2px;
+}
+
+.lp-budget-btn:focus-visible,
+.lp-btn-sage-dark:focus-visible,
+.lp-btn-ghost-dark:focus-visible {
+  outline: 2px solid #2bb594;
+  outline-offset: 2px;
+}
+
 /* Closing CTA Band */
 .lp-cta-box {
   background: var(--bg-ink);
@@ -801,6 +1055,23 @@
   justify-content: space-between;
   gap: 32px;
   flex-wrap: wrap;
+}
+
+.lp-cta-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 620px;
+}
+
+.lp-cta-lead {
+  font-size: 0.96rem;
+}
+
+.lp-cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .lp-btn-sage-dark {
@@ -883,5 +1154,14 @@
   }
   .lp-cta-box {
     padding: 28px 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-btn-sage-dark:hover,
+  .btn:hover .lp-arrow-icon,
+  .lp-btn-sage-dark:hover .lp-arrow-icon,
+  .lp-dossier-link:hover .lp-arrow-icon {
+    transform: none;
   }
 }
