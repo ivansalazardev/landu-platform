@@ -4,6 +4,8 @@
    ============================================================================ */
 
 :root {
+  color-scheme: light;
+
   /* Surfaces */
   --bg-page: #faf9f7;
   --bg-surface: #ffffff;
@@ -11,12 +13,12 @@
   --bg-ink: #111315;
   --bg-ink-elevated: #181c1f;
 
-  /* Typography & Inks */
+  /* Typography & Inks (WCAG 2.2 AA >= 4.5:1 on both --bg-page and --bg-subtle) */
   --ink-primary: #111315;
   --ink-secondary: #4a525a;
-  --ink-muted: #6c747e;
+  --ink-muted: #57606a;
   --ink-inverse: #faf9f7;
-  --ink-inverse-muted: #9ba3aa;
+  --ink-inverse-muted: #a6aeb5;
 
   /* Borders */
   --border-hairline: #e4e1da;
@@ -26,6 +28,7 @@
   /* Brand & Semantic Accents (Prism Triad: Deep Petrol + Signal Sage) */
   --accent-petrol: #0e4d58;
   --accent-sage: #1f8a70;
+  --accent-sage-ink: #146c56;
   --accent-forest: #0e4d58;
   --accent-forest-hover: #0a3c45;
   --accent-forest-soft: #e6f3f5;
@@ -49,6 +52,10 @@
   --shadow-xs: 0 1px 2px rgba(17, 19, 21, 0.05);
   --shadow-subtle: 0 1px 2px rgba(17, 19, 21, 0.04), 0 6px 18px rgba(17, 19, 21, 0.035);
   --shadow-elevated: 0 12px 32px rgba(17, 19, 21, 0.09);
+
+  /* Focus Ring */
+  --focus-ring-light: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--accent-petrol);
+  --focus-ring-dark: 0 0 0 2px var(--bg-ink), 0 0 0 4px #2bb594;
 
   /* Fonts (loaded cleanly in RootLayout with instant system fallbacks) */
   --font-display: "Outfit", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -84,12 +91,42 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Skip to main content (WCAG 2.2 keyboard navigation) */
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 1000;
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-ink);
+  color: var(--ink-inverse);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-160%);
+  transition: transform 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid #2bb594;
+  outline-offset: 2px;
+}
+
 .landu-shell-body {
   flex: 1 0 auto;
 }
 
 a {
   color: inherit;
+}
+
+a:focus-visible,
+button:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent-petrol);
+  outline-offset: 2px;
 }
 
 /* Typography Utilities */
@@ -123,6 +160,7 @@ a {
   letter-spacing: -0.025em;
   color: var(--ink-primary);
   margin: 0;
+  text-wrap: balance;
 }
 
 .display-h2 {
@@ -133,6 +171,7 @@ a {
   letter-spacing: -0.02em;
   color: var(--ink-primary);
   margin: 0;
+  text-wrap: balance;
 }
 
 .display-h3 {
@@ -143,6 +182,7 @@ a {
   letter-spacing: -0.015em;
   color: var(--ink-primary);
   margin: 0;
+  text-wrap: balance;
 }
 
 .lead {
@@ -150,6 +190,7 @@ a {
   line-height: 1.62;
   color: var(--ink-secondary);
   margin: 0;
+  text-wrap: pretty;
 }
 
 /* Layout Containers & Grids */
@@ -572,21 +613,64 @@ a {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   padding: 10px 12px;
-  outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.input:focus,
-.textarea:focus,
-.select:focus {
+.input:focus-visible,
+.textarea:focus-visible,
+.select:focus-visible {
+  outline: 2px solid transparent;
   border-color: var(--accent-forest);
-  box-shadow: 0 0 0 3px rgba(15, 92, 74, 0.14);
+  box-shadow: 0 0 0 3px rgba(14, 77, 88, 0.18);
+}
+
+.input[aria-invalid="true"],
+.textarea[aria-invalid="true"],
+.select[aria-invalid="true"] {
+  border-color: var(--accent-danger);
+}
+
+.input[aria-invalid="true"]:focus-visible,
+.textarea[aria-invalid="true"]:focus-visible,
+.select[aria-invalid="true"]:focus-visible {
+  box-shadow: 0 0 0 3px rgba(159, 45, 45, 0.18);
 }
 
 .textarea {
   resize: vertical;
   min-height: 88px;
   line-height: 1.5;
+}
+
+.checkbox-field-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 6px 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--ink-primary);
+  cursor: pointer;
+}
+
+.checkbox-input {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  flex-shrink: 0;
+  accent-color: var(--accent-forest);
+  cursor: pointer;
+}
+
+.checkbox-input:focus-visible {
+  outline: 2px solid var(--accent-petrol);
+  outline-offset: 2px;
 }
 
 /* Alerts & Callouts */
@@ -682,5 +766,22 @@ a {
 @media (max-width: 640px) {
   .proof-strip {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Respect OS Reduced Motion preference (WCAG 2.2 / Web Interface Guidelines) */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .btn:hover:not(:disabled) {
+    transform: none;
   }
 }

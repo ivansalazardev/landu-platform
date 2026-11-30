@@ -37,6 +37,7 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 className={`nav-link ${active ? 'active' : ''}`}
+                aria-current={active ? 'page' : undefined}
               >
                 {item.label}
               </Link>

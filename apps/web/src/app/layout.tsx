@@ -1,9 +1,14 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { Footer, Navbar } from '@/components/ui';
 import './globals.css';
 
+export const viewport: Viewport = {
+  themeColor: '#faf9f7',
+};
+
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://landu.es'),
   title: {
     default: 'Landu — Managed Marketplace B2B de Automatización e IA con Top 3 Auditado',
     template: '%s · Landu',
@@ -24,6 +29,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body>
+        <a href="#main-content" className="skip-link">
+          Saltar al contenido principal
+        </a>
         <Navbar />
         <div className="landu-shell-body">{children}</div>
         <Footer />

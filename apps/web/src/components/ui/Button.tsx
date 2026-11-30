@@ -24,7 +24,12 @@ export function Button({
 
   if (href) {
     return (
-      <Link href={href} className={classes}>
+      <Link
+        href={href}
+        id={props.id}
+        aria-label={props['aria-label']}
+        className={classes}
+      >
         {children}
       </Link>
     );
