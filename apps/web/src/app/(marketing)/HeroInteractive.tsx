@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import React, { useRef, useState } from 'react';
-import { Alert, Badge, Button, RubricBar, SpecList, Tabs } from '@/components/ui';
+import { Alert, Button, RubricBar, SpecList, Tabs } from '@/components/ui';
 import { IconArrowRight } from './LandingIcons';
 
 interface ShortlistPreviewItem {
@@ -245,9 +245,7 @@ export function HeroInteractive() {
                   </span>
                   <h2 className="lp-dossier-title">OCR Albaranes PDF → SAP Business One</h2>
                 </div>
-                <Badge tone="forest" mono>
-                  TOP 3 AUDITADO
-                </Badge>
+                <span className="lp-dark-badge-sage">TOP 3 AUDITADO</span>
               </div>
 
               <div className="lp-dossier-body">
@@ -332,9 +330,7 @@ export function HeroInteractive() {
                   <span className="lp-dossier-code">ADMISIÓN POR AUDITORÍA · ESPAÑA</span>
                   <h2 className="lp-dossier-title">Criterios de Boutiques Fundadoras</h2>
                 </div>
-                <Badge tone="ink" mono>
-                  PLAZAS: 30
-                </Badge>
+                <span className="lp-dark-badge-sage">PLAZAS: 30</span>
               </div>
               <div className="lp-dossier-body">
                 <SpecList

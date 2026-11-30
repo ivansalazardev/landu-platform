@@ -144,28 +144,36 @@ export default function MarketingHomePage() {
               <h3 className="display-h3">Lo que Landu elimina del proceso</h3>
               <ul className="lp-compare-list">
                 <li className="lp-compare-row">
-                  <IconMinus className="lp-icon-x" />
+                  <span className="lp-icon-well lp-icon-well-muted" aria-hidden="true">
+                    <IconMinus className="lp-icon-x" />
+                  </span>
                   <span>
                     <strong>20 PDFs incomparables</strong> con alcances ambiguos, letra pequeña y
                     sobrecostes imprevistos tras la firma.
                   </span>
                 </li>
                 <li className="lp-compare-row">
-                  <IconMinus className="lp-icon-x" />
+                  <span className="lp-icon-well lp-icon-well-muted" aria-hidden="true">
+                    <IconMinus className="lp-icon-x" />
+                  </span>
                   <span>
                     <strong>Subasta al precio más bajo</strong> en portales freelance sin seguro RC
                     ni responsabilidad sobre el código entregado.
                   </span>
                 </li>
                 <li className="lp-compare-row">
-                  <IconMinus className="lp-icon-x" />
+                  <span className="lp-icon-well lp-icon-well-muted" aria-hidden="true">
+                    <IconMinus className="lp-icon-x" />
+                  </span>
                   <span>
                     <strong>Efecto bait-and-switch</strong>: vende el socio senior y ejecuta un
                     perfil junior facturando horas sin entregas binarias.
                   </span>
                 </li>
                 <li className="lp-compare-row">
-                  <IconMinus className="lp-icon-x" />
+                  <span className="lp-icon-well lp-icon-well-muted" aria-hidden="true">
+                    <IconMinus className="lp-icon-x" />
+                  </span>
                   <span>
                     <strong>Fuga de datos corporativos</strong> en herramientas IA sin residencia UE
                     ni acuerdos Zero Data Retention.
@@ -182,28 +190,36 @@ export default function MarketingHomePage() {
               <h3 className="display-h3">Ingeniería verificable y reglas simétricas</h3>
               <ul className="lp-compare-list">
                 <li className="lp-compare-row">
-                  <IconCheck className="lp-icon-check" />
+                  <span className="lp-icon-well lp-icon-well-sage" aria-hidden="true">
+                    <IconCheck className="lp-icon-check" />
+                  </span>
                   <span>
                     <strong>Exactamente 3 propuestas homogéneas</strong> (9 bloques obligatorios a
                     precio cerrado) con paridad tarifaria auditada.
                   </span>
                 </li>
                 <li className="lp-compare-row">
-                  <IconCheck className="lp-icon-check" />
+                  <span className="lp-icon-well lp-icon-well-sage" aria-hidden="true">
+                    <IconCheck className="lp-icon-check" />
+                  </span>
                   <span>
                     <strong>Rúbrica matemática auditable de 100 puntos</strong> con evaluación ciega
                     UE y validación humana experta (HITL).
                   </span>
                 </li>
                 <li className="lp-compare-row">
-                  <IconCheck className="lp-icon-check" />
+                  <span className="lp-icon-well lp-icon-well-sage" aria-hidden="true">
+                    <IconCheck className="lp-icon-check" />
+                  </span>
                   <span>
                     <strong>Custodia Escrow SEPA (20/40/30/10)</strong> con cláusula Hito 1
                     Discovery si la API del ERP no está confirmada.
                   </span>
                 </li>
                 <li className="lp-compare-row">
-                  <IconCheck className="lp-icon-check" />
+                  <span className="lp-icon-well lp-icon-well-sage" aria-hidden="true">
+                    <IconCheck className="lp-icon-check" />
+                  </span>
                   <span>
                     <strong>100{'\u00A0'}% residencia UE (Frankfurt) y ZDR</strong>: cero PII
                     enviado a LLMs y póliza RC TIC obligatoria ≥ 300.000{'\u00A0'}€.
@@ -298,7 +314,7 @@ export default function MarketingHomePage() {
             {PROTOCOL_STEPS.map((step) => (
               <li key={step.num} className="lp-step-card">
                 <div className="lp-step-num">
-                  <span>{step.num}</span>
+                  <span className="lp-step-badge">{step.num}</span>
                   <span className="lp-step-sla">{step.sla}</span>
                 </div>
                 <h3 className="lp-step-title">{step.title}</h3>
@@ -326,10 +342,12 @@ export default function MarketingHomePage() {
           </div>
 
           <div className="lp-rules-grid">
-            <div className="lp-rule-card">
+            <div className="lp-rule-card lp-rule-card-petrol">
               <div className="lp-rule-head">
                 <span className="lp-rule-figure">300{'\u00A0'}€</span>
-                <IconShield color="var(--accent-petrol)" />
+                <span className="lp-rule-icon-well" aria-hidden="true">
+                  <IconShield color="var(--accent-petrol)" />
+                </span>
               </div>
               <h3 className="display-h3">Depósito anti-curiosos 100{'\u00A0'}% reembolsable</h3>
               <p className="lp-rule-desc">
@@ -338,10 +356,12 @@ export default function MarketingHomePage() {
               </p>
             </div>
 
-            <div className="lp-rule-card">
+            <div className="lp-rule-card lp-rule-card-sage">
               <div className="lp-rule-head">
                 <span className="lp-rule-figure">10{'\u00A0'}% + IVA</span>
-                <IconShield color="var(--accent-sage-ink)" />
+                <span className="lp-rule-icon-well" aria-hidden="true">
+                  <IconShield color="var(--accent-sage-ink)" />
+                </span>
               </div>
               <h3 className="display-h3">Comisión solo sobre éxito liquidado</h3>
               <p className="lp-rule-desc">
@@ -351,10 +371,12 @@ export default function MarketingHomePage() {
               </p>
             </div>
 
-            <div className="lp-rule-card">
+            <div className="lp-rule-card lp-rule-card-ink">
               <div className="lp-rule-head">
                 <span className="lp-rule-figure">EU-ZDR</span>
-                <IconShield color="var(--ink-primary)" />
+                <span className="lp-rule-icon-well" aria-hidden="true">
+                  <IconShield color="var(--ink-primary)" />
+                </span>
               </div>
               <h3 className="display-h3">Privacidad europea y cobertura RC ≥ 300k{'\u00A0'}€</h3>
               <p className="lp-rule-desc">
