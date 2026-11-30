@@ -5,46 +5,35 @@ import { LanduLogo } from './LanduLogo';
 export function Footer() {
   return (
     <footer className="site-footer">
-      <div
-        className="container"
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '20px',
-        }}
-      >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+      <div className="container site-footer-inner">
+        <div className="site-footer-brand">
           <LanduLogo size="sm" tone="light" showTagline />
-          <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--ink-muted)', maxWidth: '420px' }}>
-            Infraestructura 100 % UE (Frankfurt · Zero Data Retention IA). Custodia Escrow SEPA
-            mediante Entidad de Dinero Electrónico regulada · VeriFactu Ready.
+          <p className="site-footer-note">
+            Infraestructura 100{'\u00A0'}% UE (Frankfurt · Zero Data Retention IA). Custodia Escrow
+            SEPA mediante Entidad de Dinero Electrónico regulada · VeriFactu Ready.
           </p>
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: '16px',
-            fontSize: '0.82rem',
-            color: 'var(--ink-secondary)',
-          }}
-        >
-          <Link href="/design-system" style={{ textDecoration: 'none' }}>
-            Design System
-          </Link>
-          <Link href="/brief-builder" style={{ textDecoration: 'none' }}>
+        <nav className="site-footer-links" aria-label="Enlaces de pie de página">
+          <Link href="/brief-builder" className="site-footer-link">
             AI Brief Builder
           </Link>
-          <Link href="/challenges" style={{ textDecoration: 'none' }}>
+          <Link href="/challenges" className="site-footer-link">
             Comparador Top 3
           </Link>
-          <Link href="/calculadora-precios" style={{ textDecoration: 'none' }}>
+          <Link href="/provider" className="site-footer-link">
+            Portal Proveedor
+          </Link>
+          <Link href="/calculadora-precios" className="site-footer-link">
             Benchmarking Precios
           </Link>
-        </div>
+          <Link href="/admin" className="site-footer-link">
+            Mediación Ops
+          </Link>
+          <Link href="/design-system" className="site-footer-link">
+            Design System
+          </Link>
+        </nav>
       </div>
     </footer>
   );
