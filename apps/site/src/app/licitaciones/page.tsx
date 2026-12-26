@@ -32,7 +32,7 @@ const PREGUNTAS: [string, string][] = [
 export default async function Page() {
   await connection();
   const ahora = new Date();
-  const { abiertas, cerradas, comprobada } = await leerLista();
+  const { abiertas, cerradas, comprobada } = await leerLista(ahora);
   return (
     <Marco>
       <DatosEstructurados

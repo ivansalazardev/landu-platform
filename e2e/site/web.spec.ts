@@ -55,8 +55,12 @@ test('el vídeo no se mueve si la persona ha pedido menos movimiento', async ({ 
 test('de la lista de licitaciones a la ficha de Landu y al anuncio oficial', async ({ page }) => {
   await page.goto('/oportunidades');
   await expect(page).toHaveURL(/\/licitaciones$/);
-  // La primera que haya, abierta o ya cerrada: la prueba no puede depender del día en que se pasa.
-  const enlace = page.locator('main a[href^="/licitaciones/"]').first();
+  // La primera que Landu haya explicado, abierta o ya cerrada: la prueba no puede depender del día en que se pasa.
+  const enlace = page
+    .locator('.licitaciones > li', { hasText: 'Explicada por Landu' })
+    .or(page.locator('section[aria-labelledby="cerradas"] li'))
+    .locator('a')
+    .first();
   const ruta = (await enlace.getAttribute('href'))!;
   await enlace.click();
   await expect(page).toHaveURL(new RegExp(`${ruta}$`));

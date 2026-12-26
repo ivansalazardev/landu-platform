@@ -37,6 +37,10 @@ test('el tipo sale de lo más concreto que dice el título', () => {
   for (const [titulo, tipo] of [
     ['Asistente con inteligencia artificial para la sede electrónica', 'Inteligencia artificial'],
     ['Seguridad informática', 'Ciberseguridad'],
+    ['Auditoría del ENS', 'Ciberseguridad'],
+    ['Servicio de SIEM', 'Ciberseguridad'],
+    ['Mantenimiento de Siemens NX', 'Software de gestión'],
+    ['Tramitació per als ens locals', 'Software de gestión'],
     ['Suscripciones de licencias', 'Licencias y equipos'],
     ['Telecontrol del agua', 'Datos y sensores'],
     ['Nuevo portal municipal', 'Webs y aplicaciones'],
@@ -114,7 +118,7 @@ test('una licitación está abierta hasta el minuto en que vence', () => {
   assert.equal(s('PUB', null), 'cerrada');
   assert.equal(s('EV', aviso.cierra), 'cerrada');
   assert.equal(s('ADJ', aviso.cierra), 'adjudicada');
-  assert.equal(s('RES', aviso.cierra), 'adjudicada');
+  assert.equal(s('RES', aviso.cierra), 'cerrada');
   assert.equal(s('ANUL', aviso.cierra), 'anulada');
 });
 
@@ -129,6 +133,14 @@ test('la explicación es de Landu y el plazo, el importe y la situación, de la 
   assert.equal(junta.cierra, aviso.cierra);
   assert.equal(junta.importe, 5);
   assert.equal(junta.situacion, 'anulada');
+  // El resumen se escribió antes de este cambio: lo que puntúa y lo que piden ya no es de fiar.
+  const criterios: [string, number][] = [['Precio', 100]];
+  const nuevo = componer(s.ruta, { ...aviso, criterios, actualizado: '2027-01-08T10:00:00Z' }, s, AHORA);
+  assert.deepEqual(nuevo.criterios, criterios);
+  assert.deepEqual(
+    componer(s.ruta, { ...aviso, criterios, actualizado: s.actualizado }, s, AHORA).criterios,
+    s.criterios,
+  );
   const suelta = componer('programa-turnos-9', aviso, undefined, AHORA);
   assert.equal(suelta.aportacion, null);
   assert.equal(suelta.encaja, '');

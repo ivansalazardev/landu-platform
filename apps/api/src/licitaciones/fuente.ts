@@ -33,10 +33,12 @@ export class LectorFuente {
       const listos: string[] = [];
       let fallo: Error | null = null;
       let pendientes = 0;
+      let vistos = 0;
       const zip = new Unzip((fichero) => {
         const texto = new TextDecoder();
         let xml = '';
         pendientes += 1;
+        vistos += 1;
         fichero.ondata = (e, datos, fin) => {
           if (e) fallo = e;
           else xml += texto.decode(datos, { stream: !fin });
@@ -55,7 +57,8 @@ export class LectorFuente {
         while (listos.length) await leer(listos.shift()!);
       }
       zip.push(new Uint8Array(0), true);
-      if (fallo || pendientes) throw fallo ?? new Error('El ZIP ha llegado cortado.');
+      // Una página de mantenimiento también llega como correcta: sin ficheros dentro, no es el mes.
+      if (fallo || pendientes || !vistos) throw fallo ?? new Error('El ZIP ha llegado cortado o vacío.');
       while (listos.length) await leer(listos.shift()!);
       return true;
     });

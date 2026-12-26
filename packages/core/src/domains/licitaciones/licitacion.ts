@@ -1,3 +1,4 @@
+import { diaMadrid } from '../plataforma/plazos.js';
 import type { Tecnologia } from './clasificar.js';
 import { REVISADAS, SELECCION, type Seleccionada } from './seleccion.js';
 
@@ -61,7 +62,8 @@ export interface Licitacion extends ResumenLicitacion {
 
 export function situacionDe(a: Pick<AvisoOficial, 'estado' | 'cierra'>, ahora: Date): SituacionLicitacion {
   if (a.estado === 'ANUL') return 'anulada';
-  if (a.estado === 'ADJ' || a.estado === 'RES') return 'adjudicada';
+  // «RES» es resuelta, y también se resuelve al quedar desierta: solo «ADJ» dice que hay ganador.
+  if (a.estado === 'ADJ') return 'adjudicada';
   return a.estado === 'PUB' && a.cierra !== null && new Date(a.cierra) > ahora ? 'abierta' : 'cerrada';
 }
 
@@ -116,6 +118,8 @@ export function componer(
   const base = s
     ? { ...s, aportacion: { piden: s.piden, complica: s.complica, revisada: REVISADAS } }
     : { ...aviso!, oficial: aviso!.titulo, encaja: '', aportacion: null };
+  // Si el anuncio ha cambiado después de escribir el resumen, manda el anuncio también en lo que piden y puntúan.
+  const detalle = aviso && (!s || diaMadrid(aviso.actualizado) > s.actualizado) ? aviso : base;
   const cierra = aviso?.cierra ?? base.cierra ?? '';
   return {
     ruta,
@@ -131,9 +135,9 @@ export function componer(
     expediente: base.expediente,
     cpv: base.cpv,
     estimado: aviso?.estimado ?? base.estimado,
-    duracion: base.duracion,
-    criterios: base.criterios,
-    solvencia: base.solvencia,
+    duracion: detalle.duracion,
+    criterios: detalle.criterios,
+    solvencia: detalle.solvencia,
     actualizado: aviso?.actualizado ?? base.actualizado,
     enlace: base.enlace,
     aportacion: base.aportacion,

@@ -28,11 +28,13 @@ const avisoDe = (f: Fila): AvisoOficial =>
 export class LicitacionesService {
   constructor(@Inject(DB) private readonly db: DbConnection) {}
 
+  /** Hasta que no termina la primera carga, solo las elegidas a mano: una lista a medias parecería completa. */
   async lista(ahora = new Date()): Promise<ListaLicitaciones> {
+    const comprobada = await this.comprobada();
     const { rows } = await this.db.pool.query<Fila>(
       `SELECT ruta, baja, datos FROM licitaciones
-       WHERE (estado = 'PUB' AND NOT baja AND cierra > $1 AND datos->>'procedimiento' <> '3') OR ruta = ANY($2)`,
-      [ahora, SELECCION.map((s) => s.ruta)],
+       WHERE ($3 AND estado = 'PUB' AND NOT baja AND cierra > $1 AND datos->>'procedimiento' <> '3') OR ruta = ANY($2)`,
+      [ahora, SELECCION.map((s) => s.ruta), comprobada !== null],
     );
     const sueltas = SELECCION.filter((s) => !rows.some((r) => r.ruta === s.ruta));
     const todas = [
@@ -43,7 +45,7 @@ export class LicitacionesService {
     return {
       abiertas: resumen(todas.filter((l) => l.situacion === 'abierta')),
       cerradas: resumen(todas.filter((l) => l.situacion !== 'abierta' && l.aportacion)),
-      comprobada: await this.comprobada(),
+      comprobada,
     };
   }
 

@@ -5,14 +5,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import type { FichaLicitacion, ListaLicitaciones } from '@landu/contracts';
-import { SELECCION } from '@landu/core';
+import { numeroDe, seleccionada, SELECCION } from '@landu/core';
 import { createDbConnection } from '@landu/db';
 import { CargaService, mesesHasta } from '../src/licitaciones/carga.service';
 import { FUENTES, LectorFuente } from '../src/licitaciones/fuente';
 import { leerAviso, partirPagina, puedeInteresar } from '../src/licitaciones/leer-aviso';
 import { crearRetosApp } from '../src/main-retos';
 import { RetosConfigSchema } from '../src/retos/config';
-import { abrirFuente, comprimir, pagina, rutaMes, rutaPagina, type Anuncio } from './fuente-prueba';
+import { abrirFuente, comprimir, idDe, pagina, rutaMes, rutaPagina, type Anuncio } from './fuente-prueba';
 
 const HOY = new Date();
 const hace = (horas: number) => new Date(HOY.getTime() - horas * 3_600_000);
@@ -66,6 +66,13 @@ test('lo que no es tecnología o no trae lo imprescindible no entra', () => {
   const xml = pagina([anuncio({ numero: 1 })]);
   assert.equal(leerAviso(partirPagina(xml.replace('https://fuente.example/ver', 'javascript:ver')).entradas[0]!), null);
   assert.throws(() => partirPagina(xml.replace('</entry>', '')), /cortada/);
+});
+
+test('a las elegidas a mano se las sigue siempre, se clasifiquen como se clasifiquen', () => {
+  for (const { ruta } of SELECCION) assert.ok(seleccionada(numeroDe(ruta)!), ruta);
+  const [e] = partirPagina(pagina([anuncio({ numero: 1, titulo: 'Sondes', cpv: ['38412000'] })])).entradas;
+  assert.equal(leerAviso(e!), null);
+  assert.equal(leerAviso(e!, true)?.titulo, 'Sondes');
 });
 
 test('de la dirección de la página siguiente solo se usa el nombre del fichero', () => {
@@ -160,6 +167,16 @@ test('la carga diaria contra PostgreSQL', async (t) => {
     await carga.alDia();
     assert.equal(await marca(), undefined);
     assert.equal((await lista()).comprobada, null);
+    // Una lista a medias no se enseña: parecería completa.
+    assert.deepEqual(await abiertas(), []);
+    assert.equal((await lista()).abiertas.length, antes.abiertas.length);
+
+    // Una página de mantenimiento en lugar del mes tampoco vale, aunque llegue como correcta.
+    const bueno = ficheros.get(rutaMes(estatal, anterior))!;
+    ficheros.set(rutaMes(estatal, anterior), '<html>En mantenimiento</html>');
+    await carga.alDia();
+    assert.equal(await marca(), undefined);
+    ficheros.set(rutaMes(estatal, anterior), bueno);
 
     ficheros.set(
       rutaPagina(estatal),
@@ -246,6 +263,40 @@ test('la carga diaria contra PostgreSQL', async (t) => {
     assert.equal(anulada.licitacion.situacion, 'anulada');
     assert.equal(anulada.licitacion.titulo, elegida.titulo);
     assert.ok((await lista()).cerradas.some((l) => l.ruta === elegida.ruta));
+
+    // A una ya guardada se la sigue aunque deje de parecer de tecnología. Y un anuncio raro no detiene a los demás.
+    ficheros.set(
+      rutaPagina(estatal),
+      pagina([
+        anuncio({ numero: 9, actualizado: hace(0.05), estado: 'ANUL', titulo: 'Limpieza', cpv: ['90910000'] }),
+        anuncio({
+          numero: 10,
+          actualizado: hace(0.05),
+          titulo: 'Desarrollo de software &amp;#xD83D; con &amp;#0; restos',
+        }),
+        { ...anuncio({ numero: 11, actualizado: hace(0.05) }), cierra: new Date('0000-01-01T00:00:00Z') },
+        // La misma licitación con otro identificador conserva su ficha.
+        anuncio({ numero: 8, actualizado: hace(0.05) }),
+        anuncio({ numero: 3, actualizado: hace(0.1) }),
+      ]).replace(idDe(8), 'https://otra.example/8'),
+    );
+    await db.pool.query("UPDATE licitaciones SET ruta = 'desarrollo-software-prueba-8-8' WHERE ruta LIKE '%-8'");
+    await otroDia();
+    await carga.alDia();
+    assert.deepEqual(await abiertas(), [3, 8, 10]);
+    assert.equal((await db.pool.query("SELECT 1 FROM licitaciones WHERE ruta LIKE '%-8'")).rowCount, 1);
+
+    // Tras mucho tiempo parada, la cadena ya no llega: se recupera sola leyendo otra vez los meses.
+    ficheros.set(rutaPagina(estatal), pagina([anuncio({ numero: 12, actualizado: hace(0.01) })]));
+    ficheros.set(rutaMes(estatal, esteMes), comprimir(pagina([anuncio({ numero: 12, actualizado: hace(0.01) })])));
+    await db.pool.query("UPDATE licitaciones_cargas SET leido_hasta = leido_hasta - interval '60 days'");
+    await otroDia();
+    await carga.alDia();
+    assert.deepEqual(
+      (await abiertas()).sort((a, b) => a - b),
+      [3, 8, 10, 12],
+    );
+    assert.equal((await marca())?.getTime(), hace(0.01).getTime());
 
     // Lo que no existe o no es una dirección de ficha responde 404. Un anuncio previo tampoco tiene ficha.
     for (const r of [

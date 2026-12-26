@@ -4,15 +4,24 @@ import { euros } from './formato';
 
 /** Dentro del alojamiento, la web puede llegar al servicio por otra dirección que el navegador. */
 const base = () => (process.env.API_INTERNA || process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
-/** Se guarda 10 minutos. Si el servicio falla, se sigue enseñando lo último que respondió. */
+/** Se guarda 10 minutos. Si el servicio falla, se sigue enseñando lo último que respondió, tenga el tiempo que tenga. */
 async function leer<T>(ruta: string): Promise<T | null> {
   const res = await fetch(`${base()}/licitaciones${ruta}`, { next: { revalidate: 600 } });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Licitaciones: el servicio responde ${res.status}`);
   return (await res.json()) as T;
 }
-export const leerLista = async () => (await leer<ListaLicitaciones>(''))!;
-export const leerFicha = (ruta: string) => leer<FichaLicitacion>(`/${encodeURIComponent(ruta)}`);
+/** Lo guardado puede ser viejo: el plazo se vuelve a mirar en el momento de enseñarlo. */
+export const siguenAbiertas = (lista: ResumenLicitacion[], ahora: Date) =>
+  lista.filter((l) => new Date(l.cierra) > ahora);
+export async function leerLista(ahora: Date): Promise<ListaLicitaciones> {
+  const lista = (await leer<ListaLicitaciones>(''))!;
+  return { ...lista, abiertas: siguenAbiertas(lista.abiertas, ahora) };
+}
+export async function leerFicha(ruta: string, ahora: Date): Promise<FichaLicitacion | null> {
+  const ficha = await leer<FichaLicitacion>(`/${encodeURIComponent(ruta)}`);
+  return ficha && { ...ficha, parecidas: siguenAbiertas(ficha.parecidas, ahora) };
+}
 
 export const rutaFicha = (l: Pick<Licitacion, 'ruta'>) => `/licitaciones/${l.ruta}`;
 

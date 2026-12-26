@@ -13,7 +13,7 @@ interface Props {
 }
 const buscar = async ({ params }: Props) => {
   const { ficha } = await params;
-  return (await leerFicha(ficha)) ?? notFound();
+  return (await leerFicha(ficha, new Date())) ?? notFound();
 };
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { licitacion: l } = await buscar(props);

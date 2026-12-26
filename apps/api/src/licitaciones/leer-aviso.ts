@@ -23,7 +23,8 @@ const lector = new XMLParser({
 
 const ENTIDADES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 /** Algunos organismos escriben el texto ya codificado y llega codificado dos veces. */
-const caracter = (n: number) => (n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : ' ');
+const caracter = (n: number) =>
+  n > 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : ' ';
 const limpiar = (s: string) =>
   s
     .replace(/&#(\d{1,7});/g, (_, n: string) => caracter(Number(n)))
@@ -87,8 +88,11 @@ export function puedeInteresar(xml: string): boolean {
   return esTecnologica({ titulo: limpiar(titulo), cpv: [], tipo: 'otros' });
 }
 
-/** `null` si no es de tecnología o le falta lo imprescindible. */
-export function leerAviso(xml: string): AvisoOficial | null {
+/** Identificador de un anuncio, sin leerlo entero. */
+export const idDe = (xml: string): string => /<id>\s*([^<\s]+)/.exec(xml)?.[1] ?? '';
+
+/** `null` si le falta lo imprescindible o, salvo que se pida, si no es de tecnología. */
+export function leerAviso(xml: string, deCualquierTipo = false): AvisoOficial | null {
   const entrada = hijo(lector.parse(xml) as Nodo, 'entry');
   const ficha = hijo(entrada, 'ContractFolderStatus');
   const proyecto = hijo(ficha, 'ProcurementProject');
@@ -105,7 +109,7 @@ export function leerAviso(xml: string): AvisoOficial | null {
     tipo: TIPOS[texto(proyecto, 'TypeCode')] ?? 'otros',
   };
   if (!numeroAviso || !titulo || Number.isNaN(actualizado) || !/^https?:\/\//.test(enlace)) return null;
-  if (!esTecnologica(clasificable)) return null;
+  if (!deCualquierTipo && !esTecnologica(clasificable)) return null;
   return {
     id,
     numero: numeroAviso,

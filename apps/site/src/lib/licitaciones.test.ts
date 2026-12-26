@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { componer, resumirLicitacion, SELECCION } from '@landu/core';
-import { atrasada, filtrar, paraBuscadores, parte, plazo, quedan, SIN_FILTRO } from './licitaciones';
+import { atrasada, filtrar, paraBuscadores, parte, plazo, quedan, siguenAbiertas, SIN_FILTRO } from './licitaciones';
 
 const HOY = '2026-12-26T12:00:00Z';
 const TODAS = SELECCION.map((s) => componer(s.ruta, null, s, new Date(HOY)));
@@ -17,6 +17,13 @@ test('dice cuánto queda para presentar oferta', () => {
   assert.equal(quedan(cierra, '2027-01-14T09:00:00+01:00'), 'Queda 1 día');
   assert.equal(quedan(cierra, '2027-01-15T09:00:00+01:00'), 'Cierra en menos de un día');
   assert.equal(parte(cierra, '2026-01-01'), 100);
+});
+
+test('una respuesta guardada hace días no enseña como abiertas las que ya han vencido', () => {
+  const lista = TODAS.map(resumirLicitacion);
+  assert.equal(siguenAbiertas(lista, new Date(HOY)).length, lista.length);
+  assert.equal(siguenAbiertas(lista, new Date('2027-01-15T13:00:00+01:00')).length, lista.length - 1);
+  assert.equal(siguenAbiertas(lista, new Date('2027-03-01')).length, 0);
 });
 
 test('avisa si la fuente lleva más de tres días sin leerse', () => {

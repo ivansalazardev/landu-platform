@@ -36,8 +36,12 @@ const SENSIBLES = ['/retos', '/panel/entrar', '/zona/entrar', '/zona/pedir-enlac
 /** Se mira la ruta que atiende la petición, no la dirección escrita: `%65ntrar` es `entrar`. */
 const sensible = (req: Peticion) => SENSIBLES.find((r) => r === req.routeOptions?.url?.replace(/\/$/, ''));
 
-/** Las licitaciones las pide el servidor de la web en nombre de todas sus visitas, siempre desde la misma IP. */
-const publico = (req: Peticion) => req.routeOptions?.url?.startsWith('/licitaciones') ?? false;
+/**
+ * Las licitaciones las pide el servidor de la web en nombre de todas sus visitas, siempre desde la misma IP: el límite
+ * es amplio. Las fichas cuentan aparte para que quien pruebe direcciones al azar no deje a los demás sin la lista.
+ */
+const PUBLICAS: Record<string, number> = { '/licitaciones': 5_000, '/licitaciones/:ruta': 60_000 };
+const publica = (req: Peticion) => (PUBLICAS[req.routeOptions?.url ?? ''] ? req.routeOptions!.url! : null);
 
 /**
  * Servicio de la web: recibe los retos y sostiene la zona privada. Arranca aparte de `main.ts` para no
@@ -100,14 +104,15 @@ export async function crearRetosApp(
   await app.register(rateLimit as unknown as Parameters<typeof app.register>[0], {
     // Enviar retos y probar claves va muy limitado; leer y guardar en el panel, menos.
     // El enlace para entrar no se puede adivinar: ahí el límite solo evita abusos, y una oficina comparte IP.
-    max: (req: Peticion) => (publico(req) ? 5000 : sensible(req) === '/zona/entrar' ? 40 : sensible(req) ? 10 : 300),
+    max: (req: Peticion) =>
+      PUBLICAS[publica(req) ?? ''] ?? (sensible(req) === '/zona/entrar' ? 40 : sensible(req) ? 10 : 300),
     timeWindow: '10 minutes',
     allowList: (req: { url: string }) => req.url === '/health',
     keyGenerator: (req: Peticion) => {
       const cabecera = config.IP_HEADER ? req.headers[config.IP_HEADER] : undefined;
       // Si trae varias, la última es la que pone el alojamiento; las anteriores las escribe quien quiera.
       const real = cabecera?.toString().split(',').at(-1)!.trim();
-      return `${publico(req) ? 'publico' : (sensible(req) ?? 'resto')}:${real || req.ip}`;
+      return `${publica(req) ?? sensible(req) ?? 'resto'}:${real || req.ip}`;
     },
   });
 

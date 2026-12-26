@@ -17,7 +17,7 @@ const IA =
 const DATOS =
   /\bsensor|\biot\b|telemetri|telecontrol|telegesti|\bscada\b|gemelo digital|bessons? digital|big data|analitica de dat|gobierno del dato|(?<!proteccion de )\bdatos\b|(?<!proteccio de )\bdades\b|cartografi|geografic/;
 const SEGURIDAD =
-  /ciberseg|cibersek|centro de operaciones de seguridad|seguridad (de la informacion|informatica)|seguretat (de la informacio|informatica)|antivirus|cortafuegos|\bfirewalls?\b|\bedr\b|\bsiem|\bsoc\b|\bens\b|pentest/;
+  /ciberseg|cibersek|centro de operaciones de seguridad|seguridad (de la informacion|informatica)|seguretat (de la informacio|informatica)|antivirus|cortafuegos|\bfirewalls?\b|\bedr\b|\bsiem(aas)?\b|\bsoc\b|esquema nacional de seguridad|\b(certificacion|adecuacion|cumplimiento|auditoria)( al| del| en el)? ens\b|pentest/;
 const WEB =
   /\bwebs?\b|\bportal(es)?\b|\bapps?\b|aplicaci(on|o) movil|aplicaci(ones|ons) (moviles|mobils)|sede electronica|\bcms\b/;
 const LICENCIAS =
