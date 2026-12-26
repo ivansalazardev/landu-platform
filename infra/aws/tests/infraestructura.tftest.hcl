@@ -1,0 +1,135 @@
+# Se prueba contra un AWS simulado: ni necesita cuenta ni crea nada.
+mock_provider "aws" {
+  mock_data "aws_availability_zones" {
+    defaults = { names = ["zona-a", "zona-b", "zona-c"] }
+  }
+
+  mock_resource "aws_lb" {
+    defaults = {
+      arn        = "arn:aws:elasticloadbalancing:eu-south-2:123456789012:loadbalancer/app/prueba/1"
+      arn_suffix = "app/prueba/1"
+    }
+  }
+
+  mock_resource "aws_lb_listener" {
+    defaults = { arn = "arn:aws:elasticloadbalancing:eu-south-2:123456789012:listener/app/prueba/1/2" }
+  }
+
+  mock_resource "aws_lb_target_group" {
+    defaults = { arn = "arn:aws:elasticloadbalancing:eu-south-2:123456789012:targetgroup/prueba/3" }
+  }
+
+  mock_resource "aws_acm_certificate" {
+    defaults = { arn = "arn:aws:acm:eu-south-2:123456789012:certificate/prueba" }
+  }
+
+  mock_resource "aws_acm_certificate_validation" {
+    defaults = { certificate_arn = "arn:aws:acm:eu-south-2:123456789012:certificate/prueba" }
+  }
+
+  mock_resource "aws_iam_role" {
+    defaults = { arn = "arn:aws:iam::123456789012:role/prueba" }
+  }
+
+  mock_resource "aws_sns_topic" {
+    defaults = { arn = "arn:aws:sns:eu-south-2:123456789012:alertas" }
+  }
+
+  mock_resource "aws_ecs_task_definition" {
+    defaults = { arn = "arn:aws:ecs:eu-south-2:123456789012:task-definition/prueba:1" }
+  }
+
+  mock_resource "aws_ecs_cluster" {
+    defaults = { arn = "arn:aws:ecs:eu-south-2:123456789012:cluster/plataformas" }
+  }
+}
+
+variables {
+  correo_alertas = "alertas@ejemplo.es"
+  landu = {
+    dominio     = "ejemplo.es"
+    dominio_api = "api.ejemplo.es"
+    version     = "abc1234"
+  }
+}
+
+run "sin_version_no_arranca_nada" {
+  command = apply
+
+  variables {
+    landu = { dominio = "ejemplo.es", dominio_api = "api.ejemplo.es" }
+  }
+
+  assert {
+    condition     = alltrue([for s in module.landu.revision.servicios : s.desired_count == 0])
+    error_message = "Sin imágenes no puede haber copias en marcha."
+  }
+}
+
+run "la_base_de_datos_no_se_ve_desde_fuera" {
+  command = apply
+
+  assert {
+    condition     = !module.landu.revision.bd.publicly_accessible && module.landu.revision.bd.storage_encrypted
+    error_message = "La base de datos tiene que ser privada y estar cifrada."
+  }
+
+  assert {
+    condition     = module.landu.revision.bd.deletion_protection && module.landu.revision.bd.backup_retention_period >= 7
+    error_message = "La base de datos necesita copias y protección contra borrado."
+  }
+
+  assert {
+    condition     = keys(module.landu.revision.entrada_bd) == ["api"]
+    error_message = "Solo el servicio puede entrar en la base de datos, no la web."
+  }
+
+  assert {
+    condition     = alltrue([for r in module.landu.revision.entrada_bd : r.cidr_ipv4 == null])
+    error_message = "A la base de datos se entra por grupo de seguridad, nunca por dirección."
+  }
+}
+
+run "a_los_contenedores_solo_llega_el_balanceador" {
+  command = apply
+
+  assert {
+    condition = alltrue([
+      for r in module.landu.revision.entrada_servicios :
+      r.cidr_ipv4 == null && r.referenced_security_group_id == module.compartido.balanceador_sg
+    ])
+    error_message = "Los contenedores tienen IP pública: no puede abrirlos nadie más que el balanceador."
+  }
+}
+
+run "cada_servicio_recibe_solo_sus_secretos" {
+  command = apply
+
+  assert {
+    condition     = length(module.landu.revision.secretos.web) == 0
+    error_message = "La web no usa ningún secreto."
+  }
+
+  assert {
+    condition     = keys(module.landu.revision.secretos.api) == ["DATABASE_URL", "PANEL_CLAVE"]
+    error_message = "Sin correo configurado, el servicio no pide SMTP_URL o no arrancaría."
+  }
+}
+
+run "con_correo_pide_su_clave" {
+  command = apply
+
+  variables {
+    landu = {
+      dominio     = "ejemplo.es"
+      dominio_api = "api.ejemplo.es"
+      version     = "abc1234"
+      correo      = { de = "avisos@ejemplo.es", para = "equipo@ejemplo.es" }
+    }
+  }
+
+  assert {
+    condition     = contains(keys(module.landu.revision.secretos.api), "SMTP_URL")
+    error_message = "Con correo hace falta SMTP_URL."
+  }
+}

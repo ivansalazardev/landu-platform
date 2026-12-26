@@ -1,0 +1,28 @@
+variable "region" {
+  description = "Región de AWS. España hay que activarla antes en la cuenta."
+  type        = string
+  default     = "eu-south-2"
+}
+
+variable "correo_alertas" {
+  description = "Quién recibe las alertas de coste y de caídas."
+  type        = string
+}
+
+variable "limite_mensual_usd" {
+  description = "Avisa cuando el gasto previsto del mes se acerca a esta cifra. No corta nada."
+  type        = number
+  default     = 250
+}
+
+variable "landu" {
+  description = "Direcciones, versión publicada y correo de Landu."
+  type = object({
+    dominio     = string
+    dominio_api = string
+    # Etiqueta de las imágenes. Sin ella se crea todo, pero no arranca nada.
+    version = optional(string)
+    # Hasta que se rellene el secreto SMTP_URL, dejarlo vacío.
+    correo = optional(object({ de = string, para = string }))
+  })
+}

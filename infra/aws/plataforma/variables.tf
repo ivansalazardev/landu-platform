@@ -1,0 +1,62 @@
+variable "nombre" {
+  type = string
+}
+
+variable "prioridad" {
+  description = "Orden de sus reglas en el balanceador. Distinta en cada plataforma, de 100 en 100."
+  type        = number
+}
+
+variable "region" {
+  type = string
+}
+
+variable "compartido" {
+  description = "Salidas del módulo compartido."
+  type = object({
+    vpc_id             = string
+    subredes_publicas  = list(string)
+    grupo_subredes_bd  = string
+    cluster_arn        = string
+    escucha_https_arn  = string
+    balanceador_sg     = string
+    balanceador_sufijo = string
+    alertas_arn        = string
+  })
+}
+
+variable "version_" {
+  description = "Etiqueta de las imágenes. Sin ella no arranca nada."
+  type        = string
+  default     = null
+}
+
+variable "servicios" {
+  type = map(object({
+    dominio       = string
+    puerto        = number
+    salud         = string
+    cpu           = optional(number, 512)
+    memoria       = optional(number, 1024)
+    variables     = optional(map(string), {})
+    secretos      = optional(list(string), [])
+    base_de_datos = optional(bool, false)
+  }))
+}
+
+variable "secretos_generados" {
+  description = "Claves que se inventan solas y no se ven en ningún sitio salvo en AWS."
+  type        = list(string)
+  default     = []
+}
+
+variable "secretos_a_mano" {
+  description = "Claves cuyo valor se escribe en la consola de AWS."
+  type        = list(string)
+  default     = []
+}
+
+variable "tamano_bd" {
+  type    = string
+  default = "db.t4g.micro"
+}
