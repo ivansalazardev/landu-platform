@@ -17,11 +17,13 @@ interface Ayuda {
 /** Día en el que se revisó toda la lista. Conviene hacerlo cada semana. */
 const COMPROBADA = '2026-12-26';
 const EUSKADI = ['Álava', 'Bizkaia', 'Gipuzkoa'];
+const CALENDARIO = 'https://millennialsconsulting.es/calendario-ayudas-digitalizacion-2027/';
+const SIN_DETALLE = 'Falta por confirmar cuánto cubre, qué exige y si se puede firmar antes de solicitarla.';
 const FIRMA_DESPUES = 'No se puede firmar con el proveedor antes de solicitarla.';
 
 /**
  * Ayudas revisadas a mano: abiertas, con fecha o previstas. Las cerradas no se incluyen.
- * Sin revisar: Andalucía, Asturias, Canarias, Castilla y León, Extremadura y Murcia.
+ * Sin revisar: Andalucía, Asturias, Canarias, Extremadura y Murcia. Castilla y León, solo en parte.
  */
 export const AYUDAS: Ayuda[] = [
   {
@@ -57,7 +59,7 @@ export const AYUDAS: Ayuda[] = [
     nombre: 'Modernización industrial (Illes Balears)',
     provincias: ['Illes Balears'],
     nota: 'Del 18 de enero al 18 de febrero de 2027. Falta por confirmar cuánto cubre y si se puede firmar antes de solicitarla.',
-    enlace: 'https://millennialsconsulting.es/calendario-ayudas-digitalizacion-2027/',
+    enlace: CALENDARIO,
     confirmada: false,
     soloIndustria: true,
     cierra: '2027-02-18',
@@ -139,6 +141,54 @@ export const AYUDAS: Ayuda[] = [
     nota: `Préstamo de hasta el 75 %, para proyectos desde 175.000 €. No se devuelve entre el 7 y el 10 %. ${FIRMA_DESPUES}`,
     enlace: 'https://www.cdti.es/sites/default/files/2026-09/3._lic_2026_07.pdf',
     confirmada: true,
+  },
+  // De un calendario de una consultora, que no da importes ni requisitos.
+  {
+    nombre: 'Bono PYME (Castilla-La Mancha)',
+    provincias: ['Albacete', 'Ciudad Real', 'Cuenca', 'Guadalajara', 'Toledo'],
+    nota: `Abierta hasta el 30 de junio de 2027 o hasta agotar los fondos. ${SIN_DETALLE}`,
+    enlace: CALENDARIO,
+    confirmada: false,
+    cierra: '2027-06-30',
+  },
+  {
+    nombre: 'Digitalización básica para microempresas (Castilla y León)',
+    provincias: ['Ávila', 'Burgos', 'León', 'Palencia', 'Salamanca', 'Segovia', 'Soria', 'Valladolid', 'Zamora'],
+    nota: `Abierta hasta el 15 de febrero de 2027. ${SIN_DETALLE}`,
+    enlace: CALENDARIO,
+    confirmada: false,
+    cierra: '2027-02-15',
+  },
+  {
+    nombre: 'Cheque Digitalización (ADER, La Rioja)',
+    provincias: ['La Rioja'],
+    nota: `Abierta hasta el 12 de febrero de 2027. ${SIN_DETALLE}`,
+    enlace: CALENDARIO,
+    confirmada: false,
+    cierra: '2027-02-12',
+  },
+  {
+    nombre: 'Programa III para pymes (Illes Balears)',
+    provincias: ['Illes Balears'],
+    nota: `Del 22 de enero al 15 de febrero de 2027. ${SIN_DETALLE}`,
+    enlace: CALENDARIO,
+    confirmada: false,
+    cierra: '2027-02-15',
+  },
+  {
+    nombre: 'Crecimiento de autónomos y microempresas (Madrid)',
+    provincias: ['Madrid'],
+    nota: `Del 1 al 31 de enero de 2027. ${SIN_DETALLE}`,
+    enlace: CALENDARIO,
+    confirmada: false,
+    cierra: '2027-01-31',
+  },
+  {
+    nombre: 'Cheque Innovación (Madrid)',
+    provincias: ['Madrid'],
+    nota: `Abierta todo el año. ${SIN_DETALLE}`,
+    enlace: CALENDARIO,
+    confirmada: false,
   },
 ];
 
