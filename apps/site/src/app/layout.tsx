@@ -6,11 +6,11 @@ export const viewport: Viewport = { themeColor: '#06181c' };
 
 export const metadata: Metadata = {
   title: {
-    default: 'Landu: especialistas en IA para problemas complejos',
+    default: 'Landu: especialistas para los retos de tu empresa',
     template: '%s · Landu',
   },
   description:
-    'Cuéntanos el reto de tu empresa. Te ayudamos a definirlo, te presentamos a dos o tres equipos de IA y tecnología y seguimos contigo cuando ya está en marcha.',
+    'Cuéntanos el reto de tu empresa. Te ayudamos a definirlo, te presentamos a dos o tres equipos de inteligencia artificial, datos o software y seguimos contigo cuando ya está en marcha.',
   // Borrador: fuera de los buscadores hasta que se decida publicarlo.
   robots: { index: false, follow: false },
 };

@@ -2,6 +2,7 @@ import { RUTAS } from '@/lib/rutas';
 import { Constructor } from './Constructor';
 import { Portada } from './Portada';
 import { Relato } from './Relato';
+import { Soluciones } from './Soluciones';
 
 const EXIGENCIAS = [
   ['Que ya haya resuelto algo parecido', 'Nos enseña el caso y hablamos con quien lo encargó.'],
@@ -33,6 +34,7 @@ export function Inicio() {
   return (
     <>
       <Portada />
+      <Soluciones />
 
       <section className="exigencia">
         <div className="ancho">
@@ -62,7 +64,7 @@ export function Inicio() {
           <h2>Encontrar proveedor es la parte fácil</h2>
           <p className="entrada">
             Lo difícil llega después: plazos que se mueven, entregas a medias y soporte que no contesta. Landu sigue ahí
-            durante toda la relación.
+            durante toda la relación. Así sería con un proyecto inventado.
           </p>
           <Relato />
         </div>
@@ -82,7 +84,7 @@ export function Inicio() {
 
       <section className="proveedores">
         <div className="ancho">
-          <h2>¿Eres especialista en IA o tecnología?</h2>
+          <h2>¿Tu equipo resuelve retos así?</h2>
           <div>
             <p>
               De momento hablamos con cada proveedor uno a uno y solo le llamamos cuando hay un reto que encaja, con
