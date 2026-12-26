@@ -164,9 +164,18 @@ export class RetosZonaService {
             'INSERT INTO personas (empresa_id, nombre, correo) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
             [cliente.id, nombre, email.toLowerCase()],
           );
-          if (!alta.rowCount)
-            throw new ConflictException('Quien envió este reto ya entra con otra empresa. Elígela en la lista.');
-          correo = email;
+          if (alta.rowCount) correo = email;
+          else {
+            const otra = await c.query<{ nombre: string }>(
+              `SELECT e.nombre FROM personas p JOIN empresas e ON e.id = p.empresa_id
+               WHERE lower(p.correo) = lower($1) AND e.parte = 'cliente'`,
+              [email],
+            );
+            if (otra.rows[0])
+              throw new ConflictException(
+                `Quien envió este reto ya entra con ${otra.rows[0].nombre}. Elígela en la lista.`,
+              );
+          }
         }
       }
       const nuevo = await this.repo.insertar(c, a, cliente.id);

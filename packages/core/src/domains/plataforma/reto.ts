@@ -374,6 +374,7 @@ export function vistaCliente(r: RetoZona): RetoZona {
         ...c,
         proveedor: elegido ? c.proveedor : { id: '', nombre },
         rechazo: null,
+        retiradas: 0,
         propuestas: p ? [{ ...p, persona: elegido ? p.persona : '' }] : [],
       },
     ];

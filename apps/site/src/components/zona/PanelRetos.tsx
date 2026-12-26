@@ -224,7 +224,7 @@ function AbrirReto({
       {clienteId ? null : (
         <p className="nota-pie">
           {de && hayCorreo
-            ? `${de.nombre} (${de.email}) recibirá un enlace para entrar y revisarla.`
+            ? `${de.nombre} (${de.email}) recibirá un enlace para entrar y revisarla. Si ya entra como proveedor, dale acceso con otro correo en Empresas.`
             : `Para que pueda publicarla, ${de ? `da acceso a ${de.nombre} (${de.email})` : 'da acceso a alguien de la empresa'} después, en Empresas.`}
         </p>
       )}

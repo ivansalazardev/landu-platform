@@ -329,6 +329,27 @@ test('del reto anónimo al acuerdo, contra PostgreSQL', async (t) => {
     const cerrado = (await cliente('GET', `/retos/${id2}`)).cuerpo as RetoAbierto;
     assert.equal(cerrado.reto.motivoCierre, 'No hay proveedores que encajen.');
 
+    // Revisar un mensaje que quedó pendiente en un reto cerrado no vuelve a avisar del cierre.
+    const id3 = ((await landu('POST', '/retos', { ...otro, paraTodos: true })).cuerpo as { id: string }).id;
+    await cliente('POST', `/retos/${id3}/acciones`, { tipo: 'publicar', version: 0 });
+    await equipoUno('POST', `/retos/${id3}/acciones`, { tipo: 'mensaje', candidaturaId: null, texto: '¿Para cuándo?' });
+    await cliente('POST', `/retos/${id3}/acciones`, { tipo: 'cerrar', motivo: 'Ya no hace falta' });
+    await llegan();
+    const suelto = (await panel()).retos.find((r) => r.id === id3)!.mensajes[0]!.id;
+    await landu('POST', `/retos/${id3}/acciones`, { tipo: 'pasar', mensajeId: suelto, pasa: true });
+    assert.deepEqual(await llegan(), ['ana@nora.example: Tienes un mensaje nuevo']);
+
+    // Quien ya entra como proveedor también puede traer un reto: se abre, pero sin darle acceso con ese correo.
+    const deProveedor = await db.pool.query<{ id: string }>(
+      `INSERT INTO retos_entrantes (envio_id, problema, datos)
+       SELECT gen_random_uuid(), problema, datos || '{"empresa": "Matriz", "email": "marta@dos.example"}' FROM retos_entrantes LIMIT 1
+       RETURNING id`,
+    );
+    const matriz = { ...nuevo, entranteId: deProveedor.rows[0]!.id, clienteNuevo: 'Matriz' };
+    assert.equal((await landu('POST', '/retos', matriz)).estado, 201);
+    assert.deepEqual((await panel()).empresas.find((e) => e.nombre === 'Matriz')!.correos, []);
+    assert.deepEqual(await llegan(), []);
+
     // Quien no quiere avisos de retos nuevos no los recibe.
     assert.equal(((await equipoUno('GET', '/inicio')).cuerpo as InicioZona).avisarRetos, true);
     assert.equal((await equipoUno('PUT', '/ajustes', { avisarRetos: false })).estado, 204);

@@ -204,7 +204,7 @@ function Cerrar({ hacer, ocupado }: { hacer: HacerReto; ocupado: boolean }) {
     );
   return (
     <EnviarTexto
-      etiqueta="Por qué lo cierras (solo lo lee Landu)"
+      etiqueta="Por qué lo cierras (lo leen Landu y tu equipo)"
       boton="Cerrar el reto"
       suave
       maximo={1000}

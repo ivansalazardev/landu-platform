@@ -95,7 +95,8 @@ export function avisosDeReto(antes: RetoZona | null, r: RetoZona, ahora: Date, d
     pon({ proveedoresSalvo: r.candidaturas.map((c) => c.proveedor.id) }, 'Hay un reto nuevo', plazo(r.proponerAntes));
   if (r.estado === 'abierto' && antes?.estado === 'elegido')
     pon(cliente, 'El acuerdo no ha salido adelante: puedes elegir otra propuesta');
-  if (r.estado === 'cerrado' && deLandu) pon(cliente, 'El reto se ha cerrado', ' Dentro te contamos por qué.');
+  if (r.estado === 'cerrado' && antes?.estado !== 'cerrado' && deLandu)
+    pon(cliente, 'El reto se ha cerrado', ' Dentro te contamos por qué.');
 
   for (const c of r.candidaturas) {
     const suya = { empresaId: c.proveedor.id };

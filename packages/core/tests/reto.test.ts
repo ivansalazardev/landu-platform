@@ -222,6 +222,7 @@ test('Landu evalúa antes de que el cliente vea la propuesta', () => {
   g.no(CLIENTE, { tipo: 'elegir', candidaturaId: c, vuelta: 2 }, /no está disponible/);
   g.evalua('presentada');
   assert.equal(presentada(g.r.candidaturas[0]!)!.vuelta, 3);
+  assert.equal(g.ve(CLIENTE)!.candidaturas[0]!.retiradas, 0, 'el cliente no sabe que se retiró');
 });
 
 test('de la propuesta elegida sale el acuerdo, y si no se acepta se puede elegir otra', () => {
