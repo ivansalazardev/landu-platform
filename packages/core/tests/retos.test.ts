@@ -1,33 +1,24 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { calcularCosteAnual, leerNumero } from '../src/domains/retos/coste.js';
+import { calcularCosteAnual, leerNumero, TIPOS_RETO } from '../src/domains/retos/coste.js';
 import { requisitosPendientes } from '../src/domains/retos/reto-real.js';
 
-test('calcula el coste anual de cada problema con las cifras de la empresa', () => {
-  assert.equal(
-    calcularCosteAnual('produccion', { maquinas: 6, horasParadaSemana: 3, costeHora: 45 }),
-    37260,
-  );
-  assert.equal(
-    calcularCosteAnual('mantenimiento', { averiasMes: 4, horasPorAveria: 5, costeHora: 60 }),
-    13200,
-  );
-  assert.equal(
-    calcularCosteAnual('calidad', { piezasMes: 100, costePieza: 12, horasMes: 20, costeHoraPersona: 30 }),
-    19800,
-  );
-  assert.equal(
-    calcularCosteAnual('papeleo', { personas: 3, horasSemana: 5, costeHoraPersona: 28 }),
-    19320,
-  );
+test('calcula el coste anual de cada tipo de reto con las cifras de la empresa', () => {
+  const casos = [
+    ['tareas', { personas: 4, horasSemana: 8, costeHoraPersona: 24 }, 35328],
+    ['ventas', { ventasPerdidasMes: 5, margenVenta: 300 }, 16500],
+    ['paradas', { paradasMes: 4, horasPorParada: 5, costeHora: 60 }, 13200],
+    ['errores', { erroresMes: 100, costeError: 12, horasMes: 20, costeHoraPersona: 30 }, 19800],
+    ['datos', { personas: 3, horasSemana: 5, costeHoraPersona: 28 }, 19320],
+    ['otro', { horasMes: 40, costeHoraPersona: 25, otrosGastosMes: 500 }, 16500],
+  ] as const;
+  for (const [tipo, cifras, esperado] of casos) assert.equal(calcularCosteAnual(tipo, cifras), esperado, tipo);
+  assert.deepEqual(casos.map(([t]) => t), [...TIPOS_RETO]);
 });
 
 test('no inventa un coste si falta una cifra o no es válida', () => {
-  assert.equal(calcularCosteAnual('produccion', { maquinas: 6, costeHora: 45 }), null);
-  assert.equal(
-    calcularCosteAnual('produccion', { maquinas: -1, horasParadaSemana: 3, costeHora: 45 }),
-    null,
-  );
+  assert.equal(calcularCosteAnual('tareas', { personas: 6, costeHoraPersona: 45 }), null);
+  assert.equal(calcularCosteAnual('ventas', { ventasPerdidasMes: -1, margenVenta: 45 }), null);
 });
 
 test('lee números escritos a la española', () => {
@@ -43,8 +34,8 @@ test('lee números escritos a la española', () => {
 
 test('un reto no está listo para proveedores hasta tener las cinco cosas', () => {
   const base = {
-    descripcion: 'Las prensas paran y nadie apunta el motivo.',
-    costeAnualEur: 37260,
+    descripcion: 'Los pedidos llegan por correo y se copian a mano.',
+    costeAnualEur: 35328,
     quienDecide: 'Gerencia',
     presupuesto: '15_40',
     fechaDecision: 'menos_3',

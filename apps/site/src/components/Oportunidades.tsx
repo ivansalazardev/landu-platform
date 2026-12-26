@@ -18,7 +18,7 @@ export function Oportunidades({ ahora }: { ahora: string }) {
     <div className="ancho bloque oportunidades">
       <h1>Oportunidades para proveedores</h1>
       <p className="entrada">
-        Hay dos tipos y no funcionan igual. Los retos los traen empresas industriales a Landu. Las
+        Hay dos tipos y no funcionan igual. Los retos los traen a Landu empresas de cualquier sector. Las
         licitaciones son contratos de organismos públicos, ajenos a Landu.
       </p>
 

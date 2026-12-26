@@ -1,8 +1,8 @@
 /** Empresa inventada. Se dice siempre junto a la hoja. */
 export const EJEMPLO = {
-  problema: 'produccion' as const,
+  problema: 'tareas' as const,
   descripcion:
-    'Las seis prensas paran varias veces por turno. Cada responsable apunta los motivos a su manera y al final del mes no se sabe qué arreglar primero.',
-  valores: { maquinas: '6', horasParadaSemana: '3', costeHora: '45' },
-  cifras: { maquinas: 6, horasParadaSemana: 3, costeHora: 45 },
+    'Los pedidos llegan por correo y WhatsApp y cuatro personas los copian al programa de gestión. En los días fuertes salen tarde y con errores.',
+  valores: { personas: '4', horasSemana: '8', costeHoraPersona: '24' },
+  cifras: { personas: 4, horasSemana: 8, costeHoraPersona: 24 },
 };

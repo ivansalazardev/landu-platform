@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { calcularCosteAnual, CIFRAS_POR_PROBLEMA } from '@landu/core';
+import { calcularCosteAnual, CIFRAS_POR_TIPO } from '@landu/core';
 import type { RetoEntrante } from '@landu/contracts';
 import type { DbConnection } from '@landu/db';
 import { redactarAviso, type EnviarAviso } from './correo';
@@ -19,7 +19,7 @@ export class RetosService {
   /** Guarda el reto. Repetir el mismo envío no lo duplica. */
   async guardar(entrada: RetoEntrante): Promise<void> {
     const { envioId, ...reto } = entrada;
-    const claves: readonly string[] = CIFRAS_POR_PROBLEMA[reto.problema];
+    const claves: readonly string[] = CIFRAS_POR_TIPO[reto.problema];
     const cifras = Object.fromEntries(
       Object.entries(reto.cifras).filter(([clave]) => claves.includes(clave)),
     );

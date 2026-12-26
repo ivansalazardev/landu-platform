@@ -1,8 +1,8 @@
 # @landu/site
 
-Web pública para empresas industriales. No depende de `apps/web`.
+Web pública para empresas de cualquier sector. No depende de `apps/web`.
 
-- `/`: elegir un problema de planta, calcular su coste anual y enviar el reto.
+- `/`: elegir un tipo de reto, calcular su coste anual y enviar el reto.
 - `/hoja-ejemplo`: hoja completa de una empresa inventada, para enseñar.
 - `/oportunidades`: para proveedores. Retos de Landu y licitaciones públicas, siempre separados. Las
   licitaciones se eligen a mano en `src/lib/licitaciones.ts` y desaparecen al vencer su plazo.

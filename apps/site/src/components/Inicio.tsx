@@ -12,6 +12,7 @@ const DESPUES = [
 ];
 
 const DUDAS = [
+  ['¿Es para empresas como la mía?', 'Sí, sea cual sea el sector. Lo que importa es que el reto se pueda resolver con tecnología. Si no es así, o no conocemos a nadie que encaje, os lo decimos.'],
   ['¿Qué me cuesta?', 'Nada. Ni la hoja ni las opciones. Landu cobra una comisión al proveedor cuando hay contrato y él cobra.'],
   ['¿Quién ve mis datos?', 'Solo Landu. Si quieres pedir ofertas, primero te enseñamos lo que verá cada proveedor y tú decides.'],
   ['¿Tengo que contratar algo?', 'No. La hoja es tuya y te sirve también para hablar con proveedores que ya conozcas.'],
@@ -24,10 +25,10 @@ export function Inicio() {
       <section className="portada">
         <div className="ancho">
           <div>
-            <h1>¿Cuánto os cuesta ese problema de planta?</h1>
+            <h1>¿Cuánto os cuesta no resolver ese reto?</h1>
             <p>
-              Pon cuatro datos y llévate una hoja con su coste, qué solución suele encajar y qué
-              preguntar a un proveedor. Si queréis resolverlo, os traemos dos o tres opciones comparables.
+              Pon unos datos y llévate una hoja con su coste, qué tecnología suele encajar y qué preguntar a un
+              proveedor. Si queréis resolverlo, os traemos dos o tres opciones comparables.
             </p>
             <div className="acciones">
               <a className="boton claro" href={RUTAS.calcular}>
@@ -50,7 +51,7 @@ export function Inicio() {
       </section>
 
       <section className="ancho bloque" id="tu-reto">
-        <h2>Vuestro problema, en una hoja</h2>
+        <h2>Vuestro reto, en una hoja</h2>
         <p className="entrada">
           Se va rellenando mientras escribes. Puedes quedarte ahí. Si la envías, una persona la revisa y te
           la devuelve en 3 días laborables, con las ayudas públicas que podrían encajar.
@@ -90,7 +91,7 @@ export function Inicio() {
 
       <section className="proveedores">
         <div className="ancho">
-          <h2>¿Tienes una solución para la industria?</h2>
+          <h2>¿Tienes una solución tecnológica para empresas?</h2>
           <p>
             De momento hablamos con cada proveedor uno a uno y solo le llamamos cuando hay un reto que
             encaja, con tres candidatos como máximo. Sin cuota y sin preparar propuestas a ciegas.{' '}

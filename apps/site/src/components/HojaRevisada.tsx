@@ -1,5 +1,5 @@
 import type { RevisionReto } from '@landu/contracts';
-import { calcularCosteAnual, requisitosPendientes, type ProblemaPlanta } from '@landu/core';
+import { calcularCosteAnual, requisitosPendientes, type TipoReto } from '@landu/core';
 import { cifrasComoTexto } from '@/lib/revision';
 import { Hoja } from './Hoja';
 
@@ -13,7 +13,7 @@ export function HojaRevisada({
   revision,
 }: {
   empresa: string;
-  problema: ProblemaPlanta;
+  problema: TipoReto;
   revision: RevisionReto;
 }) {
   const coste = calcularCosteAnual(problema, revision.cifras);

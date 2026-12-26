@@ -10,7 +10,7 @@ export function HojaEjemplo() {
         <div className="ejemplo-texto">
           <h1>Así es la hoja que recibes</h1>
           <p>
-            Es de una empresa inventada: un taller de estampación de 60 personas. Las cifras también lo
+            Es de una empresa inventada: una distribuidora de 60 personas. Las cifras también lo
             son.
           </p>
           <p>La tuya sale de una conversación de 30 minutos o del formulario. Es gratis y te la quedas.</p>
@@ -32,9 +32,8 @@ export function HojaEjemplo() {
               Bono IA estatal: anunciado para 2027, todavía sin convocatoria ni requisitos publicados.
             </li>
             <li>
-              Las de tu comunidad: cambian de una a otra y se miran según dónde esté la planta. En Euskadi,
-              por ejemplo, <a href="https://www.spri.eus/es/ayudas/bidaia/">BidaIA</a> ofrece diagnóstico y
-              sesiones de inteligencia artificial a pymes industriales. No es dinero.
+              Las de tu comunidad: cambian de una a otra y algunas son solo para ciertos sectores. Por eso
+              preguntamos dónde estáis y a qué os dedicáis.
             </li>
           </ul>
           <p className="hoja-nota">

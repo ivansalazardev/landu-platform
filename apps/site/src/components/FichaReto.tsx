@@ -10,7 +10,7 @@ import { leerNumero } from '@landu/core';
 import { useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import { ayudasPara } from '@/lib/ayudas';
 import type { PanelApi } from '@/lib/panel-api';
-import { FECHAS, PLANTILLAS, PRESUPUESTOS, PROBLEMAS } from '@/lib/problemas';
+import { FECHAS, PLANTILLAS, PRESUPUESTOS, PROBLEMAS, SECTORES } from '@/lib/problemas';
 import { cifrasComoTexto, revisionInicial } from '@/lib/revision';
 import { RUTAS } from '@/lib/rutas';
 import { HojaRevisada } from './HojaRevisada';
@@ -140,11 +140,11 @@ export function FichaReto({
   const enlace = fila.hojaToken ? `${typeof location === 'undefined' ? '' : location.origin}${RUTAS.hoja}${fila.hojaToken}` : '';
   const mensaje = `Hola, ${reto.nombre}:
 
-Aquí tienes la hoja con el problema que nos contaste, lo que cuesta, qué solución suele encajar y qué preguntar a un proveedor:
+Aquí tienes la hoja con el reto que nos contaste, lo que cuesta, qué solución suele encajar y qué preguntar a un proveedor:
 
 ${enlace}
 
-¿Te parece que refleja bien el problema? Si queréis resolverlo, os buscamos dos o tres opciones comparables.
+¿Te parece que refleja bien el reto? Si queréis resolverlo, os buscamos dos o tres opciones comparables.
 
 Un saludo.`;
 
@@ -157,7 +157,7 @@ Un saludo.`;
     }
   }
 
-  const sugeridas = ayudasPara(reto.provincia, hoy()).filter((a) => !rev.ayudas.some((x) => x.nombre === a.nombre));
+  const sugeridas = ayudasPara(reto.provincia, reto.sector, hoy()).filter((a) => !rev.ayudas.some((x) => x.nombre === a.nombre));
 
   return (
     <main className="ficha">
@@ -169,8 +169,12 @@ Un saludo.`;
         </p>
         <dl className="datos">
           <div>
-            <dt>Planta</dt>
+            <dt>Provincia</dt>
             <dd>{reto.provincia || 'Sin contestar'}</dd>
+          </div>
+          <div>
+            <dt>Sector</dt>
+            <dd>{enTexto(SECTORES, reto.sector)}</dd>
           </div>
           <div>
             <dt>Tamaño</dt>
@@ -188,7 +192,7 @@ Un saludo.`;
         ) : null}
 
         <fieldset>
-          <legend>El problema</legend>
+          <legend>El reto</legend>
           <div className="campo">
             <label htmlFor="p-descripcion">Descripción</label>
             <textarea id="p-descripcion" rows={4} value={rev.descripcion} onChange={(e) => poner({ descripcion: e.target.value })} />
@@ -297,7 +301,7 @@ Un saludo.`;
         <fieldset>
           <legend>Ayudas que podrían encajar</legend>
           <p className="pista">
-            Se sugieren por provincia, sin mirar tamaño ni sector. Confirma cada una en su web oficial antes
+            Se sugieren por provincia, y por sector si es solo para industria, sin mirar tamaño. Confirma cada una en su web oficial antes
             de entregarla.
           </p>
           {rev.ayudas.map((a, i) => (
@@ -333,9 +337,10 @@ Un saludo.`;
           ))}
           {rev.ayudas.length < 10 ? (
             <div className="sugeridas">
-              {sugeridas.map(({ confirmada, ...a }) => (
+              {sugeridas.map(({ confirmada, soloIndustria, ...a }) => (
                 <button type="button" key={a.nombre} onClick={() => poner({ ayudas: [...rev.ayudas, a] })}>
                   Añadir {a.nombre}
+                  {soloIndustria ? ' (solo industria)' : ''}
                   {confirmada ? '' : ' (sin confirmar)'}
                 </button>
               ))}

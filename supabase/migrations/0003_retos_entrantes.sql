@@ -4,7 +4,7 @@ CREATE TABLE retos_entrantes (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     envio_id UUID NOT NULL UNIQUE,
     recibido_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    problema TEXT NOT NULL CHECK (problema IN ('produccion', 'mantenimiento', 'calidad', 'papeleo')),
+    problema TEXT NOT NULL CHECK (problema IN ('tareas', 'ventas', 'paradas', 'errores', 'datos', 'otro')),
     datos JSONB NOT NULL,
     aviso_enviado_at TIMESTAMPTZ
 );

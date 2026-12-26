@@ -1,4 +1,4 @@
-import type { ProblemaPlanta, RequisitoReto } from '@landu/core';
+import type { TipoReto, RequisitoReto } from '@landu/core';
 import { REQUISITOS_RETO } from '@landu/core';
 import type { ReactNode } from 'react';
 import { euros } from '@/lib/formato';
@@ -6,7 +6,7 @@ import { PROBLEMAS, TEXTO_REQUISITO } from '@/lib/problemas';
 
 interface Props {
   titulo: string;
-  problema: ProblemaPlanta;
+  problema: TipoReto;
   descripcion: string;
   valores: Record<string, string>;
   coste: number | null;
@@ -55,7 +55,7 @@ export function Hoja({
         <span>{p.nombre}</span>
       </header>
       <p className={descripcion ? 'hoja-problema' : 'hoja-problema vacio'}>
-        {descripcion || 'Aquí aparecerá tu problema, con tus palabras.'}
+        {descripcion || 'Aquí aparecerá tu reto, con tus palabras.'}
       </p>
       <div className="hoja-coste" aria-live={resumida ? undefined : 'polite'}>
         <span>Lo que cuesta hoy</span>
@@ -73,7 +73,7 @@ export function Hoja({
         ))}
       </dl>
       <p className="hoja-nota">
-        {p.calculo}. Es lo que cuesta el problema, no lo que ahorraría una solución.
+        {p.calculo}. Es lo que cuesta hoy, no lo que ahorraría una solución.
       </p>
       {resumida ? null : (
         <>

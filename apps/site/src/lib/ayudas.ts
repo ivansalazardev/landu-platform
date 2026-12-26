@@ -8,6 +8,8 @@ interface Ayuda {
   enlace: string;
   /** Falso si lo que se sabe viene de webs que no son del organismo que da la ayuda. */
   confirmada: boolean;
+  /** La convocatoria se dirige a empresas industriales. */
+  soloIndustria?: true;
   /** Último día para solicitarla, AAAA-MM-DD. Después deja de sugerirse. */
   cierra?: string;
 }
@@ -28,6 +30,7 @@ export const AYUDAS: Ayuda[] = [
     nota: `Del 10 al 35 % de la inversión, con un mínimo de 60.000 €. Abre el 1 de enero de 2027 y cierra al agotarse los fondos o, como máximo, el 15 de septiembre. ${FIRMA_DESPUES}`,
     enlace: 'https://www.comunidad.madrid/industria/ayudas-pymes-digitalizacion-industrial',
     confirmada: true,
+    soloIndustria: true,
     cierra: '2027-09-15',
   },
   {
@@ -37,6 +40,7 @@ export const AYUDAS: Ayuda[] = [
     enlace:
       'https://deducible.es/actualidad/adelante-digitaliza-2026-en-castilla-la-mancha-ayudas-de-hasta-120-000-e-para-impulsar-tu-pyme/',
     confirmada: false,
+    soloIndustria: true,
     cierra: '2027-01-20',
   },
   {
@@ -46,6 +50,7 @@ export const AYUDAS: Ayuda[] = [
     enlace:
       'https://www.aragon.es/tramitador/-/tramite/ayudas-industria-digital-integradora-sostenible-marco-programa-ayudas-industria-pyme-aragon-paip/convocatoria-2027-linea-tdi-feder',
     confirmada: true,
+    soloIndustria: true,
     cierra: '2027-01-15',
   },
   {
@@ -54,6 +59,7 @@ export const AYUDAS: Ayuda[] = [
     nota: 'Del 18 de enero al 18 de febrero de 2027. Falta por confirmar cuánto cubre y si se puede firmar antes de solicitarla.',
     enlace: 'https://millennialsconsulting.es/calendario-ayudas-digitalizacion-2027/',
     confirmada: false,
+    soloIndustria: true,
     cierra: '2027-02-18',
   },
   {
@@ -78,6 +84,7 @@ export const AYUDAS: Ayuda[] = [
     nota: 'Diagnóstico y formación en inteligencia artificial para pymes industriales vascas. No es dinero. Talleres el 22 y el 29 de enero y el 5 de febrero de 2027.',
     enlace: 'https://www.spri.eus/es/ayudas/bidaia/',
     confirmada: true,
+    soloIndustria: true,
   },
   {
     nombre: 'Hazitek (Gobierno Vasco)',
@@ -92,6 +99,7 @@ export const AYUDAS: Ayuda[] = [
     nota: 'En 2026 cubrió el 60 %, hasta 100.000 €. La convocatoria de 2027 no está publicada.',
     enlace: 'https://www.hiberusbooster.com/guias/ayudas-spri-inteligencia-artificial-2026/',
     confirmada: false,
+    soloIndustria: true,
   },
   {
     nombre: 'Fomento de la empresa digital (Navarra)',
@@ -136,9 +144,15 @@ export const AYUDAS: Ayuda[] = [
 
 export const SIN_CONFIRMAR = 'Sin confirmar en fuente oficial.';
 
-/** Las que podrían encajar por zona y no han cerrado; primero las del territorio. `hoy`: AAAA-MM-DD. */
-export function ayudasPara(provincia: string, hoy: string): (AyudaHoja & { confirmada: boolean })[] {
+type Sugerida = AyudaHoja & { confirmada: boolean; soloIndustria: boolean };
+
+/**
+ * Las que podrían encajar por zona y sector y no han cerrado. Sin sector contestado
+ * salen también las de industria. `hoy`: AAAA-MM-DD.
+ */
+export function ayudasPara(provincia: string, sector: string, hoy: string): Sugerida[] {
   return AYUDAS.filter((a) => a.provincias.length === 0 || a.provincias.includes(provincia))
+    .filter((a) => !a.soloIndustria || sector === '' || sector === 'industria')
     .filter((a) => !a.cierra || a.cierra >= hoy)
     .map((a) => ({
       nombre: a.nombre,
@@ -147,5 +161,6 @@ export function ayudasPara(provincia: string, hoy: string): (AyudaHoja & { confi
       enlace: a.enlace,
       comprobada: COMPROBADA,
       confirmada: a.confirmada,
+      soloIndustria: a.soloIndustria ?? false,
     }));
 }

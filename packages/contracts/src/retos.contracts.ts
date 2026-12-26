@@ -9,11 +9,11 @@ const CifrasSchema = z.record(
 const PresupuestoSchema = z.enum(['', 'menos_15', '15_40', '40_100', 'mas_100', 'no_se']);
 const FechaDecisionSchema = z.enum(['', 'menos_3', '3_6', 'mas_6', 'sin_fecha']);
 
-/** Reto que envía una empresa industrial desde la web pública. */
+/** Reto que envía una empresa de cualquier sector desde la web pública. */
 export const RetoEntranteSchema = z.object({
   /** Lo crea el navegador; repetir un envío con el mismo id no duplica el reto. */
   envioId: z.string().uuid(),
-  problema: z.enum(['produccion', 'mantenimiento', 'calidad', 'papeleo']),
+  problema: z.enum(['tareas', 'ventas', 'paradas', 'errores', 'datos', 'otro']),
   descripcion: z
     .string()
     .trim()
@@ -26,6 +26,17 @@ export const RetoEntranteSchema = z.object({
   presupuesto: PresupuestoSchema,
   fechaDecision: FechaDecisionSchema,
   provincia: opcional(60),
+  sector: z.enum([
+    '',
+    'industria',
+    'servicios',
+    'comercio',
+    'logistica',
+    'construccion',
+    'salud',
+    'turismo',
+    'otro',
+  ]),
   plantilla: z.enum(['', '1_19', '20_49', '50_249', '250_mas']),
   /** Firmar o empezar antes de solicitar puede hacer perder algunas ayudas públicas. */
   yaComprometido: z.enum(['', 'no', 'si']),

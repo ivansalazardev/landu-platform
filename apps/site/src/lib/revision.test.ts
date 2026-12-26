@@ -36,7 +36,7 @@ test('primero lo que hay que responder y al final lo archivado', () => {
 });
 
 test('las ayudas autonómicas solo salen en su territorio y mientras estén abiertas', () => {
-  const nombres = (p: string, hoy = '2026-12-26') => ayudasPara(p, hoy).map((a) => a.nombre).join();
+  const nombres = (p: string, hoy = '2026-12-26') => ayudasPara(p, 'industria', hoy).map((a) => a.nombre).join();
   assert.match(nombres('Bizkaia'), /BidaIA/);
   assert.doesNotMatch(nombres('Zaragoza'), /BidaIA/);
   assert.match(nombres('Zaragoza', '2027-01-15'), /PAIP/);
@@ -44,10 +44,17 @@ test('las ayudas autonómicas solo salen en su territorio y mientras estén abie
   assert.match(nombres('Sevilla'), /Bono IA/);
 });
 
+test('las ayudas solo para industria no se sugieren a otros sectores', () => {
+  const nombres = (sector: string) => ayudasPara('Bizkaia', sector, '2026-12-26').map((a) => a.nombre).join();
+  assert.doesNotMatch(nombres('comercio'), /BidaIA/);
+  assert.match(nombres('comercio'), /Bono IA/);
+  assert.match(nombres(''), /BidaIA/);
+});
+
 test('cada ayuda es válida para la hoja y lleva la marca si no está confirmada', () => {
   for (const a of AYUDAS) {
     for (const p of a.provincias) assert.ok((PROVINCIAS as readonly string[]).includes(p), p);
-    const dada = ayudasPara(a.provincias[0] ?? '', '2026-12-26').find((x) => x.nombre === a.nombre);
+    const dada = ayudasPara(a.provincias[0] ?? '', '', '2026-12-26').find((x) => x.nombre === a.nombre);
     assert.equal(AyudaHojaSchema.safeParse(dada).success, true, a.nombre);
     assert.equal(dada!.nota.includes(SIN_CONFIRMAR), !a.confirmada, a.nombre);
   }

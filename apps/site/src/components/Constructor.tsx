@@ -4,14 +4,14 @@ import { RetoEntranteSchema } from '@landu/contracts';
 import {
   calcularCosteAnual,
   leerNumero,
-  PROBLEMAS_PLANTA,
+  TIPOS_RETO,
   requisitosPendientes,
-  type ProblemaPlanta,
+  type TipoReto,
 } from '@landu/core';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { enviarReto, type ResultadoEnvio } from '@/lib/enviar-reto';
 import { euros } from '@/lib/formato';
-import { FECHAS, PLANTILLAS, PRESUPUESTOS, PROBLEMAS, PROVINCIAS } from '@/lib/problemas';
+import { FECHAS, PLANTILLAS, PRESUPUESTOS, PROBLEMAS, PROVINCIAS, SECTORES } from '@/lib/problemas';
 import { Hoja } from './Hoja';
 
 const VACIO = {
@@ -21,6 +21,7 @@ const VACIO = {
   presupuesto: '',
   fechaDecision: '',
   provincia: '',
+  sector: '',
   plantilla: '',
   yaComprometido: '',
 };
@@ -55,7 +56,7 @@ function Campo({
 }
 
 export function Constructor() {
-  const [problema, setProblema] = useState<ProblemaPlanta>('produccion');
+  const [problema, setProblema] = useState<TipoReto>('tareas');
   const [valores, setValores] = useState<Record<string, string>>({});
   const [reto, setReto] = useState<Reto>(VACIO);
   const [contacto, setContacto] = useState<Contacto>(CONTACTO_VACIO);
@@ -72,7 +73,7 @@ export function Constructor() {
       recuperado.current = true;
       try {
         const b = JSON.parse(sessionStorage.getItem(BORRADOR) ?? 'null');
-        if (b && PROBLEMAS_PLANTA.includes(b.problema)) {
+        if (b && TIPOS_RETO.includes(b.problema)) {
           setProblema(b.problema);
           setValores(b.valores ?? {});
           setReto({ ...VACIO, ...b.reto });
@@ -181,9 +182,9 @@ export function Constructor() {
       ) : (
         <form onSubmit={enviar} noValidate>
           <fieldset>
-            <legend>¿Qué problema es?</legend>
+            <legend>¿Qué reto tenéis?</legend>
             <div className="puertas">
-              {PROBLEMAS_PLANTA.map((clave) => (
+              {TIPOS_RETO.map((clave) => (
                 <label key={clave} className="puerta">
                   <input
                     type="radio"
@@ -283,7 +284,17 @@ export function Constructor() {
                   ))}
                 </select>
               </Campo>
-              <Campo id="provincia" etiqueta="Dónde está la planta">
+              <Campo id="sector" etiqueta="Sector">
+                <select id="sector" value={reto.sector} onChange={cambiarReto('sector')}>
+                  <option value="">Elige</option>
+                  {SECTORES.map(([v, t]) => (
+                    <option key={v} value={v}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </Campo>
+              <Campo id="provincia" etiqueta="Provincia">
                 <select id="provincia" value={reto.provincia} onChange={cambiarReto('provincia')}>
                   <option value="">Elige</option>
                   {PROVINCIAS.map((p) => (
@@ -370,7 +381,7 @@ export function Constructor() {
                 }}
               />
               <span>
-                Podéis usar estos datos para responderme sobre este problema. No se enseñan a ningún
+                Podéis usar estos datos para responderme sobre este reto. No se enseñan a ningún
                 proveedor sin que yo lo autorice.
               </span>
             </label>

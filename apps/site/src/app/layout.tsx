@@ -6,11 +6,11 @@ export const viewport: Viewport = { themeColor: '#0e4d58' };
 
 export const metadata: Metadata = {
   title: {
-    default: 'Landu: cuánto os cuesta ese problema de planta',
+    default: 'Landu: cuánto os cuesta no resolver ese reto',
     template: '%s · Landu',
   },
   description:
-    'Calcula lo que cuesta un problema de producción, mantenimiento, calidad o papeleo de planta y llévate una hoja con qué solución encaja y qué preguntar a un proveedor.',
+    'Calcula lo que cuesta un reto de tu empresa y llévate una hoja con qué tecnología encaja y qué preguntar a un proveedor.',
   // Borrador: fuera de los buscadores hasta que se decida publicarlo.
   robots: { index: false, follow: false },
 };

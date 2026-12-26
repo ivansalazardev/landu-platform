@@ -1,4 +1,4 @@
-import type { ProblemaPlanta } from '@landu/core';
+import { NOMBRE_TIPO, type TipoReto } from '@landu/core';
 
 export interface CampoCifra {
   clave: string;
@@ -17,93 +17,141 @@ export interface ContenidoProblema {
   preguntas: string[];
 }
 
-export const PROBLEMAS: Record<ProblemaPlanta, ContenidoProblema> = {
-  produccion: {
-    nombre: 'Producción',
-    pregunta: '¿Sabéis cuánto ha parado cada máquina y por qué?',
-    ayudaDescripcion: 'Por ejemplo: las prensas paran varias veces al día y nadie apunta el motivo.',
-    campos: [
-      { clave: 'maquinas', etiqueta: 'Máquinas que sufren paradas', unidad: 'máquinas' },
-      { clave: 'horasParadaSemana', etiqueta: 'Horas paradas por máquina a la semana', unidad: 'h' },
-      { clave: 'costeHora', etiqueta: 'Coste de una hora parada', unidad: '€/h' },
-    ],
-    calculo: 'Máquinas × horas paradas × coste por hora × 46 semanas',
+const HORAS_PERSONAS: CampoCifra[] = [
+  { clave: 'personas', etiqueta: 'Personas que dedican tiempo a esto', unidad: 'personas' },
+  { clave: 'horasSemana', etiqueta: 'Horas por persona a la semana', unidad: 'h' },
+  { clave: 'costeHoraPersona', etiqueta: 'Coste de la hora de cada persona', unidad: '€/h' },
+];
+
+export const PROBLEMAS: Record<TipoReto, ContenidoProblema> = {
+  tareas: {
+    nombre: NOMBRE_TIPO.tareas,
+    pregunta: '¿Qué se sigue copiando, revisando o pasando a mano?',
+    ayudaDescripcion: 'Por ejemplo: los pedidos llegan por correo y alguien los copia uno a uno al programa de gestión.',
+    campos: HORAS_PERSONAS,
+    calculo: 'Personas × horas × coste por hora × 46 semanas',
     soluciones: [
-      'Captura automática de paradas en las máquinas que más pesan, con el motivo anotado por quien opera',
-      'Panel de turno con las tres causas principales, antes de pensar en un sistema completo de fábrica',
+      'Conectar los programas que ya usáis, para que el dato se escriba una sola vez',
+      'Lectura automática de correos y documentos, con una persona que confirma los dudosos',
     ],
     preguntas: [
-      '¿Qué necesitáis de nuestras máquinas para leer los datos, y qué pasa con las antiguas?',
-      '¿Cuánto tarda un operario en anotar una parada?',
-      '¿Cuánto cuesta en total a tres años, con cuota y soporte?',
+      '¿Con qué versión de nuestro programa de gestión lo habéis conectado ya?',
+      '¿Qué ocurre cuando un documento se lee mal?',
+      '¿Cuánto cambia el precio si se duplica el volumen?',
+      '¿Quién mantiene la conexión cuando uno de los programas se actualice?',
+    ],
+  },
+  ventas: {
+    nombre: NOMBRE_TIPO.ventas,
+    pregunta: '¿Cuántas ventas se escapan por responder tarde o no hacer seguimiento?',
+    ayudaDescripcion: 'Por ejemplo: los presupuestos tardan una semana en salir y nadie llama después.',
+    campos: [
+      { clave: 'ventasPerdidasMes', etiqueta: 'Ventas que se pierden al mes por esto', unidad: 'ventas' },
+      { clave: 'margenVenta', etiqueta: 'Margen que deja cada una', unidad: '€' },
+    ],
+    calculo: 'Ventas perdidas × margen × 11 meses',
+    soluciones: [
+      'Un registro común de clientes y presupuestos, con aviso cuando toca llamar',
+      'Presupuestos y primeras respuestas preparados de forma automática, que una persona revisa antes de enviar',
+    ],
+    preguntas: [
+      '¿Cuánto tarda el equipo en registrar un contacto o un presupuesto?',
+      '¿Quién pasa los clientes que tenemos ahora y cuánto cuesta?',
+      '¿Se conecta con nuestro correo, la web y la facturación?',
       'Si dejamos el servicio, ¿cómo nos lleváis los datos?',
     ],
   },
-  mantenimiento: {
-    nombre: 'Mantenimiento',
-    pregunta: '¿Cuántas averías os cogen por sorpresa al mes?',
-    ayudaDescripcion: 'Por ejemplo: el compresor falla sin avisar y el repuesto tarda tres días.',
+  paradas: {
+    nombre: NOMBRE_TIPO.paradas,
+    pregunta: '¿Cuántas veces se para el trabajo porque algo falla?',
+    ayudaDescripcion: 'Por ejemplo: el sistema de reservas se cae los viernes, o una máquina falla sin avisar.',
     campos: [
-      { clave: 'averiasMes', etiqueta: 'Averías imprevistas al mes', unidad: 'averías' },
-      { clave: 'horasPorAveria', etiqueta: 'Horas paradas por avería', unidad: 'h' },
+      { clave: 'paradasMes', etiqueta: 'Paradas o caídas al mes', unidad: 'veces' },
+      { clave: 'horasPorParada', etiqueta: 'Horas que dura cada una', unidad: 'h' },
       { clave: 'costeHora', etiqueta: 'Coste de una hora parada', unidad: '€/h' },
     ],
-    calculo: 'Averías × horas por avería × coste por hora × 11 meses',
+    calculo: 'Paradas × horas × coste por hora × 11 meses',
     soluciones: [
-      'Gestión de mantenimiento sencilla: historial por máquina, preventivo y repuestos críticos',
-      'Sensores de vibración o temperatura solo en los equipos cuya parada detiene la línea',
+      'Registro de cada incidencia con su causa, para arreglar primero la que más pesa',
+      'Avisos antes de que falle, solo en los sistemas o equipos que detienen el trabajo',
     ],
     preguntas: [
-      '¿Con qué datos avisáis de una avería y cuántos meses hacen falta para fiarse del aviso?',
-      '¿Funciona desde el móvil y sin cobertura en planta?',
-      '¿Quién carga el historial de las máquinas y cuánto tarda?',
-      '¿En cuánto tiempo respondéis si el sistema se cae?',
+      '¿En cuánto tiempo respondéis y qué ocurre si no cumplís?',
+      '¿Con qué datos avisáis de un fallo y cuánto hace falta para fiarse del aviso?',
+      '¿Qué seguimos pudiendo hacer si vuestro sistema se cae?',
+      '¿Cuánto cuesta en total a tres años, con cuota y soporte?',
     ],
   },
-  calidad: {
-    nombre: 'Calidad',
-    pregunta: '¿Cuánto tardáis en reconstruir qué pasó con una pieza rechazada?',
-    ayudaDescripcion: 'Por ejemplo: ante una reclamación, tardamos dos días en encontrar el lote.',
+  errores: {
+    nombre: NOMBRE_TIPO.errores,
+    pregunta: '¿Cuánto cuesta rehacer lo que sale mal y averiguar por qué?',
+    ayudaDescripcion: 'Por ejemplo: ante una reclamación, tardamos dos días en saber qué pasó.',
     campos: [
-      { clave: 'piezasMes', etiqueta: 'Piezas rechazadas o rehechas al mes', unidad: 'piezas' },
-      { clave: 'costePieza', etiqueta: 'Coste de cada una', unidad: '€' },
+      { clave: 'erroresMes', etiqueta: 'Errores o devoluciones al mes', unidad: 'casos' },
+      { clave: 'costeError', etiqueta: 'Coste de cada uno', unidad: '€' },
       { clave: 'horasMes', etiqueta: 'Horas al mes buscando el origen', unidad: 'h' },
       { clave: 'costeHoraPersona', etiqueta: 'Coste de la hora de esa persona', unidad: '€/h' },
     ],
-    calculo: '(Piezas × coste + horas × coste por hora) × 11 meses',
+    calculo: '(Casos × coste + horas × coste por hora) × 11 meses',
     soluciones: [
-      'Trazabilidad por lote: materia prima, máquina, turno y medidas en un mismo registro',
-      'Visión artificial cuando el defecto se ve y se repite; antes conviene reunir fotos de piezas buenas y malas',
+      'Historial de cada pedido o servicio en un solo sitio: quién, cuándo y con qué',
+      'Comprobación automática de los errores que se repiten, antes de que lleguen al cliente',
     ],
     preguntas: [
-      '¿Podéis probar con nuestras piezas antes de firmar?',
-      '¿Cuántas piezas buenas rechazaría el sistema por error?',
-      '¿Se conecta con nuestro ERP y con los equipos de medida?',
-      '¿Quién lo ajusta cuando entra una referencia nueva?',
+      '¿Podéis probar con casos nuestros antes de firmar?',
+      '¿Cuántas veces avisaría el sistema de un error que no lo es?',
+      '¿Se conecta con los programas que ya usamos?',
+      '¿Quién lo ajusta cuando cambie nuestra forma de trabajar?',
     ],
   },
-  papeleo: {
-    nombre: 'Papeleo de planta',
-    pregunta: '¿Qué partes, pedidos o albaranes se siguen pasando a mano?',
-    ayudaDescripcion: 'Por ejemplo: los partes de trabajo se escriben en papel y luego se copian al ERP.',
-    campos: [
-      { clave: 'personas', etiqueta: 'Personas que pasan datos a mano', unidad: 'personas' },
-      { clave: 'horasSemana', etiqueta: 'Horas por persona a la semana', unidad: 'h' },
-      { clave: 'costeHoraPersona', etiqueta: 'Coste de la hora de cada persona', unidad: '€/h' },
-    ],
+  datos: {
+    nombre: NOMBRE_TIPO.datos,
+    pregunta: '¿Cuánto se tarda en saber cómo va el negocio?',
+    ayudaDescripcion: 'Por ejemplo: cada lunes juntamos cinco hojas de cálculo para saber qué se ha vendido.',
+    campos: HORAS_PERSONAS,
     calculo: 'Personas × horas × coste por hora × 46 semanas',
     soluciones: [
-      'Partes digitales en tableta o móvil que entran directamente en el ERP',
-      'Lectura automática de pedidos y albaranes, con una persona que confirma los dudosos',
+      'Un panel con las pocas cifras que se usan para decidir, que se actualiza solo',
+      'Reunir los datos en un sitio y acordar qué significa cada uno, antes de pensar en inteligencia artificial',
     ],
     preguntas: [
-      '¿Con qué versión de nuestro ERP lo habéis conectado ya?',
-      '¿Qué ocurre cuando un documento se lee mal?',
-      '¿Cuánto cambia el precio si se duplican los documentos?',
-      '¿Quién mantiene la conexión cuando se actualice el ERP?',
+      '¿De qué programas sacáis los datos y cada cuánto se actualizan?',
+      '¿Quién corrige una cifra que no cuadra?',
+      '¿Podremos cambiar un informe sin llamaros?',
+      '¿Dónde se guardan los datos y quién puede verlos?',
+    ],
+  },
+  otro: {
+    nombre: NOMBRE_TIPO.otro,
+    pregunta: 'Una aplicación nueva, inteligencia artificial, seguridad o cualquier otra cosa.',
+    ayudaDescripcion: 'Por ejemplo: queremos que los clientes hagan sus gestiones en línea y no sabemos por dónde empezar.',
+    campos: [
+      { clave: 'horasMes', etiqueta: 'Horas al mes que os quita', unidad: 'h' },
+      { clave: 'costeHoraPersona', etiqueta: 'Coste de la hora', unidad: '€/h' },
+      { clave: 'otrosGastosMes', etiqueta: 'Otros gastos al mes que provoca, o 0', unidad: '€' },
+    ],
+    calculo: '(Horas × coste por hora + otros gastos) × 11 meses',
+    // Depende del caso: lo escribe una persona al revisar la hoja.
+    soluciones: [],
+    preguntas: [
+      '¿Habéis resuelto algo parecido? ¿Podemos hablar con ese cliente?',
+      '¿Qué entregáis primero y cómo sabremos que funciona?',
+      '¿Cuánto cuesta en total a tres años, con cuota y soporte?',
+      'Si dejamos el servicio, ¿qué nos llevamos?',
     ],
   },
 };
+
+export const SECTORES = [
+  ['industria', 'Industria'],
+  ['servicios', 'Servicios a empresas'],
+  ['comercio', 'Comercio y distribución'],
+  ['logistica', 'Logística y transporte'],
+  ['construccion', 'Construcción'],
+  ['salud', 'Salud'],
+  ['turismo', 'Turismo y hostelería'],
+  ['otro', 'Otro'],
+] as const;
 
 export const PRESUPUESTOS = [
   ['menos_15', 'Menos de 15.000 €'],
@@ -183,7 +231,7 @@ export const PROVINCIAS = [
 ] as const;
 
 export const TEXTO_REQUISITO = {
-  problema: 'Problema concreto',
+  problema: 'Reto concreto',
   coste: 'Coste estimado',
   responsable: 'Quién decide',
   presupuesto: 'Presupuesto posible',

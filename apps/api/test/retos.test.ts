@@ -15,15 +15,16 @@ const CLAVE = 'clave-de-prueba-larga';
 
 const reto = (cambios: Partial<RetoEntrante> = {}): RetoEntrante => ({
   envioId: randomUUID(),
-  problema: 'produccion',
-  descripcion: 'Las prensas paran varias veces por turno.',
+  problema: 'tareas',
+  descripcion: 'Los pedidos llegan por correo y se copian a mano.',
   intentos: '',
-  cifras: { maquinas: 6, horasParadaSemana: 3, costeHora: 45 },
-  costeAnualEur: 37260,
+  cifras: { personas: 4, horasSemana: 8, costeHoraPersona: 24 },
+  costeAnualEur: 35328,
   quienDecide: 'Gerencia',
   presupuesto: '15_40',
   fechaDecision: '',
   provincia: 'Gipuzkoa',
+  sector: 'logistica',
   plantilla: '50_249',
   yaComprometido: 'no',
   nombre: 'Ana',
@@ -50,6 +51,8 @@ test('el aviso lleva el plazo de 3 días laborables y lo que falta', () => {
   assert.equal(aviso.asunto, 'Nuevo reto: Prueba SL');
   assert.match(aviso.texto, /19 de enero de 2027/);
   assert.match(aviso.texto, /Presupuesto: entre 15.000 y 40.000 €/);
+  assert.match(aviso.texto, /Tipo de reto: Tareas a mano/);
+  assert.match(aviso.texto, /Sector: logística y transporte/);
   assert.match(aviso.texto, /Falta para pedir ofertas: fecha/);
   assert.equal(aviso.responderA.address, 'ana@example.com');
 });
@@ -92,7 +95,7 @@ test('recibe, guarda y avisa contra PostgreSQL', async (t) => {
     assert.equal((await enviar(primero)).statusCode, 201);
     const { rows } = await db.pool.query('SELECT datos, aviso_enviado_at FROM retos_entrantes');
     assert.equal(rows.length, 1, 'repetir el envío no duplica');
-    assert.equal(rows[0].datos.costeAnualEur, 37260, 'el coste lo calcula el servidor');
+    assert.equal(rows[0].datos.costeAnualEur, 35328, 'el coste lo calcula el servidor');
     assert.equal('inventada' in rows[0].datos.cifras, false);
     assert.equal(rows[0].aviso_enviado_at, null, 'con el correo caído queda pendiente');
 
@@ -125,11 +128,11 @@ test('recibe, guarda y avisa contra PostgreSQL', async (t) => {
 
     const revision: RevisionReto = {
       descripcion: 'Texto revisado.',
-      cifras: { maquinas: 5, horasParadaSemana: 3, costeHora: 45 },
+      cifras: { personas: 3, horasSemana: 8, costeHoraPersona: 24 },
       quienDecide: 'Gerencia',
       presupuesto: '15_40',
       fechaDecision: 'menos_3',
-      soluciones: ['Captura de paradas'],
+      soluciones: ['Lectura automática'],
       preguntas: [],
       ayudas: [],
       comentario: '',

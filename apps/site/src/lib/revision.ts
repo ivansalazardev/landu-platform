@@ -1,5 +1,5 @@
 import type { RetoPanel, RevisionReto } from '@landu/contracts';
-import { CIFRAS_POR_PROBLEMA, type ProblemaPlanta } from '@landu/core';
+import { CIFRAS_POR_TIPO, type TipoReto } from '@landu/core';
 import { PROBLEMAS } from './problemas';
 
 /** Punto de partida: lo que contó la empresa y lo que se suele recomendar. */
@@ -18,9 +18,9 @@ export function revisionInicial({ reto, revision }: RetoPanel): RevisionReto {
   };
 }
 
-export function cifrasComoTexto(problema: ProblemaPlanta, cifras: Record<string, number>) {
+export function cifrasComoTexto(problema: TipoReto, cifras: Record<string, number>) {
   return Object.fromEntries(
-    CIFRAS_POR_PROBLEMA[problema].map((c) => [
+    CIFRAS_POR_TIPO[problema].map((c) => [
       c,
       cifras[c] === undefined ? '' : String(cifras[c]).replace('.', ','),
     ]),
