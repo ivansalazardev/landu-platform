@@ -154,7 +154,7 @@ a { color: inherit; text-underline-offset: 3px; }
 @keyframes pulsar { 50% { transform: scale(0.94); } }
 @keyframes ancho { from { transform: scaleX(0); } }
 @keyframes entrar { from { opacity: 0; transform: translateY(10px); } }
-.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.solo-lector { position: absolute; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .hoja { background: var(--blanco); color: var(--tinta); padding: clamp(20px, 3vw, 32px); border-radius: 3px; box-shadow: 0 1px 2px rgb(17 19 21 / 0.1), 0 14px 36px rgb(17 19 21 / 0.09); }
 .hoja > header { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 2px solid var(--tinta); font-size: 0.9rem; font-weight: 600; }
