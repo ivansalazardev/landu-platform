@@ -37,6 +37,8 @@ module "landu" {
         {
           CORS_ORIGIN = "https://${var.landu.dominio}"
           IP_HEADER   = "x-forwarded-for"
+          # Lee cada día las licitaciones publicadas.
+          LICITACIONES_CARGA = "true"
         },
         var.landu.correo == null ? {} : {
           AVISOS_DE   = var.landu.correo.de
