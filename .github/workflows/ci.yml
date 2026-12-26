@@ -88,6 +88,9 @@ jobs:
         options: --health-cmd "pg_isready -U landu" --health-interval 2s --health-timeout 5s --health-retries 20
     env:
       NEXT_PUBLIC_API_URL: http://127.0.0.1:3201
+      # Se prueba como si estuviera publicada: es cuando importa qué se indexa y qué no.
+      NEXT_PUBLIC_SITE_URL: https://landu.example
+      NEXT_PUBLIC_WEB_PUBLICADA: 'true'
     steps:
       - uses: actions/checkout@v4
         with:

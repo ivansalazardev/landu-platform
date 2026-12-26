@@ -40,6 +40,30 @@ comprueba la CI; aquí está lo demás.
 
 Ante la duda, el riesgo superior.
 
+## Que nos encuentren: buscadores (SEO) y asistentes de IA (GEO)
+
+Es un requisito de cada página pública, no un repaso final. La base es la misma para ambos: una página útil, rápida,
+que se lee en el HTML del servidor y que se puede rastrear.
+
+- **Toda página se declara pública o privada** en `e2e/site/paginas.ts`. Ante la duda, privada.
+- **Pública:** responde a una pregunta concreta que alguien haría. La respuesta va al principio y en texto, no solo en un
+  vídeo, una imagen o una animación. Título, descripción, dirección canónica y datos estructurados propios, que digan
+  solo lo que se ve en la página. Enlazada desde otra página pública.
+- **Contenido con fuente y fecha:** cifras, plazos y ayudas enlazan al origen y dicen cuándo se comprobaron. Nada de
+  opiniones, clientes ni cifras inventadas. Lo que es un ejemplo, lo dice.
+- **Páginas en serie** (licitaciones, ayudas): solo si cada una aporta algo que no está en el original, como un resumen
+  claro, a quién le encaja o qué hay que preparar. Copiar fichas en masa perjudica a toda la web. Al vencer, la página
+  lo dice y sale del mapa.
+- **Privada** (zona, panel, hojas de cliente): `noindex` en la propia página y fuera del mapa. No se bloquea en
+  `robots.txt`, porque entonces el buscador no llega a leer el `noindex`. El `noindex` no protege: los datos los
+  protege la sesión.
+- **Los retos no se publican** con nada que permita saber qué empresa hay detrás.
+- **Una dirección pública no se cambia ni se borra** sin redirigirla.
+- **La web solo se abre a buscadores** con `NEXT_PUBLIC_WEB_PUBLICADA=true`. Sin esa variable, todo lleva `noindex`:
+  borradores y entornos de prueba no se indexan.
+- **Sin atajos:** ni textos ocultos, ni páginas casi iguales por palabra clave, ni ficheros especiales para IA que
+  ningún buscador pide.
+
 ## Pruebas
 
 - Regla de negocio: prueba en `packages/core`, con los casos límite.
@@ -60,7 +84,8 @@ pnpm verificar          # formato, límites entre módulos, tipos, estilo, prueb
 pnpm formato:arreglar   # aplica el formato a lo que has cambiado
 pnpm test:ci            # todas las pruebas; necesita DATABASE_URL con las migraciones aplicadas
 pnpm test:navegador     # la web en Chromium; necesita DATABASE_URL y la compilación con
-                        # NEXT_PUBLIC_API_URL=http://127.0.0.1:3201
+                        # NEXT_PUBLIC_API_URL=http://127.0.0.1:3201,
+                        # NEXT_PUBLIC_SITE_URL=https://landu.example y NEXT_PUBLIC_WEB_PUBLICADA=true
 ```
 
 ## Terminado
