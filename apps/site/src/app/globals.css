@@ -1900,7 +1900,7 @@ legend {
 .licitacion .cuerpo dd {
   font-weight: 400;
 }
-.licitacion .puntos {
+.licitacion .cuerpo .puntos {
   gap: 16px;
   padding: 0;
   list-style: none;

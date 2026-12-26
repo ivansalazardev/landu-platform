@@ -1,16 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { accesible, ANCHOS, defectos, landu, mesaDeLandu, vigilar } from './comun';
+import { PUBLICAS } from './paginas';
 
-const PAGINAS = [
-  '/',
-  '/hoja-ejemplo',
-  '/licitaciones',
-  '/licitaciones/proyectos-digitales-ia-puerto-gijon-21154369',
-  '/proveedores',
-  '/panel',
-  '/panel/plataforma',
-  '/entrar',
-];
+const PAGINAS = [...Object.values(PUBLICAS), '/panel', '/panel/plataforma', '/entrar'];
 const RETOS = ['tareas', 'ventas', 'paradas', 'errores', 'datos', 'otro'];
 
 for (const ruta of PAGINAS) {
@@ -63,15 +55,13 @@ test('el vídeo no se mueve si la persona ha pedido menos movimiento', async ({ 
 test('de la lista de licitaciones a la ficha de Landu y al anuncio oficial', async ({ page }) => {
   await page.goto('/oportunidades');
   await expect(page).toHaveURL(/\/licitaciones$/);
-  await page.getByLabel('Tecnología').selectOption('Inteligencia artificial');
-  await page.getByLabel('Zona').selectOption('Euskadi');
-  await expect(page.getByRole('status')).toHaveText('1 licitación abierta');
-  await page.getByRole('link', { name: 'Herramienta con IA para pliegos públicos' }).click();
+  // La primera que haya, abierta o ya cerrada: la prueba no puede depender del día en que se pasa.
+  const enlace = page.locator('main a[href^="/licitaciones/"]').first();
+  const ruta = (await enlace.getAttribute('href'))!;
+  await enlace.click();
+  await expect(page).toHaveURL(new RegExp(`${ruta}$`));
   await expect(page.getByRole('heading', { name: 'Qué piden' })).toBeVisible();
-  await expect(page.getByRole('link', { name: /anuncio oficial/ })).toHaveAttribute(
-    'href',
-    /contratacion\.euskadi\.eus/,
-  );
+  await expect(page.getByRole('link', { name: /anuncio oficial/ })).toHaveAttribute('href', /^https:/);
 });
 
 test('un proveedor pide acceso y Landu lo recibe', async ({ page, browser }) => {

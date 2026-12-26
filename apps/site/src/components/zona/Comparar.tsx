@@ -23,8 +23,11 @@ export function Comparar({ z, hacer, ocupado }: { z: RetoAbierto; hacer: HacerRe
           : 'Este reto se cerró sin propuestas.'}
       </Vacio>
     );
-  const barata = Math.min(...filas.map(({ p }) => primerAnoCent(p)));
-  const pronto = filas.map(({ p }) => p.entregas.at(-1)!.vence).sort()[0];
+  const fechas = filas.map(({ p }) => p.entregas.at(-1)!.vence).sort();
+  const costes = filas.map(({ p }) => primerAnoCent(p)).sort((a, b) => a - b);
+  // Un empate no destaca a nadie.
+  const pronto = fechas[0] === fechas[1] ? null : fechas[0];
+  const barata = costes[0] === costes[1] ? null : costes[0];
   type Fila = (typeof filas)[number];
   const varias = filas.length > 1;
   const datos: [string, (f: Fila) => ReactNode][] = [

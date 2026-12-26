@@ -5,11 +5,16 @@
 export const PUBLICAS: Record<string, string> = {
   '/': '/',
   '/hoja-ejemplo': '/hoja-ejemplo',
-  '/oportunidades': '/oportunidades',
+  '/licitaciones': '/licitaciones',
+  '/licitaciones/[ficha]': '/licitaciones/prediccion-meteorologica-puerto-bilbao-21193131',
+  '/proveedores': '/proveedores',
 };
 
 /** Datos de alguien o uso interno: nunca en buscadores ni en asistentes de IA. */
 export const PRIVADAS: Record<string, string> = {
   '/hoja': '/hoja',
   '/panel': '/panel',
+  '/panel/plataforma': '/panel/plataforma',
+  '/entrar': '/entrar',
+  '/zona/[[...ruta]]': '/zona/retos',
 };

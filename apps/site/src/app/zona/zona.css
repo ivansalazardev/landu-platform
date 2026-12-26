@@ -1392,3 +1392,25 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+details.caso:not([open]) {
+  display: block;
+}
+details.caso > summary {
+  position: relative;
+  padding-right: 36px;
+}
+details.caso > summary::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border: solid var(--petroleo);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+details.caso[open] > summary::after {
+  top: 12px;
+  transform: rotate(-135deg);
+}

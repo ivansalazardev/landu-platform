@@ -84,7 +84,8 @@ export async function crearRetosApp(
   });
   await app.register(rateLimit as unknown as Parameters<typeof app.register>[0], {
     // Enviar retos y probar claves va muy limitado; leer y guardar en el panel, menos.
-    max: (req: Peticion) => (sensible(req) ? 10 : 300),
+    // El enlace para entrar no se puede adivinar: ahí el límite solo evita abusos, y una oficina comparte IP.
+    max: (req: Peticion) => (sensible(req) === '/zona/entrar' ? 40 : sensible(req) ? 10 : 300),
     timeWindow: '10 minutes',
     allowList: (req: { url: string }) => req.url === '/health',
     keyGenerator: (req: Peticion) => {
