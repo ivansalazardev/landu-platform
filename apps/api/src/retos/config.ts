@@ -11,6 +11,8 @@ export const RetosConfigSchema = z
     DATABASE_URL: z.string().min(1),
     /** La web y el servicio van bajo el mismo dominio (`x.es` y `api.x.es`): si no, no se puede entrar en la zona. */
     CORS_ORIGIN: z.string().min(1),
+    /** Dirección pública de la web, para los enlaces de los correos. Si falta, el primer origen permitido. */
+    WEB_URL: z.preprocess(vacioEsAusente, z.string().url().optional()),
     /** Cabecera en la que el alojamiento pone la IP real, p. ej. `fly-client-ip`. */
     IP_HEADER: z.preprocess(vacioEsAusente, z.string().toLowerCase().optional()),
     /** Clave para entrar al panel. Sin ella, el panel está cerrado. */
@@ -22,5 +24,6 @@ export const RetosConfigSchema = z
   .refine(
     (c) => [c.SMTP_URL, c.AVISOS_DE, c.AVISOS_PARA].filter(Boolean).length % 3 === 0,
     'Para avisar por correo hacen falta SMTP_URL, AVISOS_DE y AVISOS_PARA.',
-  );
+  )
+  .transform((c) => ({ ...c, WEB_URL: (c.WEB_URL ?? c.CORS_ORIGIN.split(',')[0]!.trim()).replace(/\/$/, '') }));
 export type RetosConfig = z.infer<typeof RetosConfigSchema>;

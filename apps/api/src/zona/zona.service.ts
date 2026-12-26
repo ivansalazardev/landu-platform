@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -20,9 +20,11 @@ import type {
 import {
   actuar,
   actuarLandu,
+  cancelado,
   calcularRelaciones,
   calcularReputacion,
   cierreValoraciones,
+  firmado,
   otraParte,
   pagosDe,
   publica,
@@ -36,23 +38,28 @@ import {
   type Contexto,
   type Parte,
   type Proyecto,
-  type ReputacionPublica,
 } from '@landu/core';
 import type { DbConnection } from '@landu/db';
 import { DB } from '../retos/retos.service';
+import { AltasService } from './altas.service';
+import { avisosDeProyecto } from './avisos';
+import { AvisosService, huella, secreto } from './avisos.service';
+import { FamaService } from './fama.service';
 import { ProyectosRepo } from './proyectos.repo';
+import { RetosZonaService } from './retos-zona.service';
 
 const DIA = 86_400_000;
-const ENLACE_MS = 7 * DIA;
 export const SESION_MS = 14 * DIA;
-const huella = (secreto: string) => createHash('sha256').update(secreto).digest();
-const secreto = () => randomBytes(32).toString('base64url');
 
 @Injectable()
 export class ZonaService {
   constructor(
     @Inject(DB) private readonly db: DbConnection,
     @Inject(ProyectosRepo) private readonly repo: ProyectosRepo,
+    @Inject(RetosZonaService) private readonly retos: RetosZonaService,
+    @Inject(AltasService) private readonly altas: AltasService,
+    @Inject(AvisosService) private readonly avisos: AvisosService,
+    @Inject(FamaService) private readonly fama: FamaService,
   ) {}
 
   // ---------- Entrar ----------
@@ -101,7 +108,27 @@ export class ZonaService {
       tareas: proyectos.flatMap((p) => tareas(p, ahora)).filter((t) => t.para === yo.parte),
       proyectos: proyectos.map((p) => resumir(p, yo.parte, ahora)),
       reputacion: calcularReputacion(proyectos, yo.parte, ahora),
+      ...(await this.retos.inicio(yo)),
+      avisarRetos: await this.avisarRetos(yo),
     };
+  }
+
+  /** Las personas sin correo dado de alta no reciben avisos: no hay nada que ajustar. */
+  private async avisarRetos(yo: Yo): Promise<boolean | null> {
+    if (yo.parte !== 'proveedor' || !this.avisos.hayCorreo) return null;
+    const { rows } = await this.db.pool.query<{ avisar_retos: boolean }>(
+      'SELECT avisar_retos FROM personas WHERE empresa_id = $1 AND nombre = $2 LIMIT 1',
+      [yo.empresaId, yo.persona],
+    );
+    return rows[0]?.avisar_retos ?? null;
+  }
+
+  async ajustar(yo: Yo, avisarRetos: boolean): Promise<void> {
+    await this.db.pool.query('UPDATE personas SET avisar_retos = $3 WHERE empresa_id = $1 AND nombre = $2', [
+      yo.empresaId,
+      yo.persona,
+      avisarRetos,
+    ]);
   }
 
   async pagos(yo: Yo) {
@@ -118,7 +145,7 @@ export class ZonaService {
       yo.parte,
       new Set(rows.map((r) => r.otra_id)),
     );
-    const publicas = await this.publicas(
+    const publicas = await this.fama.publicas(
       lista.map((r) => r.empresa.id),
       otraParte(yo.parte),
     );
@@ -158,9 +185,16 @@ export class ZonaService {
 
   async plataforma(): Promise<PlataformaPanel> {
     const ahora = new Date();
-    const { rows } = await this.db.pool.query<{ id: string; nombre: string; parte: Parte; personas: string[] }>(
+    const { rows } = await this.db.pool.query<{
+      id: string;
+      nombre: string;
+      parte: Parte;
+      personas: string[];
+      correos: string[];
+    }>(
       `SELECT e.id, e.nombre, e.parte,
-         ARRAY(SELECT DISTINCT a.persona FROM accesos a WHERE a.empresa_id = e.id AND a.usado_at IS NOT NULL ORDER BY 1) AS personas
+         ARRAY(SELECT DISTINCT a.persona FROM accesos a WHERE a.empresa_id = e.id AND a.usado_at IS NOT NULL ORDER BY 1) AS personas,
+         ARRAY(SELECT x.correo FROM personas x WHERE x.empresa_id = e.id ORDER BY 1) AS correos
        FROM empresas e ORDER BY e.nombre, e.id`,
     );
     const proyectos = await this.repo.todos();
@@ -174,6 +208,10 @@ export class ZonaService {
       mediaciones: proyectos.filter((p) =>
         p.incidencias.some((i) => i.estado === 'mediacion' || i.estado === 'propuesta'),
       ),
+      cancelaciones: proyectos.filter((p) => p.cancelacion && !cancelado(p)),
+      ...(await this.retos.panel()),
+      solicitudes: await this.altas.pendientes(),
+      hayCorreo: this.avisos.hayCorreo,
     };
   }
 
@@ -182,19 +220,13 @@ export class ZonaService {
     return this.plataforma();
   }
 
-  /** El enlace se enseña una vez: aquí solo queda su huella. */
-  async crearAcceso(empresaId: string, persona: string): Promise<{ enlace: string }> {
-    const enlace = secreto();
-    const { rowCount } = await this.db.pool.query(
-      'INSERT INTO accesos (enlace_hash, empresa_id, persona, caduca_at) SELECT $1, id, $3, $4 FROM empresas WHERE id = $2',
-      [huella(enlace), empresaId, persona, new Date(Date.now() + ENLACE_MS)],
-    );
-    if (!rowCount) throw new NotFoundException();
-    return { enlace };
-  }
-
   async crearProyecto(alta: AltaProyecto): Promise<{ id: string }> {
-    const id = await this.repo.crear(alta);
+    const id = await this.repo.transaccion(async (c) => {
+      const nuevo = await this.repo.insertar(c, alta);
+      if (nuevo) await this.avisos.apuntar(c, avisosDeProyecto(null, (await this.repo.uno(nuevo, c))!, new Date()));
+      return nuevo;
+    });
+    this.avisos.empezar();
     if (!id) throw new BadRequestException('Elige un cliente y un proveedor que ya estén dados de alta.');
     return { id };
   }
@@ -212,14 +244,22 @@ export class ZonaService {
     hacer: (p: Proyecto) => Proyecto,
   ): Promise<Proyecto> {
     try {
-      const p = await this.repo.cambiar(id, (actual) => {
-        const nuevo = hacer(actual);
-        // Se comprueba después de los permisos, para no dar pistas de proyectos ajenos.
-        if (accion.tipo !== 'mensaje' && actual.version !== version)
-          throw new ReglaError('El proyecto ha cambiado mientras lo mirabas. Revísalo y vuelve a intentarlo.');
-        return nuevo;
-      });
+      const p = await this.repo.cambiar(
+        id,
+        (actual) => {
+          const nuevo = hacer(actual);
+          // Se comprueba después de los permisos, para no dar pistas de proyectos ajenos.
+          if (accion.tipo !== 'mensaje' && actual.version !== version)
+            throw new ReglaError('El proyecto ha cambiado mientras lo mirabas. Revísalo y vuelve a intentarlo.');
+          return nuevo;
+        },
+        async (c, antes, despues) => {
+          await this.avisos.apuntar(c, avisosDeProyecto(antes, despues, new Date()));
+          if (cancelado(despues) && !cancelado(antes) && !firmado(despues)) await this.retos.reabrirDe(c, id);
+        },
+      );
       if (!p) throw new NotFoundException();
+      this.avisos.empezar();
       return p;
     } catch (e) {
       if (e instanceof ReglaError) throw new ConflictException(e.message);
@@ -233,24 +273,11 @@ export class ZonaService {
     return {
       proyecto: vistaDe(p, yo.parte, ahora),
       tareas: tareas(p, ahora),
-      otra: (await this.publicas([p[otra].id], otra))(p[otra].id),
+      otra: (await this.fama.publicas([p[otra].id], otra))(p[otra].id),
       otraHaValorado: p.valoraciones[otra] !== null,
       cierreValoraciones: cierreValoraciones(p),
       valoracionesVisibles: valoracionesVisibles(p, ahora),
     };
-  }
-
-  private async publicas(ids: string[], parte: Parte): Promise<(id: string) => ReputacionPublica> {
-    const ahora = new Date();
-    const proyectos = await this.repo.deEmpresas(ids);
-    return (id) =>
-      publica(
-        calcularReputacion(
-          proyectos.filter((p) => p[parte].id === id),
-          parte,
-          ahora,
-        ),
-      );
   }
 }
 

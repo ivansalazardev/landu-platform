@@ -4,9 +4,11 @@ import { createTransport } from 'nodemailer';
 import type { RetosConfig } from './config';
 
 export interface Aviso {
+  /** Sin nadie, va al correo de Landu. */
+  para?: string;
   asunto: string;
   texto: string;
-  responderA: { name: string; address: string };
+  responderA?: { name: string; address: string };
 }
 export type EnviarAviso = (aviso: Aviso) => Promise<void>;
 
@@ -81,7 +83,7 @@ export function crearEnvio(config: RetosConfig): EnviarAviso | null {
   const transporte = createTransport(config.SMTP_URL, { from: config.AVISOS_DE });
   return async (aviso) => {
     await transporte.sendMail({
-      to: config.AVISOS_PARA,
+      to: aviso.para ?? config.AVISOS_PARA,
       replyTo: aviso.responderA,
       subject: aviso.asunto,
       text: aviso.texto,

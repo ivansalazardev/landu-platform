@@ -2,6 +2,8 @@ import {
   TIPOS_INCIDENCIA,
   type Accion,
   type AccionLandu,
+  type AccionReto,
+  type AccionRetoLandu,
   type Pago,
   type Parte,
   type Proyecto,
@@ -9,15 +11,21 @@ import {
   type Reputacion,
   type ReputacionPublica,
   type ResumenProyecto,
+  type ResumenReto,
+  type RetoZona,
   type Tarea,
+  type TareaReto,
 } from '@landu/core';
 import { z } from 'zod';
+import type { RetoEntrante } from './retos.contracts.js';
 
 const texto = (max: number) => z.string().trim().min(1, 'Escribe algo antes de enviarlo.').max(max);
 const id = z.string().uuid();
 const incidenciaId = id;
 const entregaId = id;
 const mensaje = z.object({ tipo: z.literal('mensaje'), texto: texto(4000) });
+
+const contestarCancelacion = z.object({ tipo: z.literal('contestar_cancelacion'), acepta: z.boolean() });
 
 export const AccionSchema = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('aceptar_acuerdo') }),
@@ -36,6 +44,8 @@ export const AccionSchema = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('mediar'), incidenciaId, texto: texto(4000) }),
   z.object({ tipo: z.literal('contestar_medida'), incidenciaId, acepta: z.boolean() }),
   mensaje,
+  z.object({ tipo: z.literal('cancelar'), motivo: texto(1000) }),
+  contestarCancelacion,
   z.object({
     tipo: z.literal('valorar'),
     puntos: z.record(z.string().max(20), z.number().int().min(1).max(5)),
@@ -52,6 +62,7 @@ export const AccionLanduSchema = z.discriminatedUnion('tipo', [
     motivo: texto(2000),
     responsable: z.enum(['cliente', 'proveedor']).nullable(),
   }),
+  contestarCancelacion,
   mensaje,
 ]) satisfies z.ZodType<AccionLandu, z.ZodTypeDef, unknown>;
 
@@ -60,6 +71,9 @@ const version = z.number().int().nonnegative();
 export const PeticionAccionSchema = z.object({ version, accion: AccionSchema });
 export const PeticionLanduSchema = z.object({ version, accion: AccionLanduSchema });
 
+const Correo = z.string().trim().toLowerCase().email('Revisa el correo: le falta algo.').max(200);
+export const PedirEnlaceSchema = z.object({ correo: Correo });
+export const AjustesSchema = z.object({ avisarRetos: z.boolean() });
 export const EntrarZonaSchema = z.object({ enlace: z.string().regex(/^[\w-]{43}$/) });
 export const ConfianzaSchema = z.object({ confianza: z.boolean() });
 
@@ -70,7 +84,10 @@ export const AltaEmpresaSchema = z.object({
 export type AltaEmpresa = z.infer<typeof AltaEmpresaSchema>;
 export const AltaAccesoSchema = z.object({
   persona: z.string().trim().min(2, 'Escribe el nombre de la persona.').max(120),
+  /** Con correo, la persona recibe avisos y puede pedir ella misma el enlace para entrar. */
+  correo: z.union([z.literal(''), Correo]).default(''),
 });
+export type AltaAcceso = z.infer<typeof AltaAccesoSchema>;
 
 const Fecha = z
   .string()
@@ -79,26 +96,118 @@ const Fecha = z
     const d = new Date(`${f}T00:00:00Z`);
     return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(f);
   }, 'Esa fecha no existe.');
+const EntregasSchema = z
+  .array(
+    z.object({
+      titulo: z.string().trim().min(2, 'Ponle nombre a la entrega.').max(160),
+      importeCent: z.number().int().nonnegative().max(1_000_000_000),
+      vence: Fecha,
+      criterios: z.array(z.string().trim().min(2).max(300)).min(1, 'Hace falta al menos una condición.').max(20),
+    }),
+  )
+  .min(1, 'Hace falta al menos una entrega.')
+  .max(20)
+  .refine((l) => l.every((e, i) => !i || l[i - 1]!.vence <= e.vence), 'Las entregas van por orden de fecha.');
 export const AltaProyectoSchema = z.object({
   titulo: z.string().trim().min(3, 'Ponle un título.').max(160),
   resumen: z.string().trim().max(2000),
   condiciones: z.string().trim().max(4000),
   clienteId: id,
   proveedorId: id,
-  entregas: z
-    .array(
-      z.object({
-        titulo: z.string().trim().min(2, 'Ponle nombre a la entrega.').max(160),
-        importeCent: z.number().int().nonnegative().max(1_000_000_000),
-        vence: Fecha,
-        criterios: z.array(z.string().trim().min(2).max(300)).min(1, 'Hace falta al menos una condición.').max(20),
-      }),
-    )
-    .min(1, 'Hace falta al menos una entrega.')
-    .max(20)
-    .refine((l) => l.every((e, i) => !i || l[i - 1]!.vence <= e.vence), 'Las entregas van por orden de fecha.'),
+  entregas: EntregasSchema,
 });
 export type AltaProyecto = z.infer<typeof AltaProyectoSchema>;
+
+// ---------- Retos ----------
+
+const FichaSchema = z.object({
+  titulo: z.string().trim().min(3, 'Ponle un título.').max(160),
+  descripcion: z.string().trim().min(20, 'Cuenta qué se quiere resolver.').max(4000),
+  alcance: z.string().trim().max(4000),
+  sector: z.string().trim().max(80),
+  zona: z.string().trim().max(80),
+  presupuesto: z.string().trim().max(80),
+});
+const candidaturaId = id;
+const vuelta = z.number().int().positive();
+export const AccionRetoSchema = z.discriminatedUnion('tipo', [
+  z.object({ tipo: z.literal('publicar'), version }),
+  z.object({ tipo: z.literal('elegir'), candidaturaId, vuelta }),
+  z.object({ tipo: z.literal('cerrar'), motivo: texto(1000) }),
+  z.object({
+    tipo: z.literal('proponer'),
+    propuesta: z.object({
+      solucion: texto(6000),
+      parecido: z.string().trim().max(3000),
+      condiciones: z.string().trim().max(3000),
+      cuotaMesCent: z.number().int().nonnegative().max(100_000_000),
+      entregas: EntregasSchema,
+    }),
+  }),
+  z.object({ tipo: z.literal('rechazar'), motivo: texto(1000) }),
+  z.object({ tipo: z.literal('mensaje'), candidaturaId: candidaturaId.nullable(), texto: texto(4000) }),
+]) satisfies z.ZodType<AccionReto, z.ZodTypeDef, unknown>;
+
+/** Al invitar viaja solo el identificador: el nombre lo pone el servicio. */
+export type PeticionRetoLandu =
+  Exclude<AccionRetoLandu, { tipo: 'invitar' }> | { tipo: 'invitar'; proveedorId: string };
+export const PeticionRetoLanduSchema = z.discriminatedUnion('tipo', [
+  z.object({ tipo: z.literal('editar'), version, ficha: FichaSchema, paraTodos: z.boolean() }),
+  z.object({ tipo: z.literal('plazo'), proponerAntes: Fecha }),
+  z.object({ tipo: z.literal('invitar'), proveedorId: id }),
+  z.object({
+    tipo: z.literal('evaluar'),
+    candidaturaId,
+    vuelta,
+    resultado: z.enum(['presentada', 'devuelta', 'descartada']),
+    motivo: z.string().trim().max(2000),
+  }),
+  z.object({ tipo: z.literal('pasar'), mensajeId: id, pasa: z.boolean() }),
+  z.object({ tipo: z.literal('cerrar'), motivo: texto(1000) }),
+  mensaje,
+]) satisfies z.ZodType<PeticionRetoLandu, z.ZodTypeDef, unknown>;
+
+export const AltaRetoSchema = z
+  .object({
+    /** El reto de la web del que sale, si lo hay. */
+    entranteId: id.nullable(),
+    /** Un cliente ya dado de alta o, si no, el nombre del nuevo. */
+    clienteId: id.nullable(),
+    clienteNuevo: z.string().trim().max(160),
+    ficha: FichaSchema,
+    paraTodos: z.boolean(),
+    proponerAntes: Fecha,
+  })
+  .refine((a) => a.clienteId || a.clienteNuevo.length > 1, 'Elige el cliente o escribe su nombre.');
+export type AltaReto = z.infer<typeof AltaRetoSchema>;
+
+/** Lo que envía desde la web un proveedor que quiere entrar. */
+export const SolicitudAltaSchema = z.object({
+  /** Lo crea el navegador; repetir un envío con el mismo id no lo duplica. */
+  envioId: id,
+  empresa: z.string().trim().min(2, 'Escribe el nombre de la empresa.').max(160),
+  ofrece: z.enum(['proyectos', 'software', 'ambos']),
+  especialidad: z.string().trim().min(20, 'Cuéntanos en una o dos frases qué sabéis hacer.').max(2000),
+  web: z.string().trim().max(200),
+  persona: z.string().trim().min(2, 'Escribe tu nombre.').max(120),
+  correo: Correo,
+  aceptaContacto: z.literal(true, {
+    errorMap: () => ({ message: 'Necesitamos tu permiso para responderte.' }),
+  }),
+});
+export type SolicitudAlta = z.infer<typeof SolicitudAltaSchema>;
+export const ResolverAltaSchema = z.object({ acepta: z.boolean() });
+
+export interface RetoAbierto {
+  /** Solo lo que puede saber quien mira. */
+  reto: RetoZona;
+  /** Si el proveedor puede enviar una propuesta ahora. */
+  puedeProponer: boolean;
+  /** Lo que se ve de cada proveedor, por candidatura. Solo para el cliente. */
+  proveedores: Record<string, ReputacionPublica>;
+  /** Lo que se ve del cliente. Solo para el proveedor. */
+  cliente: ReputacionPublica | null;
+}
 
 export interface Yo {
   empresaId: string;
@@ -111,6 +220,10 @@ export interface InicioZona {
   tareas: Tarea[];
   proyectos: ResumenProyecto[];
   reputacion: Reputacion;
+  tareasRetos: TareaReto[];
+  retos: ResumenReto[];
+  /** `null` si la persona no tiene correo dado de alta. */
+  avisarRetos: boolean | null;
 }
 export interface ProyectoZona {
   proyecto: Proyecto;
@@ -135,6 +248,8 @@ export interface EmpresaPanel {
   parte: Parte;
   /** Personas que ya han entrado alguna vez. */
   personas: string[];
+  /** Correos que pueden pedir su enlace para entrar. */
+  correos: string[];
   reputacion: ReputacionPublica;
 }
 export interface PlataformaPanel {
@@ -142,4 +257,19 @@ export interface PlataformaPanel {
   proyectos: (ResumenProyecto & { cliente: string })[];
   /** Proyectos con una incidencia en mediación, también mientras se contesta a la salida propuesta. */
   mediaciones: Proyecto[];
+  /** Con una petición de cancelar sin contestar. */
+  cancelaciones: Proyecto[];
+  retos: RetoZona[];
+  /** Lo que le toca a Landu en los retos. */
+  tareasRetos: TareaReto[];
+  /** Retos llegados de la web que todavía no se han abierto en la plataforma. */
+  entrantes: RetoEntranteResumen[];
+  solicitudes: (Omit<SolicitudAlta, 'envioId' | 'aceptaContacto'> & { id: string; recibidaAt: string })[];
+  /** Si hay correo configurado: si no, los enlaces hay que copiarlos a mano. */
+  hayCorreo: boolean;
 }
+/** Lo justo para preparar la ficha anónima. */
+export type RetoEntranteResumen = { id: string } & Pick<
+  RetoEntrante,
+  'empresa' | 'nombre' | 'email' | 'descripcion' | 'sector' | 'provincia' | 'presupuesto'
+>;

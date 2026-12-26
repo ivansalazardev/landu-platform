@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { AltaProyecto } from '@landu/contracts';
-import type { Entrega, Envio, Firma, Incidencia, Mensaje, Parte, Proyecto, Valoracion } from '@landu/core';
+import type { Cancelacion, Entrega, Envio, Firma, Incidencia, Mensaje, Parte, Proyecto, Valoracion } from '@landu/core';
 import type { Conexion, DbConnection } from '@landu/db';
 import { DB } from '../retos/retos.service';
+import { agrupar, transaccion } from './transaccion';
 
 type Consulta = Pick<Conexion, 'query'>;
 const iso = (d: Date) => d.toISOString();
@@ -21,6 +22,7 @@ interface FilaProyecto {
   creado_at: Date;
   firma_cliente: Firma | null;
   firma_proveedor: Firma | null;
+  cancelacion: Cancelacion | null;
 }
 type FilaEntrega = Omit<Entrega, 'importeCent' | 'envios'> & { proyecto_id: string; importe_cent: string };
 interface FilaEnvio {
@@ -54,16 +56,6 @@ type FilaMensaje = Omit<Mensaje, 'at' | 'incidenciaId'> & {
 };
 type FilaValoracion = Omit<Valoracion, 'at'> & { proyecto_id: string; de: Parte; at: Date };
 
-function agrupar<T>(filas: T[], clave: (f: T) => string): (id: string) => T[] {
-  const mapa = new Map<string, T[]>();
-  for (const f of filas) {
-    const lista = mapa.get(clave(f));
-    if (lista) lista.push(f);
-    else mapa.set(clave(f), [f]);
-  }
-  return (id) => mapa.get(id) ?? [];
-}
-
 /** Lee y guarda proyectos completos. No decide nada: las reglas están en `@landu/core`. */
 @Injectable()
 export class ProyectosRepo {
@@ -78,60 +70,48 @@ export class ProyectosRepo {
     return this.leer(this.db.pool, 'TRUE', []);
   }
 
-  async uno(id: string): Promise<Proyecto | null> {
-    return (await this.leer(this.db.pool, 'p.id = $1', [id]))[0] ?? null;
+  async uno(id: string, c: Consulta = this.db.pool): Promise<Proyecto | null> {
+    return (await this.leer(c, 'p.id = $1', [id]))[0] ?? null;
   }
 
-  async crear(alta: AltaProyecto): Promise<string> {
-    return this.transaccion(async (c) => {
-      const { rows } = await c.query<{ id: string }>(
-        `INSERT INTO proyectos (titulo, resumen, condiciones, cliente_id, proveedor_id)
+  /** Vacío si el cliente o el proveedor no existen. */
+  async insertar(c: Conexion, alta: AltaProyecto): Promise<string> {
+    const { rows } = await c.query<{ id: string }>(
+      `INSERT INTO proyectos (titulo, resumen, condiciones, cliente_id, proveedor_id)
          SELECT $1, $2, $3, a.id, b.id FROM empresas a, empresas b
          WHERE a.id = $4 AND a.parte = 'cliente' AND b.id = $5 AND b.parte = 'proveedor' RETURNING id`,
-        [alta.titulo, alta.resumen, alta.condiciones, alta.clienteId, alta.proveedorId],
+      [alta.titulo, alta.resumen, alta.condiciones, alta.clienteId, alta.proveedorId],
+    );
+    const id = rows[0]?.id;
+    if (!id) return '';
+    for (const [orden, e] of alta.entregas.entries()) {
+      await c.query(
+        'INSERT INTO entregas (proyecto_id, orden, titulo, importe_cent, vence, criterios) VALUES ($1, $2, $3, $4, $5, $6)',
+        [id, orden, e.titulo, e.importeCent, e.vence, JSON.stringify(e.criterios)],
       );
-      const id = rows[0]?.id;
-      if (!id) return '';
-      for (const [orden, e] of alta.entregas.entries()) {
-        await c.query(
-          'INSERT INTO entregas (proyecto_id, orden, titulo, importe_cent, vence, criterios) VALUES ($1, $2, $3, $4, $5, $6)',
-          [id, orden, e.titulo, e.importeCent, e.vence, JSON.stringify(e.criterios)],
-        );
-      }
-      return id;
-    });
+    }
+    return id;
   }
 
   /** Bloquea el proyecto mientras se decide: dos acciones a la vez se aplican una detrás de otra. */
-  cambiar(id: string, cambio: (p: Proyecto) => Proyecto): Promise<Proyecto | null> {
+  cambiar(
+    id: string,
+    cambio: (p: Proyecto) => Proyecto,
+    alGuardar: (c: Conexion, antes: Proyecto, despues: Proyecto) => Promise<void>,
+  ): Promise<Proyecto | null> {
     return this.transaccion(async (c) => {
       const { rowCount } = await c.query('SELECT 1 FROM proyectos WHERE id = $1 FOR UPDATE', [id]);
       if (!rowCount) return null;
       const antes = (await this.leer(c, 'p.id = $1', [id]))[0]!;
       const despues = cambio(antes);
       await this.guardar(c, antes, despues);
+      await alGuardar(c, antes, despues);
       return despues;
     });
   }
 
-  private async transaccion<T>(hacer: (c: Conexion) => Promise<T>): Promise<T> {
-    const c = await this.db.pool.connect();
-    // Mientras está reservada, un corte de la base de datos avisa aquí; sin esto, tiraría el servicio.
-    let corte: Error | undefined;
-    const alCortarse = (e: Error) => (corte = e);
-    c.on('error', alCortarse);
-    try {
-      await c.query('BEGIN');
-      const r = await hacer(c);
-      await c.query('COMMIT');
-      return r;
-    } catch (e) {
-      await c.query('ROLLBACK').catch((error: Error) => (corte = error));
-      throw e;
-    } finally {
-      c.off('error', alCortarse);
-      c.release(corte);
-    }
+  transaccion<T>(hacer: (c: Conexion) => Promise<T>): Promise<T> {
+    return transaccion(this.db, hacer);
   }
 
   private async leer(c: Consulta, filtro: string, valores: unknown[]): Promise<Proyecto[]> {
@@ -224,6 +204,7 @@ export class ProyectosRepo {
           at: iso(m.at),
         })),
         valoraciones: { cliente: valoracion('cliente'), proveedor: valoracion('proveedor') },
+        cancelacion: r.cancelacion,
       };
     });
   }
@@ -234,12 +215,10 @@ export class ProyectosRepo {
     for (const x of [...antes.entregas, ...antes.incidencias]) previos.set(x.id, JSON.stringify(x));
     const cambia = (x: { id: string }) => previos.get(x.id) !== JSON.stringify(x);
 
-    await c.query('UPDATE proyectos SET version = $2, firma_cliente = $3, firma_proveedor = $4 WHERE id = $1', [
-      p.id,
-      p.version,
-      p.firmas.cliente,
-      p.firmas.proveedor,
-    ]);
+    await c.query(
+      'UPDATE proyectos SET version = $2, firma_cliente = $3, firma_proveedor = $4, cancelacion = $5 WHERE id = $1',
+      [p.id, p.version, p.firmas.cliente, p.firmas.proveedor, p.cancelacion],
+    );
     for (const e of p.entregas.filter(cambia)) {
       await c.query('UPDATE entregas SET estado = $2 WHERE id = $1', [e.id, e.estado]);
       const v = e.envios.at(-1);

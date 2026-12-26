@@ -32,7 +32,7 @@ test('la zona privada contra PostgreSQL', async (t) => {
     PANEL_CLAVE: CLAVE,
   });
   const db = createDbConnection(config.DATABASE_URL);
-  for (const m of ['0003_retos_entrantes', '0004_revision_de_retos', '0005_zona_privada']) {
+  for (const m of ['0003_retos_entrantes', '0004_revision_de_retos', '0005_zona_privada', '0006_retos_y_propuestas']) {
     await db.pool.query(fs.readFileSync(path.resolve(`../../supabase/migrations/${m}.sql`), 'utf8'));
   }
   const app = await crearRetosApp(config, null);

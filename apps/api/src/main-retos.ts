@@ -11,8 +11,13 @@ import { HojasController, PanelController } from './retos/panel.controller';
 import { PanelService, PANEL_CLAVE } from './retos/panel.service';
 import { RetosController } from './retos/retos.controller';
 import { DB, ENVIAR_AVISO, RetosService } from './retos/retos.service';
+import { AltasService } from './zona/altas.service';
+import { AvisosService, WEB_URL } from './zona/avisos.service';
+import { FamaService } from './zona/fama.service';
 import { ProyectosRepo } from './zona/proyectos.repo';
-import { COOKIE_SEGURA, PlataformaController, ZonaController } from './zona/zona.controller';
+import { RetosRepo } from './zona/retos.repo';
+import { RetosZonaService } from './zona/retos-zona.service';
+import { AltasController, COOKIE_SEGURA, PlataformaController, ZonaController } from './zona/zona.controller';
 import { ZonaService } from './zona/zona.service';
 
 const REINTENTO_MS = 5 * 60_000;
@@ -22,7 +27,7 @@ interface Peticion {
   headers: Record<string, string | string[] | undefined>;
   routeOptions?: { url?: string };
 }
-const SENSIBLES = ['/retos', '/panel/entrar', '/zona/entrar'];
+const SENSIBLES = ['/retos', '/panel/entrar', '/zona/entrar', '/zona/pedir-enlace', '/altas'];
 /** Se mira la ruta que atiende la petición, no la dirección escrita: `%65ntrar` es `entrar`. */
 const sensible = (req: Peticion) => SENSIBLES.find((r) => r === req.routeOptions?.url?.replace(/\/$/, ''));
 
@@ -42,12 +47,19 @@ class RetosAppModule {
         HojasController,
         PlataformaController,
         ZonaController,
+        AltasController,
       ],
       providers: [
         RetosService,
         PanelService,
         ProyectosRepo,
+        RetosRepo,
+        FamaService,
+        AvisosService,
+        AltasService,
+        RetosZonaService,
         ZonaService,
+        { provide: WEB_URL, useValue: config.WEB_URL },
         { provide: COOKIE_SEGURA, useValue: config.NODE_ENV === 'production' },
         { provide: PANEL_CLAVE, useValue: config.PANEL_CLAVE ?? null },
         { provide: DB, useFactory: () => createDbConnection(config.DATABASE_URL) },
@@ -84,12 +96,17 @@ export async function crearRetosApp(
   const db = app.get<ReturnType<typeof createDbConnection>>(DB);
   // Una conexión inactiva que se corta no debe tirar el servicio.
   db.pool.on('error', () => undefined);
-  const reintento = setInterval(() => void app.get(RetosService).avisarPendientes(), REINTENTO_MS);
+  const avisos = app.get(AvisosService);
+  const reintento = setInterval(() => {
+    void app.get(RetosService).avisarPendientes();
+    avisos.empezar();
+  }, REINTENTO_MS);
   reintento.unref();
   const cerrar = app.close.bind(app);
   app.close = async () => {
     clearInterval(reintento);
     await cerrar();
+    await avisos.terminar();
     await db.close();
   };
 
@@ -103,6 +120,7 @@ async function arrancar(): Promise<void> {
   const app = await crearRetosApp(config);
   if (!config.SMTP_URL) console.warn('Correo sin configurar: los retos se guardan, pero no se avisa.');
   void app.get(RetosService).avisarPendientes();
+  app.get(AvisosService).empezar();
   await app.listen(config.PORT, config.HOST);
 }
 

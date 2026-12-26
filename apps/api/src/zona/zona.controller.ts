@@ -12,18 +12,29 @@ import {
   Post,
   Put,
   Res,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import {
+  AccionRetoSchema,
+  AjustesSchema,
   AltaAccesoSchema,
   AltaEmpresaSchema,
   AltaProyectoSchema,
+  AltaRetoSchema,
   ConfianzaSchema,
   EntrarZonaSchema,
+  PedirEnlaceSchema,
   PeticionAccionSchema,
   PeticionLanduSchema,
+  PeticionRetoLanduSchema,
+  ResolverAltaSchema,
+  SolicitudAltaSchema,
 } from '@landu/contracts';
 import type { z } from 'zod';
 import { PanelService } from '../retos/panel.service';
+import { AltasService } from './altas.service';
+import { AvisosService } from './avisos.service';
+import { RetosZonaService } from './retos-zona.service';
 import { SESION_MS, ZonaService } from './zona.service';
 
 function leer<T>(esquema: z.ZodType<T, z.ZodTypeDef, unknown>, cuerpo: unknown): T {
@@ -45,6 +56,8 @@ const sesionDe = (cookies: string | undefined) =>
 export class ZonaController {
   constructor(
     @Inject(ZonaService) private readonly zona: ZonaService,
+    @Inject(RetosZonaService) private readonly retos: RetosZonaService,
+    @Inject(AvisosService) private readonly avisos: AvisosService,
     @Inject(COOKIE_SEGURA) private readonly segura: boolean,
   ) {}
 
@@ -61,6 +74,15 @@ export class ZonaController {
   ): Promise<void> {
     const sesion = await this.zona.entrar(leer(EntrarZonaSchema, cuerpo).enlace);
     res.header('Set-Cookie', this.cookie(sesion, SESION_MS / 1000));
+  }
+
+  /** Contesta igual exista o no el correo: no sirve para averiguar quién trabaja con Landu. */
+  @Post('pedir-enlace')
+  @HttpCode(204)
+  async pedirEnlace(@Body() cuerpo: unknown): Promise<void> {
+    const { correo } = leer(PedirEnlaceSchema, cuerpo);
+    if (!this.avisos.hayCorreo) throw new ServiceUnavailableException();
+    await this.avisos.mandarEnlace(correo);
   }
 
   @Post('salir')
@@ -101,6 +123,30 @@ export class ZonaController {
     return this.zona.confiar(yo, id, leer(ConfianzaSchema, cuerpo).confianza);
   }
 
+  @Put('ajustes')
+  @HttpCode(204)
+  async ajustar(@Headers('cookie') cookies: string | undefined, @Body() cuerpo: unknown): Promise<void> {
+    const yo = await this.zona.quien(sesionDe(cookies));
+    await this.zona.ajustar(yo, leer(AjustesSchema, cuerpo).avisarRetos);
+  }
+
+  @Get('retos/:id')
+  @Header('Cache-Control', 'no-store')
+  async reto(@Headers('cookie') cookies: string | undefined, @Param('id', ParseUUIDPipe) id: string) {
+    return this.retos.uno(await this.zona.quien(sesionDe(cookies)), id);
+  }
+
+  @Post('retos/:id/acciones')
+  @HttpCode(200)
+  async actuarReto(
+    @Headers('cookie') cookies: string | undefined,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() cuerpo: unknown,
+  ) {
+    const yo = await this.zona.quien(sesionDe(cookies));
+    return this.retos.actuar(yo, id, leer(AccionRetoSchema, cuerpo));
+  }
+
   @Get('proyectos/:id')
   @Header('Cache-Control', 'no-store')
   async proyecto(@Headers('cookie') cookies: string | undefined, @Param('id', ParseUUIDPipe) id: string) {
@@ -120,11 +166,25 @@ export class ZonaController {
   }
 }
 
+/** Un proveedor pide entrar desde la web pública. */
+@Controller('altas')
+export class AltasController {
+  constructor(@Inject(AltasService) private readonly altas: AltasService) {}
+
+  @Post()
+  async pedir(@Body() cuerpo: unknown): Promise<{ recibido: true }> {
+    await this.altas.pedir(leer(SolicitudAltaSchema, cuerpo));
+    return { recibido: true };
+  }
+}
+
 /** Lo que hace Landu: dar de alta empresas y proyectos, y mediar. Usa la sesión del panel. */
 @Controller('panel/plataforma')
 export class PlataformaController {
   constructor(
     @Inject(ZonaService) private readonly zona: ZonaService,
+    @Inject(RetosZonaService) private readonly retos: RetosZonaService,
+    @Inject(AltasService) private readonly altas: AltasService,
     @Inject(PanelService) private readonly panel: PanelService,
   ) {}
 
@@ -149,7 +209,35 @@ export class PlataformaController {
     @Body() cuerpo: unknown,
   ) {
     this.panel.comprobarSesion(sesion);
-    return this.zona.crearAcceso(id, leer(AltaAccesoSchema, cuerpo).persona);
+    return this.altas.darAcceso(id, leer(AltaAccesoSchema, cuerpo));
+  }
+
+  @Post('altas/:id')
+  @HttpCode(204)
+  resolverAlta(
+    @Headers('authorization') sesion: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() cuerpo: unknown,
+  ) {
+    this.panel.comprobarSesion(sesion);
+    return this.altas.resolver(id, leer(ResolverAltaSchema, cuerpo).acepta);
+  }
+
+  @Post('retos')
+  crearReto(@Headers('authorization') sesion: string, @Body() cuerpo: unknown) {
+    this.panel.comprobarSesion(sesion);
+    return this.retos.crear(leer(AltaRetoSchema, cuerpo));
+  }
+
+  @Post('retos/:id/acciones')
+  @HttpCode(200)
+  actuarReto(
+    @Headers('authorization') sesion: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() cuerpo: unknown,
+  ) {
+    this.panel.comprobarSesion(sesion);
+    return this.retos.actuarLandu(id, leer(PeticionRetoLanduSchema, cuerpo));
   }
 
   @Post('proyectos')
