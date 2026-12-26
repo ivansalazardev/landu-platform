@@ -3,6 +3,9 @@ import { defineConfig } from '@playwright/test';
 const DATABASE_URL = process.env.DATABASE_URL;
 if (!DATABASE_URL) throw new Error('Falta DATABASE_URL: hace falta un PostgreSQL con las migraciones aplicadas.');
 
+/** Solo existe mientras corren las pruebas. */
+export const CLAVE_PRUEBA = 'clave-solo-de-prueba';
+
 /** Prueba la web y el servicio ya compilados, con una base de datos real. */
 export default defineConfig({
   testDir: '.',
@@ -22,7 +25,7 @@ export default defineConfig({
       command: 'node dist/main-retos.js',
       cwd: '../../apps/api',
       url: 'http://127.0.0.1:3201/health',
-      env: { DATABASE_URL, PORT: '3201', CORS_ORIGIN: 'http://127.0.0.1:3200' },
+      env: { DATABASE_URL, PORT: '3201', CORS_ORIGIN: 'http://127.0.0.1:3200', PANEL_CLAVE: CLAVE_PRUEBA },
     },
     { command: 'pnpm next start -p 3200', cwd: '../../apps/site', url: 'http://127.0.0.1:3200' },
   ],

@@ -16,7 +16,7 @@ export interface PanelApi {
 
 const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '');
 
-async function pedir<T>(metodo: string, ruta: string, sesion?: string, cuerpo?: unknown): Promise<T> {
+export async function pedir<T>(metodo: string, ruta: string, sesion?: string, cuerpo?: unknown): Promise<T> {
   if (!BASE) throw new ErrorApi(0);
   const res = await fetch(`${BASE}${ruta}`, {
     method: metodo,

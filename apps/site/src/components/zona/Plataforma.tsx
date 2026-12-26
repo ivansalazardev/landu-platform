@@ -1,0 +1,339 @@
+'use client';
+
+import type { AltaEmpresa, PlataformaPanel } from '@landu/contracts';
+import { estaAbierta, type AccionLandu, type Parte, type Proyecto } from '@landu/core';
+import { useCallback, useEffect, useState } from 'react';
+import { ErrorApi } from '@/lib/panel-api';
+import { plataformaApi, type PlataformaApi } from '@/lib/plataforma-api';
+import { cuantos, dinero, fecha, fechaHora, PARTE, TIPO } from '@/lib/zona-textos';
+import { LanduLogo } from '../LanduLogo';
+import { Entrada } from '../PanelEntrada';
+import { EnviarTexto } from './EnviarTexto';
+import { NuevoProyecto } from './NuevoProyecto';
+import { Fama, Marca, Vacio } from './Piezas';
+
+const SESION = 'landu-panel-sesion';
+
+/** Lo que hace Landu: mediar, y dar de alta empresas, accesos y proyectos. */
+export function Plataforma({
+  api = plataformaApi,
+  sesionInicial = '',
+}: {
+  api?: PlataformaApi;
+  sesionInicial?: string;
+}) {
+  const [sesion, setSesion] = useState(sesionInicial);
+  const [datos, setDatos] = useState<PlataformaPanel | null>(null);
+  const [aviso, setAviso] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+
+  useEffect(() => {
+    try {
+      setSesion((s) => s || sessionStorage.getItem(SESION) || '');
+    } catch {
+      // Sin almacenamiento hay que volver a entrar al recargar.
+    }
+  }, []);
+
+  const fallo = useCallback((e: unknown) => {
+    const estado = e instanceof ErrorApi ? e.estado : 0;
+    if (estado === 401) {
+      setSesion('');
+      setAviso('La sesión ha caducado. Vuelve a entrar.');
+    } else
+      setAviso(
+        estado === 409
+          ? 'Ha cambiado mientras lo mirabas. Aquí tienes lo último.'
+          : estado === 400
+            ? 'Hay algún dato que no es válido. Revísalo.'
+            : 'No se ha podido completar. Prueba otra vez en un momento.',
+      );
+  }, []);
+
+  const cargar = useCallback(async () => {
+    try {
+      setDatos(await api.ver(sesion));
+    } catch (e) {
+      fallo(e);
+    }
+  }, [api, sesion, fallo]);
+  useEffect(() => {
+    if (sesion) void cargar();
+  }, [sesion, cargar]);
+
+  async function hacer(accion: () => Promise<unknown>): Promise<boolean> {
+    setOcupado(true);
+    setAviso('');
+    try {
+      await accion();
+      await cargar();
+      return true;
+    } catch (e) {
+      if (e instanceof ErrorApi && e.estado === 409) await cargar();
+      fallo(e);
+      return false;
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function entrar(clave: string) {
+    try {
+      const nueva = await api.entrar(clave);
+      try {
+        sessionStorage.setItem(SESION, nueva);
+      } catch {
+        // Sirve para esta visita.
+      }
+      setAviso('');
+      setSesion(nueva);
+    } catch (e) {
+      setAviso(
+        e instanceof ErrorApi && e.estado === 401
+          ? 'Esa clave no es correcta.'
+          : 'No se ha podido entrar. Prueba otra vez en unos minutos.',
+      );
+    }
+  }
+  if (!sesion) return <Entrada entrar={entrar} aviso={aviso} />;
+
+  return (
+    <div className="zona plataforma">
+      <header className="panel-cabecera">
+        <LanduLogo size="sm" tone="dark" />
+        <a href="/panel">Retos</a>
+        <a href="/panel/plataforma" aria-current="page">
+          Plataforma
+        </a>
+      </header>
+      <main>
+        <h1>Plataforma</h1>
+        {aviso ? (
+          <p className="aviso mal" role="alert">
+            {aviso}
+          </p>
+        ) : null}
+        {datos ? (
+          <>
+            <section aria-label="Mediaciones">
+              <h2>Mediaciones</h2>
+              {datos.mediaciones.length ? (
+                datos.mediaciones.map((p) => (
+                  <Mediacion
+                    key={p.id}
+                    p={p}
+                    ocupado={ocupado}
+                    hacer={(a) => hacer(() => api.actuar(sesion, p.id, p.version, a))}
+                  />
+                ))
+              ) : (
+                <Vacio>Nadie ha pedido que medie Landu.</Vacio>
+              )}
+            </section>
+            <section aria-label="Proyectos">
+              <h2>Proyectos</h2>
+              {datos.proyectos.length ? (
+                <ul className="lista tabla">
+                  {datos.proyectos.map((p) => (
+                    <li key={p.id} className="fila">
+                      <span>
+                        <b>{p.titulo}</b>
+                        <span>
+                          {p.cliente} y {p.con}
+                        </span>
+                      </span>
+                      <span>
+                        {p.estado === 'por_aceptar'
+                          ? 'Sin aceptar'
+                          : `${p.aprobadas} de ${cuantos(p.entregas, 'entrega', 'entregas')}`}
+                      </span>
+                      <span>{dinero(p.totalCent)}</span>
+                      {p.incidenciasAbiertas ? (
+                        <Marca tono="mal">{cuantos(p.incidenciasAbiertas, 'incidencia', 'incidencias')}</Marca>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <Vacio>Todavía no hay proyectos.</Vacio>
+              )}
+              <NuevoProyecto
+                empresas={datos.empresas}
+                ocupado={ocupado}
+                crear={(alta) => hacer(() => api.crearProyecto(sesion, alta))}
+              />
+            </section>
+            <section aria-label="Empresas">
+              <h2>Empresas</h2>
+              <ul className="lista tabla">
+                {datos.empresas.map((e) => (
+                  <li key={e.id}>
+                    <div className="fila">
+                      <span>
+                        <b>{e.nombre}</b>
+                        <span>
+                          {PARTE[e.parte]}.{' '}
+                          {e.personas.length ? `Han entrado: ${e.personas.join(', ')}` : 'Nadie ha entrado aún'}
+                        </span>
+                      </span>
+                      <Fama de={e.reputacion} parte={e.parte} />
+                    </div>
+                    <Acceso crear={(persona) => api.crearAcceso(sesion, e.id, persona)} alFallar={fallo} />
+                  </li>
+                ))}
+              </ul>
+              <NuevaEmpresa ocupado={ocupado} crear={(alta) => hacer(() => api.crearEmpresa(sesion, alta))} />
+            </section>
+          </>
+        ) : null}
+      </main>
+    </div>
+  );
+}
+
+function Mediacion({
+  p,
+  hacer,
+  ocupado,
+}: {
+  p: Proyecto;
+  hacer: (a: AccionLandu) => Promise<boolean>;
+  ocupado: boolean;
+}) {
+  const [cerrando, setCerrando] = useState(false);
+  const [responsable, setResponsable] = useState<Parte | ''>('');
+  return p.incidencias
+    .filter((i) => estaAbierta(i) && i.estado === 'mediacion')
+    .map((i) => (
+      <article key={i.id} className="caso" aria-label={TIPO[i.tipo]}>
+        <span className="fila">
+          <b className="titulo">{TIPO[i.tipo]}</b>
+          <span>Abierta el {fecha(i.abiertaAt)}</span>
+        </span>
+        <p>
+          {p.titulo}: {p.cliente.nombre} (cliente) y {p.proveedor.nombre} (proveedor)
+        </p>
+        <ol className="charla">
+          {p.mensajes
+            .filter((m) => m.incidenciaId === i.id)
+            .map((m) => (
+              <li key={m.id} className={m.de === 'landu' ? 'mio' : ''}>
+                <span>
+                  {m.persona}, {PARTE[m.de].toLowerCase()}. {fechaHora(m.at)}
+                </span>
+                <p>{m.texto}</p>
+              </li>
+            ))}
+        </ol>
+        {cerrando ? (
+          <>
+            <div className="campo">
+              <label htmlFor={`r${i.id}`}>A quién se le cuenta en su reputación</label>
+              <select
+                id={`r${i.id}`}
+                value={responsable}
+                onChange={(e) => setResponsable(e.target.value as Parte | '')}
+              >
+                <option value="">A ninguno de los dos</option>
+                <option value="proveedor">Al proveedor</option>
+                <option value="cliente">Al cliente</option>
+              </select>
+            </div>
+            <EnviarTexto
+              etiqueta="Por qué se cierra (lo leen los dos)"
+              boton="Cerrar sin solución"
+              ocupado={ocupado}
+              enviar={(motivo) =>
+                hacer({ tipo: 'cerrar_sin_acuerdo', incidenciaId: i.id, motivo, responsable: responsable || null })
+              }
+            />
+          </>
+        ) : (
+          <EnviarTexto
+            etiqueta="Salida que propones (tienen que aceptarla los dos)"
+            boton="Proponer"
+            maximo={1000}
+            ocupado={ocupado}
+            enviar={(medida) => hacer({ tipo: 'proponer', incidenciaId: i.id, medida })}
+          />
+        )}
+        <button type="button" className="enlace" onClick={() => setCerrando((v) => !v)}>
+          {cerrando ? 'Volver a proponer una salida' : 'No hay acuerdo posible'}
+        </button>
+      </article>
+    ));
+}
+
+function Acceso({ crear, alFallar }: { crear: (persona: string) => Promise<string>; alFallar: (e: unknown) => void }) {
+  const [persona, setPersona] = useState('');
+  const [enlace, setEnlace] = useState('');
+  if (enlace)
+    return (
+      <p className="acceso">
+        <span>Enlace para {persona}. Sirve una vez, caduca en 7 días y no se volverá a mostrar:</span>
+        <input readOnly aria-label={`Enlace para ${persona}`} value={enlace} onFocus={(e) => e.target.select()} />
+      </p>
+    );
+  return (
+    <form
+      className="acceso"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        try {
+          setEnlace(`${location.origin}/entrar#${await crear(persona)}`);
+        } catch (error) {
+          alFallar(error);
+        }
+      }}
+    >
+      <input
+        aria-label="Nombre de la persona que va a entrar"
+        placeholder="Nombre de la persona"
+        required
+        minLength={2}
+        maxLength={120}
+        value={persona}
+        onChange={(e) => setPersona(e.target.value)}
+      />
+      <button type="submit" className="enlace">
+        Crear enlace de acceso
+      </button>
+    </form>
+  );
+}
+
+function NuevaEmpresa({ crear, ocupado }: { crear: (a: AltaEmpresa) => Promise<boolean>; ocupado: boolean }) {
+  const [nombre, setNombre] = useState('');
+  const [parte, setParte] = useState<Parte>('cliente');
+  return (
+    <form
+      className="par alta"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (await crear({ nombre, parte })) setNombre('');
+      }}
+    >
+      <div className="campo">
+        <label htmlFor="empresa-nombre">Nueva empresa</label>
+        <input
+          id="empresa-nombre"
+          required
+          minLength={2}
+          maxLength={160}
+          value={nombre}
+          onChange={(e) => setNombre(e.target.value)}
+        />
+      </div>
+      <div className="campo">
+        <label htmlFor="empresa-parte">Es</label>
+        <select id="empresa-parte" value={parte} onChange={(e) => setParte(e.target.value as Parte)}>
+          <option value="cliente">Cliente</option>
+          <option value="proveedor">Proveedor</option>
+        </select>
+      </div>
+      <button type="submit" className="boton suave" disabled={ocupado}>
+        Dar de alta
+      </button>
+    </form>
+  );
+}

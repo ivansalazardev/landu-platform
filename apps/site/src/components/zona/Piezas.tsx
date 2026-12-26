@@ -1,0 +1,94 @@
+import type { Nivel, Parte } from '@landu/core';
+import { NIVELES } from '@landu/core';
+import type { CSSProperties, ReactNode } from 'react';
+import { NIVEL, nota as textoNota, type Tono } from '@/lib/zona-textos';
+
+const TRAZOS = {
+  casa: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
+  carpeta: 'M3 6h7l2 2h9v11H3z',
+  recibo: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+  estrella: 'M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3.1 1.2-6.2L3 9.6l6.3-.8z',
+  brujula: 'M12 3a9 9 0 100 18 9 9 0 000-18zM15.5 8.5l-2 5-5 2 2-5z',
+  salir: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
+  visto: 'M5 12.5l4.5 4.5L19 7.5',
+  reloj: 'M12 4a8 8 0 100 16 8 8 0 000-16zM12 8v4l3 2',
+  llama: 'M12 3c1 4 5 5 5 10a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 1-3-1-5 1-9z',
+  manos: 'M3 12l4-5 5 2 5-2 4 5-8 7zM12 9l-3 4',
+  bocadillo: 'M4 5h16v11h-9l-4 4v-4H4z',
+  corona: 'M4 8l4 4 4-7 4 7 4-4-2 11H6z',
+  candado: 'M6 11h12v9H6zM9 11V8a3 3 0 016 0v3',
+} as const;
+export type NombreIcono = keyof typeof TRAZOS;
+export function Icono({ de }: { de: NombreIcono }) {
+  return (
+    <svg className="trazo" viewBox="0 0 24 24" aria-hidden="true">
+      <path d={TRAZOS[de]} />
+    </svg>
+  );
+}
+
+export const Marca = ({ tono, children }: { tono: Tono; children: ReactNode }) => (
+  <span className={`sello ${tono}`}>{children}</span>
+);
+
+/** Estrellas rellenas según la nota. El número va siempre al lado o en el texto oculto. */
+export function Estrellas({ nota }: { nota: number }) {
+  return (
+    <span
+      className="estrellas"
+      style={{ '--lleno': `${(nota / 5) * 100}%` } as CSSProperties}
+      role="img"
+      aria-label={`${textoNota(nota)} de 5`}
+    />
+  );
+}
+
+/** Emblema del nivel: un prisma con tantas caras encendidas como niveles ganados, y el avance alrededor. */
+export function Emblema({ nivel, progreso, tamano = 132 }: { nivel: Nivel; progreso: number | null; tamano?: number }) {
+  const n = NIVELES.indexOf(nivel);
+  const vuelta = 2 * Math.PI * 54;
+  const parte = progreso === null ? 1 : progreso / 100;
+  return (
+    <svg className={`emblema n${n}`} width={tamano} height={tamano} viewBox="0 0 120 120" aria-hidden="true">
+      <circle className="fondo" cx="60" cy="60" r="54" />
+      <circle
+        className="avance"
+        cx="60"
+        cy="60"
+        r="54"
+        strokeDasharray={`${vuelta * parte} ${vuelta}`}
+        transform="rotate(-90 60 60)"
+      />
+      <polygon className={n >= 1 ? 'cara on' : 'cara'} points="60,24 88,40 60,56 32,40" />
+      <polygon className={n >= 2 ? 'cara on' : 'cara'} points="30,44 58,60 58,94 30,78" />
+      <polygon className={n >= 3 ? 'cara on' : 'cara'} points="90,44 62,60 62,94 90,78" />
+    </svg>
+  );
+}
+
+/** Nota y nivel de la otra parte, tal como los ven los demás. */
+export function Fama({
+  de,
+  parte,
+}: {
+  de: { nota: number | null; valoraciones: number; nivel: Nivel; aTiempo: number | null };
+  parte: Parte;
+}) {
+  return (
+    <p className="fama">
+      {de.nota === null ? (
+        <span>Todavía con pocas valoraciones</span>
+      ) : (
+        <>
+          <b>{textoNota(de.nota)}</b> <Estrellas nota={de.nota} />
+          <span>{de.valoraciones} valoraciones</span>
+        </>
+      )}
+      <Marca tono={de.nivel === 'nuevo' ? 'neutro' : 'bien'}>{NIVEL[parte][de.nivel]}</Marca>
+    </p>
+  );
+}
+
+export function Vacio({ children }: { children: ReactNode }) {
+  return <p className="hueco">{children}</p>;
+}

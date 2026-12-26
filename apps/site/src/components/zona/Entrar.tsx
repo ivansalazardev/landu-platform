@@ -1,0 +1,60 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { ErrorZona, zonaApi } from '@/lib/zona-api';
+import { LanduLogo } from '../LanduLogo';
+
+/**
+ * El enlace llega tras la almohadilla, así que no pasa por el servidor de la web. Hay que pulsar un botón:
+ * sirve una sola vez y algunos programas de correo abren los enlaces antes que la persona.
+ */
+export function Entrar() {
+  const router = useRouter();
+  const [enlace, setEnlace] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const [entrando, setEntrando] = useState(false);
+  useEffect(() => setEnlace(location.hash.slice(1)), []);
+
+  async function entrar() {
+    setEntrando(true);
+    setError('');
+    try {
+      await zonaApi.entrar(enlace ?? '');
+      history.replaceState(null, '', location.pathname);
+      router.replace('/zona');
+    } catch (e) {
+      const estado = e instanceof ErrorZona ? e.estado : 0;
+      setError(
+        estado === 401 || estado === 400
+          ? 'Este enlace ya se ha usado o ha caducado. Pide uno nuevo a tu persona de contacto en Landu.'
+          : estado === 429
+            ? 'Demasiados intentos. Espera 10 minutos.'
+            : 'No se ha podido conectar. Prueba otra vez en un momento.',
+      );
+      setEntrando(false);
+    }
+  }
+
+  return (
+    <main className="zona-mensaje">
+      <LanduLogo />
+      <h1>Tu zona de Landu</h1>
+      <p>
+        {enlace === ''
+          ? 'Para entrar, abre el enlace que te ha enviado Landu.'
+          : 'Tus proyectos, incidencias y pagos, en un solo sitio. El enlace sirve una vez y te mantiene dentro 14 días en este navegador.'}
+      </p>
+      {enlace ? (
+        <button type="button" className="boton" disabled={entrando} onClick={() => void entrar()}>
+          Entrar
+        </button>
+      ) : null}
+      {error ? (
+        <p className="aviso mal" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </main>
+  );
+}

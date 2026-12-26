@@ -114,6 +114,7 @@ export function Panel({ api = panelApi, sesionInicial = '' }: { api?: PanelApi; 
       <header className="panel-cabecera">
         <LanduLogo size="sm" tone="dark" />
         <h1>{retos ? (porRevisar === 1 ? '1 reto por revisar' : `${porRevisar} retos por revisar`) : 'Retos'}</h1>
+        <a href="/panel/plataforma">Plataforma</a>
         <button type="button" className="enlace" onClick={() => void cargar()}>
           Actualizar
         </button>

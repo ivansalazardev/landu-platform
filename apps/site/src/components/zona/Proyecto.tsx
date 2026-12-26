@@ -1,0 +1,287 @@
+import type { ProyectoZona } from '@landu/contracts';
+import { type Accion, type Parte } from '@landu/core';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
+import { cuantos, dinero, ENTREGA, fecha, fechaHora, PARTE, plazo, tareaEn } from '@/lib/zona-textos';
+import { Ir } from './contexto';
+import { Entregas } from './Entregas';
+import { EnviarTexto } from './EnviarTexto';
+import { Incidencias } from './Incidencias';
+import { Fama, Marca, Vacio } from './Piezas';
+import { Valoracion } from './Valoracion';
+
+const PESTANAS = [
+  ['', 'Resumen'],
+  ['mensajes', 'Mensajes'],
+  ['acuerdo', 'Acuerdo'],
+  ['entregas', 'Entregas y pagos'],
+  ['incidencias', 'Incidencias'],
+  ['valoracion', 'Valoración'],
+] as const;
+
+export interface PropsPestana {
+  z: ProyectoZona;
+  parte: Parte;
+  /** Devuelve si ha ido bien. */
+  hacer: (a: Accion) => Promise<boolean>;
+  ocupado: boolean;
+}
+
+export function Proyecto({
+  api,
+  id,
+  parte,
+  pestana = '',
+  alCambiar,
+}: {
+  api: ZonaApi;
+  id: string;
+  parte: Parte;
+  pestana?: string;
+  alCambiar: () => Promise<void>;
+}) {
+  const [z, setZ] = useState<ProyectoZona | null>(null);
+  const [aviso, setAviso] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+
+  const cargar = useCallback(async () => {
+    try {
+      setZ(await api.proyecto(id));
+    } catch (e) {
+      setAviso(
+        e instanceof ErrorZona && (e.estado === 404 || e.estado === 400)
+          ? 'Este proyecto no existe o no es tuyo.'
+          : 'No se ha podido abrir el proyecto. Recarga la página para probar otra vez.',
+      );
+    }
+  }, [api, id]);
+  useEffect(() => void cargar(), [cargar]);
+
+  // En el móvil las pestañas no caben: la elegida se trae a la vista.
+  const pestanas = useRef<HTMLElement>(null);
+  const abierto = z !== null;
+  useEffect(() => {
+    const barra = pestanas.current;
+    const actual = barra?.querySelector<HTMLElement>('[aria-current]');
+    if (barra && actual) barra.scrollLeft = actual.offsetLeft - barra.offsetLeft - 40;
+  }, [pestana, abierto]);
+
+  async function hacer(a: Accion): Promise<boolean> {
+    if (!z) return false;
+    setOcupado(true);
+    setAviso('');
+    try {
+      setZ(await api.actuar(id, z.proyecto.version, a));
+      void alCambiar();
+      return true;
+    } catch (e) {
+      const conflicto = e instanceof ErrorZona && e.estado === 409;
+      if (conflicto) await cargar();
+      else if (e instanceof ErrorZona && e.estado === 401) await alCambiar();
+      setAviso((e as Error).message || 'No se ha podido guardar. Prueba otra vez en un momento.');
+      return false;
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  const error = aviso ? (
+    <p className="aviso mal" role="alert">
+      {aviso}
+    </p>
+  ) : null;
+  if (!z) return error ?? <p role="status">Abriendo el proyecto…</p>;
+
+  const p = z.proyecto;
+  const otra = parte === 'cliente' ? 'proveedor' : 'cliente';
+  const props = { z, parte, hacer, ocupado };
+  const mias = (t: string) => z.tareas.filter((x) => x.para === parte && x.pestana === t).length;
+  return (
+    <>
+      <p className="migas">
+        <Ir a="proyectos">Proyectos</Ir>
+      </p>
+      <h1>{p.titulo}</h1>
+      <div className="con-quien">
+        <b>Con {p[otra].nombre}</b>
+        <Fama de={z.otra} parte={otra} />
+      </div>
+      <nav ref={pestanas} className="pestanas" aria-label="Partes del proyecto">
+        {PESTANAS.map(([t, nombre]) => (
+          <Ir key={t} a={`proyectos/${id}${t && `/${t}`}`} actual={pestana === t}>
+            {nombre}
+            {mias(t) ? (
+              <span className="globo">
+                {mias(t)}
+                <span className="solo-lector"> pendientes</span>
+              </span>
+            ) : null}
+          </Ir>
+        ))}
+      </nav>
+      {error}
+      {pestana === '' ? <Resumen {...props} /> : null}
+      {pestana === 'mensajes' ? <Mensajes {...props} /> : null}
+      {pestana === 'acuerdo' ? <Acuerdo {...props} /> : null}
+      {pestana === 'entregas' ? <Entregas {...props} /> : null}
+      {pestana === 'incidencias' ? <Incidencias {...props} /> : null}
+      {pestana === 'valoracion' ? <Valoracion {...props} /> : null}
+    </>
+  );
+}
+
+function Resumen({ z, parte }: PropsPestana) {
+  const p = z.proyecto;
+  return (
+    <>
+      <section aria-label="Siguiente paso">
+        <h2>Siguiente paso</h2>
+        {z.tareas.length ? (
+          <ul className="lista">
+            {z.tareas.map((t, i) => (
+              <li key={i} className={t.para === parte ? '' : 'de-otro'}>
+                <Ir a={`proyectos/${p.id}/${t.pestana}`}>
+                  <span>
+                    <b>{tareaEn(t)}</b>
+                    <span className="recorta">
+                      {t.para === parte
+                        ? 'Te toca a ti'
+                        : `Le toca a ${t.para === 'landu' ? 'Landu' : p[t.para].nombre}`}
+                      {t.detalle ? `. ${t.detalle}` : ''}
+                    </span>
+                  </span>
+                  {t.antesDe ? <Marca tono={t.vencida ? 'mal' : 'ojo'}>{plazo(t.antesDe, t.vencida)}</Marca> : null}
+                </Ir>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Vacio>Todo hecho. Este proyecto está cerrado.</Vacio>
+        )}
+      </section>
+      <section aria-label="Cómo va">
+        <h2>Cómo va</h2>
+        <ol className="camino">
+          {p.entregas.map((e) => (
+            <li key={e.id} className={e.estado}>
+              <b>{e.titulo}</b>
+              <span>
+                {e.estado === 'aprobada'
+                  ? `Aprobada el ${fecha(e.envios.at(-1)!.revisadoAt!)}`
+                  : `${ENTREGA[e.estado][0]}, para el ${fecha(e.vence)}`}
+              </span>
+              <span>{dinero(e.importeCent)}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </>
+  );
+}
+
+function Mensajes({ z, parte, hacer, ocupado }: PropsPestana) {
+  const generales = z.proyecto.mensajes.filter((m) => !m.incidenciaId);
+  return (
+    <section aria-label="Mensajes" className="estrecha">
+      <p className="entradilla">Landu puede leerlos si tiene que mediar.</p>
+      {generales.length ? (
+        <ol className="charla">
+          {generales.map((m) => (
+            <li key={m.id} className={m.de === parte ? 'mio' : ''}>
+              <span>
+                {m.persona}, {PARTE[m.de].toLowerCase()}. {fechaHora(m.at)}
+              </span>
+              <p>{m.texto}</p>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <Vacio>Todavía no hay mensajes.</Vacio>
+      )}
+      <EnviarTexto
+        etiqueta="Tu mensaje"
+        boton="Enviar"
+        ocupado={ocupado}
+        enviar={(texto) => hacer({ tipo: 'mensaje', texto })}
+      />
+    </section>
+  );
+}
+
+function Acuerdo({ z, parte, hacer, ocupado }: PropsPestana) {
+  const p = z.proyecto;
+  return (
+    <>
+      <section aria-label="Lo acordado" className="acuerdo">
+        {p.resumen ? (
+          <>
+            <h2>Qué se quiere resolver</h2>
+            <p>{p.resumen}</p>
+          </>
+        ) : null}
+        <h2>{cuantos(p.entregas.length, 'entrega', 'entregas')}</h2>
+        <ol className="partidas">
+          {p.entregas.map((e) => (
+            <li key={e.id}>
+              <span className="fila">
+                <b>{e.titulo}</b>
+                <b>{dinero(e.importeCent)}</b>
+              </span>
+              <span>Para el {fecha(e.vence)}. Se da por buena si:</span>
+              <ul>
+                {e.criterios.map((c, i) => (
+                  <li key={i}>{c}</li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ol>
+        <p className="fila total">
+          <b>Total</b>
+          <b>{dinero(p.entregas.reduce((s, e) => s + e.importeCent, 0))}</b>
+        </p>
+        {p.condiciones ? (
+          <>
+            <h2>Condiciones</h2>
+            <p className="con-saltos">{p.condiciones}</p>
+          </>
+        ) : null}
+        <h2>Si algo falla</h2>
+        <p>
+          Se abre una incidencia. La otra parte tiene 2 días laborables para contestar, o 4 horas laborables si es
+          urgente. Si no se arregla, media Landu y la salida tienen que aceptarla los dos.
+        </p>
+      </section>
+      <section aria-label="Aceptación">
+        <h2>Aceptación</h2>
+        <ul className="firmas">
+          {(['cliente', 'proveedor'] as const).map((x) => (
+            <li key={x}>
+              <b>{p[x].nombre}</b>
+              {p.firmas[x] ? (
+                <Marca tono="bien">
+                  Aceptado por {p.firmas[x].persona} el {fecha(p.firmas[x].at)}
+                </Marca>
+              ) : (
+                <Marca tono="ojo">Pendiente</Marca>
+              )}
+            </li>
+          ))}
+        </ul>
+        {p.firmas[parte] ? null : (
+          <>
+            <button
+              type="button"
+              className="boton"
+              disabled={ocupado}
+              onClick={() => void hacer({ tipo: 'aceptar_acuerdo' })}
+            >
+              Aceptar el acuerdo
+            </button>
+            <p className="nota-pie">El proyecto empieza cuando lo aceptáis los dos.</p>
+          </>
+        )}
+      </section>
+    </>
+  );
+}

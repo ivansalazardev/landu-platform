@@ -1,0 +1,150 @@
+import type {
+  Autor,
+  EstadoEntrega,
+  EstadoIncidencia,
+  IdLogro,
+  Nivel,
+  Parte,
+  Requisito,
+  Tarea,
+  TipoIncidencia,
+} from '@landu/core';
+
+export type Tono = 'bien' | 'ojo' | 'mal' | 'neutro';
+
+const TZ = 'Europe/Madrid';
+const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('es-ES', { timeZone: TZ, ...o });
+const dia = fmt({ day: 'numeric', month: 'long' });
+const diaCorto = fmt({ day: 'numeric', month: 'short' });
+const conHora = fmt({ day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const semana = fmt({ weekday: 'long', day: 'numeric', month: 'long' });
+const hora = fmt({ hour: '2-digit', minute: '2-digit' });
+/** Las fechas sin hora se leen a mediodía para que no cambien de día. */
+const leer = (f: string) => new Date(f.length === 10 ? `${f}T12:00:00Z` : f);
+
+export const fecha = (f: string) => dia.format(leer(f));
+export const fechaCorta = (f: string) => diaCorto.format(leer(f));
+export const fechaHora = (f: string) => conHora.format(leer(f));
+export const mesCorto = (m: string) => fmt({ month: 'short' }).format(leer(`${m}-15`));
+
+export function plazo(antesDe: string, vencida: boolean): string {
+  const d = leer(antesDe);
+  if (vencida) return `El plazo terminó el ${dia.format(d)}`;
+  if (antesDe.length === 10) return `Para el ${semana.format(d)}`;
+  if (dia.format(d) === dia.format(new Date())) return `Hoy, antes de las ${hora.format(d)}`;
+  return `Hasta el ${semana.format(d)}${hora.format(d) === '23:59' ? '' : ` a las ${hora.format(d)}`}`;
+}
+
+export function dinero(cent: number): string {
+  const n = new Intl.NumberFormat('es-ES', {
+    minimumFractionDigits: cent % 100 ? 2 : 0,
+    maximumFractionDigits: 2,
+    useGrouping: 'always',
+  } as Intl.NumberFormatOptions);
+  return `${n.format(cent / 100)}\u00A0€`;
+}
+export const nota = (n: number) => n.toFixed(1).replace('.', ',');
+export const cuantos = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+
+export const PARTE: Record<Autor, string> = { cliente: 'Cliente', proveedor: 'Proveedor', landu: 'Landu' };
+
+export const ENTREGA: Record<EstadoEntrega, [string, Tono]> = {
+  pendiente: ['Más adelante', 'neutro'],
+  en_curso: ['En marcha', 'neutro'],
+  enviada: ['En revisión', 'ojo'],
+  cambios: ['Con cambios pedidos', 'ojo'],
+  aprobada: ['Aprobada', 'bien'],
+};
+export const TIPO: Record<TipoIncidencia, string> = {
+  fallo: 'Algo no funciona',
+  incompleto: 'Falta parte de lo acordado',
+  retraso: 'Va con retraso',
+  sin_respuesta: 'No contestan',
+  pago: 'Hay un problema con un pago',
+  otro: 'Otra cosa',
+};
+export const INCIDENCIA: Record<EstadoIncidencia, [string, Tono]> = {
+  abierta: ['Sin contestar', 'mal'],
+  respondida: ['Contestada', 'ojo'],
+  mediacion: ['Media Landu', 'ojo'],
+  propuesta: ['Salida propuesta', 'ojo'],
+  resuelta: ['Resuelta', 'bien'],
+  sin_acuerdo: ['Cerrada sin solución', 'mal'],
+};
+export const CRITERIO: Record<string, string> = {
+  plazos: 'Cumple los plazos',
+  calidad: 'Calidad del trabajo',
+  trato: 'Trato y claridad',
+  respuesta: 'Responde cuando algo falla',
+  explica: 'Explica bien lo que necesita',
+  revisa: 'Revisa a tiempo',
+  paga: 'Paga a tiempo',
+};
+
+const QUE: Record<Tarea['que'], string> = {
+  aceptar: 'Leer y aceptar el acuerdo',
+  enviar: 'Enviar la entrega',
+  corregir: 'Corregir la entrega y volver a enviarla',
+  revisar: 'Revisar la entrega',
+  responder: 'Contestar a una incidencia',
+  confirmar: 'Decir si la incidencia está resuelta',
+  contestar_medida: 'Contestar a la salida que propone Landu',
+  mediar: 'Buscar una salida a la incidencia',
+  valorar: 'Valorar cómo ha ido',
+};
+export const tareaEn = (t: Tarea) => QUE[t.que];
+
+export const NIVEL: Record<Parte, Record<Nivel, string>> = {
+  proveedor: { nuevo: 'Nuevo', fiable: 'Fiable', destacado: 'Destacado', referente: 'Referente' },
+  cliente: {
+    nuevo: 'Nuevo',
+    fiable: 'Buen cliente',
+    destacado: 'Cliente destacado',
+    referente: 'Cliente de referencia',
+  },
+};
+
+export function requisito(r: Requisito, parte: Parte): string {
+  switch (r.que) {
+    case 'valoraciones':
+      return `${r.meta} valoraciones en el último año`;
+    case 'nota':
+      return `Nota media de ${nota(r.meta)} o más`;
+    case 'a_tiempo':
+      return parte === 'proveedor' ? `${r.meta} % de entregas a tiempo` : `${r.meta} % de revisiones a tiempo`;
+    case 'sin_solucion':
+      return 'Ninguna incidencia sin solución por tu parte';
+  }
+}
+export function avance(r: Requisito): string {
+  if (r.que === 'sin_solucion') return r.cumple ? 'Ninguna' : String(r.actual);
+  if (r.actual === null) return 'Sin datos';
+  return r.que === 'nota' ? nota(r.actual) : r.que === 'a_tiempo' ? `${r.actual} %` : `${r.actual} de ${r.meta}`;
+}
+
+export const LOGRO: Record<IdLogro, Record<Parte, [string, string]>> = {
+  primera: {
+    proveedor: ['Primera a tiempo', 'Envía una entrega en su fecha'],
+    cliente: ['Primera revisión', 'Revisa una entrega dentro del plazo'],
+  },
+  racha: {
+    proveedor: ['Cinco seguidas', 'Cinco entregas seguidas a tiempo'],
+    cliente: ['Cinco seguidas', 'Cinco revisiones seguidas a tiempo'],
+  },
+  responde: {
+    proveedor: ['Siempre contesta', 'Cinco incidencias contestadas en plazo'],
+    cliente: ['Siempre contesta', 'Cinco incidencias contestadas en plazo'],
+  },
+  sin_mediar: {
+    proveedor: ['Hablando se arregla', 'Tres incidencias resueltas sin mediación'],
+    cliente: ['Hablando se arregla', 'Tres incidencias resueltas sin mediación'],
+  },
+  repiten: {
+    proveedor: ['Repiten contigo', 'Dos proyectos con el mismo cliente'],
+    cliente: ['Equipo de siempre', 'Dos proyectos con el mismo proveedor'],
+  },
+  pleno: {
+    proveedor: ['Pleno', 'Un cinco en todos los apartados'],
+    cliente: ['Pleno', 'Un cinco en todos los apartados'],
+  },
+};
