@@ -2,133 +2,176 @@ import type { CSSProperties, ReactNode } from 'react';
 
 const tras = (s: number) => ({ animationDelay: `${s}s` }) as CSSProperties;
 
-/** Ventas de 14 semanas y previsión de las 6 siguientes, inventadas. */
-const VENTAS = [42, 47, 44, 52, 58, 55, 63, 60, 68, 74, 70, 77, 82, 79];
-const PREVISION = [79, 88, 97, 112, 121, 109, 98];
-const px = (i: number) => 20 + i * 27;
-const py = (v: number) => 210 - v * 1.45;
-const linea = (vs: number[], desde: number) => vs.map((v, i) => `${i ? 'L' : 'M'}${px(i + desde)} ${py(v)}`).join('');
+const SENSORES = [
+  {
+    sitio: 'Cámara de frío',
+    mide: 'Temperatura',
+    valor: '8,4 °C',
+    curva: 'M0 30L20 29L40 31L60 28L80 24L100 16L120 7',
+    alerta: true,
+  },
+  { sitio: 'Cuadro eléctrico', mide: 'Consumo', valor: '42 kW', curva: 'M0 22L20 16L40 24L60 18L80 23L100 17L120 20' },
+  { sitio: 'Depósito', mide: 'Nivel', valor: '71 %', curva: 'M0 10L20 12L40 15L60 17L80 20L100 22L120 24' },
+];
 
-function Demanda() {
-  const banda = `${linea(
-    PREVISION.map((v, i) => v + i * 3),
-    13,
-  )}${PREVISION.map((v, i) => `L${px(19 - i)} ${py(PREVISION[6 - i]! - (6 - i) * 3)}`).join('')}Z`;
+function Sensores() {
   return (
-    <div className="demo demanda">
-      <svg
-        viewBox="0 0 560 236"
-        role="img"
-        aria-label="Gráfico: las ventas suben y la previsión avisa de que en la semana 18 se venderá más de lo que hay en almacén"
-      >
-        <path d={`M20 ${py(105)}H540`} className="tope" />
-        <text x="20" y={py(105) - 8}>
-          Lo que hay en almacén
-        </text>
-        <path d={banda} className="banda" />
-        <path d={linea(VENTAS, 0)} pathLength={1} className="ventas" />
-        <path d={linea(PREVISION, 13)} className="prevision" />
-        <path d={`M${px(13)} 40V212`} className="hoy" />
-        <text x={px(13) - 8} y="208" textAnchor="end">
-          Hoy
-        </text>
-        <circle cx={px(17)} cy={py(121)} r="8" className="alerta" />
-      </svg>
-      <p className="resultado" style={tras(1.9)}>
-        <b>En 4 semanas faltará producto.</b> Conviene pedir 160 unidades antes del viernes.
+    <div className="demo sensores">
+      <p className="rotulo">
+        <span>Sensores instalados</span>
+        <span>Panel en directo</span>
       </p>
-    </div>
-  );
-}
-
-function Gestiones() {
-  const horas = ['9:00', '10:30', '12:00', '16:15', '17:00', '18:30'];
-  return (
-    <div className="demo gestiones">
-      <div className="movil">
-        <b>Cambiar mi cita</b>
-        <span>Jueves, 14 de enero</span>
-        <div>
-          {horas.map((h) => (
-            <i key={h} className={h === '16:15' ? 'elegida' : undefined}>
-              {h}
-            </i>
-          ))}
+      {SENSORES.map((s, i) => (
+        <div key={s.sitio} className={s.alerta ? 'alerta' : undefined}>
+          <span className="aparato">
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <rect x="9" y="22" width="30" height="20" rx="4" />
+              <circle cx="24" cy="32" r="4" />
+              <path d="M17 16a10 10 0 0 1 14 0M12 10a17 17 0 0 1 24 0" />
+            </svg>
+            <b>{s.sitio}</b>
+          </span>
+          <i className="cable">
+            <i style={tras(i * 0.35)} />
+          </i>
+          <span className="lectura">
+            <span>
+              {s.mide}
+              <b>{s.valor}</b>
+            </span>
+            <svg viewBox="0 0 120 40" aria-hidden="true">
+              <path d={s.curva} pathLength={1} style={tras(0.4 + i * 0.2)} />
+            </svg>
+          </span>
         </div>
-        <em>Confirmar</em>
-      </div>
-      <div className="agenda">
-        <b>La agenda del equipo</b>
-        <span>
-          10:30 <u>Revisión, sala 2</u>
-        </span>
-        <span className="nueva" style={tras(1.7)}>
-          16:15 <u>Cita cambiada por el cliente</u>
-        </span>
-        <span>
-          18:30 <u>Primera visita, sala 1</u>
-        </span>
-        <p className="resultado" style={tras(2.3)}>
-          <b>Hecho, sin llamadas.</b> El hueco anterior vuelve a estar libre.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function Asistente() {
-  return (
-    <div className="demo chat">
-      <p className="cliente" style={tras(0.1)}>
-        ¿Puedo devolver un pedido que ya he abierto?
-      </p>
-      <p className="asistente" style={tras(0.9)}>
-        Sí, durante 14 días si está completo. ¿Preparo la recogida?
-        <small>Sale de: Condiciones de venta, punto 6</small>
-      </p>
-      <p className="cliente" style={tras(1.9)}>
-        ¿Y me hacéis un descuento por el retraso?
-      </p>
-      <p className="asistente persona" style={tras(2.7)}>
-        Eso no puedo decidirlo yo. Te paso con Marta, que ya tiene tu caso.
-        <small>No hay respuesta escrita: pasa a una persona</small>
+      ))}
+      <p className="remate" style={tras(1.6)}>
+        <b>Aviso en el móvil:</b> la cámara de frío ha pasado de 5 °C. Revisa la puerta.
       </p>
     </div>
   );
 }
 
-function Contratos() {
-  const anchos = [92, 100, 84, 96];
+const AGENTES = [
+  ['Agente que lee', '40 cajas, referencia A-12, para el jueves'],
+  ['Agente que comprueba', 'Hay 62 en almacén y el precio es correcto'],
+  ['Agente que tramita', 'Pedido 1042 creado y cliente avisado'],
+] as const;
+
+function Agentes() {
   return (
-    <div className="demo contratos">
-      <div className="pagina">
-        <b>Contrato de suministro</b>
-        {anchos.map((a, i) => (
-          <i key={i} style={{ width: `${a}%` }} />
+    <div className="demo agentes">
+      <p className="correo">
+        <span>Correo de un cliente, 9:02</span>
+        «Hola, ¿me mandáis 40 cajas de la A‑12 para el jueves?»
+      </p>
+      <ol>
+        {AGENTES.map(([quien, hace], i) => (
+          <li key={quien} style={tras(0.5 + i * 0.7)}>
+            <b>{quien}</b>
+            {hace}
+          </li>
         ))}
-        <mark>Se renovará por tres años si no se avisa con 90 días.</mark>
-        {anchos.map((a, i) => (
-          <i key={i} style={{ width: `${a - 8}%` }} />
-        ))}
-        <span className="lector" />
+      </ol>
+      <p className="duda" style={tras(2.7)}>
+        Si algo no cuadra, se para y pregunta a una persona.
+      </p>
+    </div>
+  );
+}
+
+const PEDIDOS = [
+  ['1042', 'Reservado', 'Emitida'],
+  ['1041', 'Enviado', 'Cobrada'],
+  ['1040', 'Enviado', 'Cobrada'],
+];
+
+function Erp() {
+  return (
+    <div className="demo erp">
+      <div className="ventana">
+        <p>
+          <b>Pedidos</b>
+          <span>Almacén</span>
+          <span>Compras</span>
+          <span>Facturas</span>
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Pedido</th>
+              <th scope="col">Almacén</th>
+              <th scope="col">Factura</th>
+            </tr>
+          </thead>
+          <tbody>
+            {PEDIDOS.map(([n, almacen, factura], i) => (
+              <tr key={n} className={i ? undefined : 'nuevo'}>
+                <th scope="row">{n}</th>
+                <td>
+                  <span style={i ? undefined : tras(1)}>{almacen}</span>
+                </td>
+                <td>
+                  <span style={i ? undefined : tras(1.7)}>{factura}</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-      <div>
-        <p className="cuenta">
-          <b>1.240</b> contratos leídos
-        </p>
-        <p className="cuenta">
-          <b>17</b> con una renovación que os ata
-        </p>
-        <p className="resultado" style={tras(1.8)}>
-          <b>Este vence el 30 de junio.</b> Hay que avisar antes del 1 de abril.
-        </p>
+      <p className="remate" style={tras(2.3)}>
+        <b>Entra un pedido</b> y se reservan las cajas, se repone lo que falta y sale la factura.
+      </p>
+    </div>
+  );
+}
+
+function Movil() {
+  return (
+    <div className="demo partes">
+      <div className="movil">
+        <b>Parte de trabajo</b>
+        <span>Caldera, calle Mayor 12</span>
+        <svg viewBox="0 0 150 66" className="foto" role="img" aria-label="Foto de la avería">
+          <rect width="150" height="66" rx="5" />
+          <path d="M42 14h38v42H42zM52 24h18M61 34v10M80 46h40M108 46V22" />
+          <circle cx="108" cy="46" r="7" />
+        </svg>
+        <span className="firma">
+          Firma del cliente
+          <svg viewBox="0 0 150 30" aria-hidden="true">
+            <path
+              d="M12 22C22 2 32 2 28 18S44 6 52 14s10 8 18-2 12 12 22 4 18-8 34-2"
+              pathLength={1}
+              style={tras(0.5)}
+            />
+          </svg>
+        </span>
+        <em>Enviar</em>
       </div>
+      <ol className="oficina">
+        <li style={tras(1.7)}>
+          <b>Llega a la oficina</b>
+          Parte 318, con foto y firma
+        </li>
+        <li style={tras(2.1)}>
+          <b>Descuenta el material</b>
+          Una válvula menos en la furgoneta
+        </li>
+        <li style={tras(2.5)}>
+          <b>Prepara la factura</b>
+          Lista para revisar y enviar
+        </li>
+      </ol>
     </div>
   );
 }
 
 export interface Ejemplo {
   reto: string;
+  /** Lo que se construye, dicho como lo llamaría el cliente. */
+  solucion: string;
+  recibes: string[];
   equipo: [perfil: string, aporta: string][];
   demo: ReactNode;
 }
@@ -136,39 +179,55 @@ export interface Ejemplo {
 /** Soluciones posibles, con datos inventados. No son clientes ni trabajos hechos; la página lo dice. */
 export const EJEMPLOS: Ejemplo[] = [
   {
-    reto: 'Nos quedamos sin producto y no lo vemos venir',
+    reto: 'Copiamos cada pedido del correo a nuestro programa',
+    solucion: 'Un sistema de agentes de IA que tramita los pedidos',
+    recibes: ['Agentes conectados a tu correo', 'Pedidos creados en tu programa', 'Una bandeja con los casos dudosos'],
     equipo: [
-      ['Ciencia de datos', 'Calcula la previsión'],
-      ['Integración', 'Une ventas y almacén'],
-      ['Compras', 'Decide cuánto pedir'],
+      ['Inteligencia artificial', 'Crea los agentes'],
+      ['Integración', 'Los conecta a tus programas'],
+      ['Administración', 'Pone las normas'],
     ],
-    demo: <Demanda />,
+    demo: <Agentes />,
   },
   {
-    reto: 'Cada cambio de cita nos cuesta una llamada',
-    equipo: [
-      ['Diseño de producto', 'Lo hace fácil de usar'],
-      ['Desarrollo de software', 'Construye la aplicación'],
-      ['Atención al cliente', 'Marca las normas'],
+    reto: 'Apuntamos las lecturas a mano y nos enteramos tarde de los fallos',
+    solucion: 'Una red de sensores que avisa sola',
+    recibes: [
+      'Sensores instalados y conectados',
+      'Un panel con los datos en directo',
+      'Avisos en el móvil con tus límites',
     ],
-    demo: <Gestiones />,
+    equipo: [
+      ['Sensórica', 'Elige e instala los equipos'],
+      ['Datos', 'Distingue lo normal de un fallo'],
+      ['Mantenimiento', 'Fija los límites'],
+    ],
+    demo: <Sensores />,
   },
   {
-    reto: 'El equipo responde cien veces lo mismo',
+    reto: 'Pedidos, almacén y facturas van en hojas de cálculo distintas',
+    solucion: 'Un ERP a tu medida',
+    recibes: ['Un solo programa para todo el equipo', 'Tus datos de ahora, ya cargados', 'Formación y soporte'],
     equipo: [
-      ['Inteligencia artificial', 'Responde y cita la fuente'],
-      ['Ciberseguridad', 'Protege los datos'],
-      ['Atención al cliente', 'Resuelve lo delicado'],
+      ['Procesos', 'Ordena cómo trabajáis'],
+      ['Desarrollo de software', 'Construye el programa'],
+      ['Migración de datos', 'Pasa y limpia las hojas'],
     ],
-    demo: <Asistente />,
+    demo: <Erp />,
   },
   {
-    reto: 'Nadie sabe qué hemos firmado en mil contratos',
-    equipo: [
-      ['Inteligencia artificial', 'Lee y clasifica'],
-      ['Desarrollo de software', 'Avisa a tiempo'],
-      ['Derecho', 'Define qué es un riesgo'],
+    reto: 'Los partes se rellenan en papel y luego hay que teclearlos',
+    solucion: 'Una aplicación móvil para el equipo que está fuera',
+    recibes: [
+      'La aplicación para Android y iPhone',
+      'Partes con foto y firma, también sin cobertura',
+      'Conexión con tu facturación',
     ],
-    demo: <Contratos />,
+    equipo: [
+      ['Diseño de producto', 'La hace rápida de usar'],
+      ['Desarrollo móvil', 'Construye la aplicación'],
+      ['Ciberseguridad', 'Protege los datos del cliente'],
+    ],
+    demo: <Movil />,
   },
 ];
