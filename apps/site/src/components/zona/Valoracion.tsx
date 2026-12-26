@@ -1,4 +1,4 @@
-import { CRITERIOS, terminado, type Valoracion as Nota } from '@landu/core';
+import { cancelado, CRITERIOS, firmado, terminado, type Valoracion as Nota } from '@landu/core';
 import { useState } from 'react';
 import { CRITERIO, fecha } from '@/lib/zona-textos';
 import { Estrellas, Vacio } from './Piezas';
@@ -22,9 +22,11 @@ export function Valoracion({ z, parte, hacer, ocupado }: PropsPestana) {
         <Vacio>
           {z.valoracionesVisibles
             ? 'El plazo para valorar este proyecto ha terminado.'
-            : terminado(p)
-              ? 'Podréis valoraros cuando no quede ninguna incidencia abierta.'
-              : 'Al terminar el proyecto podréis valoraros. Ninguno ve la nota del otro hasta que habéis enviado las dos.'}
+            : cancelado(p) && !firmado(p)
+              ? 'No hay nada que valorar: el proyecto no llegó a empezar.'
+              : terminado(p) || cancelado(p)
+                ? 'Podréis valoraros cuando no quede ninguna incidencia abierta.'
+                : 'Al terminar el proyecto podréis valoraros. Ninguno ve la nota del otro hasta que habéis enviado las dos.'}
         </Vacio>
         {suya ? <Tarjeta titulo={`Lo que dice ${p[otra].nombre}`} n={suya} /> : null}
       </>

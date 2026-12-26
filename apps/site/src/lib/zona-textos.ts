@@ -6,7 +6,9 @@ import type {
   Nivel,
   Parte,
   Requisito,
+  SituacionReto,
   Tarea,
+  TareaReto,
   TipoIncidencia,
 } from '@landu/core';
 
@@ -96,9 +98,36 @@ const QUE: Record<Tarea['que'], string> = {
   confirmar: 'Decir si la incidencia está resuelta',
   contestar_medida: 'Contestar a la salida que propone Landu',
   mediar: 'Buscar una salida a la incidencia',
+  contestar_cancelacion: 'Contestar a la petición de cancelar',
   valorar: 'Valorar cómo ha ido',
 };
 export const tareaEn = (t: Tarea) => QUE[t.que];
+
+export const QUE_RETO: Record<TareaReto['que'], string> = {
+  publicar: 'Revisar la ficha de tu reto y publicarla',
+  comparar: 'Comparar propuestas y elegir',
+  proponer: 'Preparar una propuesta',
+  corregir_propuesta: 'Corregir tu propuesta',
+  evaluar: 'Evaluar propuestas',
+  pasar: 'Revisar mensajes',
+  ampliar: 'Sin propuestas y sin plazo: ampliar o cerrar',
+};
+export const SITUACION: Record<SituacionReto, [string, Tono]> = {
+  por_publicar: ['Falta que lo publiques', 'ojo'],
+  esperando: ['Buscando propuestas', 'neutro'],
+  por_elegir: ['Elige propuesta', 'ojo'],
+  disponible: ['Abierto', 'neutro'],
+  invitado: ['Landu te invita', 'ojo'],
+  en_evaluacion: ['Landu la está evaluando', 'neutro'],
+  devuelta: ['Te pedimos cambios', 'ojo'],
+  descartada: ['No sigue adelante', 'neutro'],
+  presentada: ['El cliente ya la ve', 'bien'],
+  no_presentada: ['Plazo terminado', 'neutro'],
+  rechazado: ['Dijiste que no', 'neutro'],
+  elegido: ['Elegida', 'bien'],
+  no_elegido: ['Eligió otra propuesta', 'neutro'],
+  cerrado: ['Cerrado', 'neutro'],
+};
 
 export const NIVEL: Record<Parte, Record<Nivel, string>> = {
   proveedor: { nuevo: 'Nuevo', fiable: 'Fiable', destacado: 'Destacado', referente: 'Referente' },

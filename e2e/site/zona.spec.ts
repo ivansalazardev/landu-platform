@@ -1,19 +1,5 @@
-import { expect, request, test, type Browser, type Page } from '@playwright/test';
-import { accesible, ANCHOS, defectos, vigilar } from './comun';
-import { CLAVE_PRUEBA } from './playwright.config';
-
-const API = 'http://127.0.0.1:3201';
-
-async function landu() {
-  const api = await request.newContext({ baseURL: API });
-  const { sesion } = await (await api.post('/panel/entrar', { data: { clave: CLAVE_PRUEBA } })).json();
-  const pide = async (ruta: string, data: object) => {
-    const r = await api.post(`/panel/plataforma${ruta}`, { data, headers: { authorization: `Bearer ${sesion}` } });
-    expect(r.ok(), await r.text()).toBe(true);
-    return r.json();
-  };
-  return { pide, sesion: sesion as string };
-}
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { accesible, ANCHOS, defectos, entrarEnZona, landu, vigilar } from './comun';
 
 /** Dos empresas inventadas con un proyecto de una entrega, sin aceptar. */
 async function preparar() {
@@ -33,14 +19,7 @@ async function preparar() {
     proveedorId,
     entregas: [{ titulo: 'Prueba real', importeCent: 600_000, vence: '2099-01-15', criterios: ['Lee el 90 %'] }],
   });
-  const entrar = async (browser: Browser, empresa: string, persona: string): Promise<Page> => {
-    const { enlace } = await pide(`/empresas/${empresa}/accesos`, { persona });
-    const page = await (await browser.newContext({ reducedMotion: 'reduce' })).newPage();
-    await page.goto(`/entrar#${enlace}`);
-    await page.getByRole('button', { name: 'Entrar' }).click();
-    await expect(page.getByRole('heading', { name: `Hola, ${persona.split(' ')[0]}` })).toBeVisible();
-    return page;
-  };
+  const entrar = (browser: Browser, empresa: string, persona: string) => entrarEnZona(browser, pide, empresa, persona);
   return { clienteId, proveedorId, entrar, sesion };
 }
 const abrir = async (page: Page, pestana: string) => {
@@ -149,7 +128,7 @@ test('las pantallas de la zona se ven bien y se pueden usar con lector de pantal
     await expect(page.getByRole('button', { name: 'Aceptar el acuerdo' })).toBeHidden();
     const proyecto = new URL(page.url()).pathname.replace(/\/acuerdo$/, '');
     const pestanas = ['', '/mensajes', '/acuerdo', '/entregas', '/incidencias', '/valoracion'].map((t) => proyecto + t);
-    for (const ruta of ['/zona', '/zona/proyectos', '/zona/pagos', '/zona/perfil', ...pestanas]) {
+    for (const ruta of ['/zona', '/zona/proyectos', '/zona/pagos', '/zona/perfil', '/zona/retos', ...pestanas]) {
       await page.goto(ruta, { waitUntil: 'networkidle' });
       for (const width of ANCHOS) {
         await page.setViewportSize({ width, height: 900 });
@@ -159,4 +138,18 @@ test('las pantallas de la zona se ven bien y se pueden usar con lector de pantal
     }
     expect(errores).toEqual([]);
   }
+});
+
+test('un acuerdo que no convence se cancela antes de empezar', async ({ browser }) => {
+  const { clienteId, proveedorId, entrar } = await preparar();
+  const cliente = await entrar(browser, clienteId, 'Ana Prueba');
+  await abrir(cliente, 'Acuerdo');
+  await cliente.getByRole('button', { name: 'No quiero seguir con este acuerdo' }).click();
+  await cliente.getByLabel(/Por qué/).fill('Hemos cambiado de planes');
+  await cliente.getByRole('button', { name: 'Cancelar el acuerdo' }).click();
+  await expect(cliente.getByRole('heading', { name: 'Proyecto cancelado' })).toBeVisible();
+  const equipo = await entrar(browser, proveedorId, 'Marta Prueba');
+  await abrir(equipo, 'Acuerdo');
+  await expect(equipo.getByText(/Hemos cambiado de planes/)).toBeVisible();
+  await expect(equipo.getByRole('button', { name: 'Aceptar el acuerdo' })).toBeHidden();
 });

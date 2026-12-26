@@ -2,8 +2,12 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { RUTAS } from '@/lib/rutas';
 import { ErrorZona, zonaApi } from '@/lib/zona-api';
 import { LanduLogo } from '../LanduLogo';
+import { PedirEnlace } from './PedirEnlace';
+
+const CADUCADO = 'Este enlace ya se ha usado o ha caducado. Pide otro con tu correo.';
 
 /**
  * El enlace llega tras la almohadilla, así que no pasa por el servidor de la web. Hay que pulsar un botón:
@@ -36,7 +40,7 @@ export function Entrar() {
       const estado = e instanceof ErrorZona ? e.estado : 0;
       setError(
         estado === 401 || estado === 400
-          ? 'Este enlace ya se ha usado o ha caducado. Pide uno nuevo a tu persona de contacto en Landu.'
+          ? CADUCADO
           : estado === 429
             ? 'Demasiados intentos. Espera 10 minutos.'
             : 'No se ha podido conectar. Prueba otra vez en un momento.',
@@ -51,8 +55,8 @@ export function Entrar() {
       <h1>Tu zona de Landu</h1>
       <p>
         {enlace === ''
-          ? 'Para entrar, abre el enlace que te ha enviado Landu.'
-          : 'Tus proyectos, incidencias y pagos, en un solo sitio. El enlace sirve una vez y te mantiene dentro 14 días en este navegador.'}
+          ? 'Escribe tu correo y te enviamos un enlace para entrar. No hace falta contraseña.'
+          : 'Tus retos, proyectos, incidencias y pagos, en un solo sitio. El enlace sirve una vez y te mantiene dentro 14 días en este navegador.'}
       </p>
       {enlace ? (
         <button type="button" className="boton" disabled={entrando} onClick={() => void entrar()}>
@@ -62,6 +66,12 @@ export function Entrar() {
       {error ? (
         <p className="aviso mal" role="alert">
           {error}
+        </p>
+      ) : null}
+      {enlace === '' || error === CADUCADO ? <PedirEnlace /> : null}
+      {enlace === '' ? (
+        <p>
+          ¿Eres proveedor y todavía no tienes acceso? <a href={RUTAS.proveedores}>Pídelo aquí</a>.
         </p>
       ) : null}
     </main>

@@ -1,5 +1,5 @@
-import type { InicioZona, ProyectoZona, RelacionZona } from '@landu/contracts';
-import type { Accion, Pago } from '@landu/core';
+import type { InicioZona, ProyectoZona, RelacionZona, RetoAbierto, SolicitudAlta } from '@landu/contracts';
+import type { Accion, AccionReto, Pago } from '@landu/core';
 
 /** `mensaje` solo viene cuando el servicio explica el motivo a la persona. */
 export class ErrorZona extends Error {
@@ -13,7 +13,12 @@ export class ErrorZona extends Error {
 
 export interface ZonaApi {
   entrar(enlace: string): Promise<void>;
+  /** Manda el enlace si ese correo está dado de alta. No dice si lo está. */
+  pedirEnlace(correo: string): Promise<void>;
   salir(): Promise<void>;
+  avisarRetos(si: boolean): Promise<void>;
+  reto(id: string): Promise<RetoAbierto>;
+  actuarReto(id: string, accion: AccionReto): Promise<RetoAbierto>;
   inicio(): Promise<InicioZona>;
   pagos(): Promise<Pago[]>;
   relaciones(): Promise<RelacionZona[]>;
@@ -24,9 +29,9 @@ export interface ZonaApi {
 
 const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '');
 
-async function pedir<T>(metodo: string, ruta: string, cuerpo?: unknown): Promise<T> {
+async function pedir<T>(metodo: string, ruta: string, cuerpo?: unknown, raiz = '/zona'): Promise<T> {
   if (!BASE) throw new ErrorZona(0);
-  const res = await fetch(`${BASE}/zona${ruta}`, {
+  const res = await fetch(`${BASE}${raiz}${ruta}`, {
     method: metodo,
     // La sesión va en una cookie que esta página no puede leer.
     credentials: 'include',
@@ -43,7 +48,11 @@ async function pedir<T>(metodo: string, ruta: string, cuerpo?: unknown): Promise
 
 export const zonaApi: ZonaApi = {
   entrar: (enlace) => pedir('POST', '/entrar', { enlace }),
+  pedirEnlace: (correo) => pedir('POST', '/pedir-enlace', { correo }),
   salir: () => pedir('POST', '/salir'),
+  avisarRetos: (avisarRetos) => pedir('PUT', '/ajustes', { avisarRetos }),
+  reto: (id) => pedir('GET', `/retos/${encodeURIComponent(id)}`),
+  actuarReto: (id, accion) => pedir('POST', `/retos/${encodeURIComponent(id)}/acciones`, accion),
   inicio: () => pedir('GET', '/inicio'),
   pagos: () => pedir('GET', '/pagos'),
   relaciones: () => pedir('GET', '/relaciones'),
@@ -51,3 +60,5 @@ export const zonaApi: ZonaApi = {
   proyecto: (id) => pedir('GET', `/proyectos/${encodeURIComponent(id)}`),
   actuar: (id, version, accion) => pedir('POST', `/proyectos/${encodeURIComponent(id)}/acciones`, { version, accion }),
 };
+
+export const pedirAlta = (s: SolicitudAlta) => pedir<unknown>('POST', '/altas', s, '');

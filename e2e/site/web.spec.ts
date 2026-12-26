@@ -1,7 +1,16 @@
 import { expect, test } from '@playwright/test';
-import { accesible, ANCHOS, defectos, vigilar } from './comun';
+import { accesible, ANCHOS, defectos, landu, mesaDeLandu, vigilar } from './comun';
 
-const PAGINAS = ['/', '/hoja-ejemplo', '/oportunidades', '/panel', '/panel/plataforma', '/entrar'];
+const PAGINAS = [
+  '/',
+  '/hoja-ejemplo',
+  '/licitaciones',
+  '/licitaciones/proyectos-digitales-ia-puerto-gijon-21154369',
+  '/proveedores',
+  '/panel',
+  '/panel/plataforma',
+  '/entrar',
+];
 const RETOS = ['tareas', 'ventas', 'paradas', 'errores', 'datos', 'otro'];
 
 for (const ruta of PAGINAS) {
@@ -49,4 +58,38 @@ test('el vídeo no se mueve si la persona ha pedido menos movimiento', async ({ 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/', { waitUntil: 'networkidle' });
   expect(await page.locator('video').evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
+});
+
+test('de la lista de licitaciones a la ficha de Landu y al anuncio oficial', async ({ page }) => {
+  await page.goto('/oportunidades');
+  await expect(page).toHaveURL(/\/licitaciones$/);
+  await page.getByLabel('Tecnología').selectOption('Inteligencia artificial');
+  await page.getByLabel('Zona').selectOption('Euskadi');
+  await expect(page.getByRole('status')).toHaveText('1 licitación abierta');
+  await page.getByRole('link', { name: 'Herramienta con IA para pliegos públicos' }).click();
+  await expect(page.getByRole('heading', { name: 'Qué piden' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /anuncio oficial/ })).toHaveAttribute(
+    'href',
+    /contratacion\.euskadi\.eus/,
+  );
+});
+
+test('un proveedor pide acceso y Landu lo recibe', async ({ page, browser }) => {
+  const empresa = `Equipo nuevo ${Date.now()}`;
+  await page.goto('/proveedores');
+  await page.getByRole('button', { name: 'Pedir acceso' }).click();
+  await expect(page.getByText('Necesitamos tu permiso para responderte.')).toBeVisible();
+  await page.getByLabel('Empresa', { exact: true }).fill(empresa);
+  await page.getByLabel('Tu nombre').fill('Marta Prueba');
+  await page.getByLabel('Correo de trabajo').fill(`marta-${Date.now()}@example.com`);
+  await page.getByLabel(/Qué problemas/).fill('Leemos documentos y los pasamos al programa de gestión.');
+  await page.getByLabel(/Podéis usar estos datos/).check();
+  await page.getByRole('button', { name: 'Pedir acceso' }).click();
+  await expect(page.getByText(/Recibido/)).toBeVisible();
+
+  const { sesion } = await landu();
+  const mesa = await mesaDeLandu(browser, sesion);
+  await mesa.getByRole('article', { name: empresa }).getByRole('button', { name: 'Darle acceso' }).click();
+  await expect(mesa.getByRole('article', { name: empresa })).toBeHidden();
+  await expect(mesa.getByRole('listitem').filter({ hasText: empresa })).toBeVisible();
 });

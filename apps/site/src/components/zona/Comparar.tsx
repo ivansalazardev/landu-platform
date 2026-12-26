@@ -1,0 +1,134 @@
+import type { RetoAbierto } from '@landu/contracts';
+import { presentada, primerAnoCent, totalCent } from '@landu/core';
+import { useState, type ReactNode } from 'react';
+import { cuantos, dinero, fecha, NIVEL, nota } from '@/lib/zona-textos';
+import { CharlaReto } from './CharlaReto';
+import { Estrellas, Marca, Vacio } from './Piezas';
+import type { HacerReto } from './Reto';
+import { VerPropuesta } from './VerPropuesta';
+
+/** Las propuestas, una al lado de otra y con las mismas filas. */
+export function Comparar({ z, hacer, ocupado }: { z: RetoAbierto; hacer: HacerReto; ocupado: boolean }) {
+  const { reto: r } = z;
+  const [elige, setElige] = useState<string | null>(null);
+  const filas = r.candidaturas.flatMap((c) => {
+    const p = presentada(c);
+    return p ? [{ c, p, fama: z.proveedores[c.id]! }] : [];
+  });
+  if (!filas.length)
+    return (
+      <Vacio>
+        {r.estado === 'abierto'
+          ? 'Todavía no hay propuestas. Landu las revisa primero y te avisa cuando puedas verlas.'
+          : 'Este reto se cerró sin propuestas.'}
+      </Vacio>
+    );
+  const barata = Math.min(...filas.map(({ p }) => primerAnoCent(p)));
+  const pronto = filas.map(({ p }) => p.entregas.at(-1)!.vence).sort()[0];
+  type Fila = (typeof filas)[number];
+  const varias = filas.length > 1;
+  const datos: [string, (f: Fila) => ReactNode][] = [
+    [
+      'Coste del primer año',
+      ({ p }) => (
+        <>
+          <b className="precio">{dinero(primerAnoCent(p))}</b>
+          {varias && primerAnoCent(p) === barata ? <Marca tono="bien">El más bajo</Marca> : null}
+        </>
+      ),
+    ],
+    [
+      'Cómo se paga',
+      ({ p }) =>
+        `${dinero(totalCent(p))} en ${cuantos(p.entregas.length, 'entrega', 'entregas')}${p.cuotaMesCent ? ` y ${dinero(p.cuotaMesCent)} al mes` : ', sin cuota'}`,
+    ],
+    [
+      'Todo listo',
+      ({ p }) => (
+        <>
+          {fecha(p.entregas.at(-1)!.vence)}
+          {varias && p.entregas.at(-1)!.vence === pronto ? <Marca tono="bien">El primero</Marca> : null}
+        </>
+      ),
+    ],
+    [
+      'Valoración en Landu',
+      ({ fama }) =>
+        fama.nota === null ? (
+          'Todavía con pocas valoraciones'
+        ) : (
+          <span className="fama">
+            <b>{nota(fama.nota)}</b> <Estrellas nota={fama.nota} />
+          </span>
+        ),
+    ],
+    ['Nivel', ({ fama }) => NIVEL.proveedor[fama.nivel]],
+    ['Entregas a tiempo', ({ fama }) => (fama.aTiempo === null ? 'Sin datos' : `${fama.aTiempo} %`)],
+  ];
+  return (
+    <section aria-label="Propuestas">
+      <h2>{cuantos(filas.length, 'propuesta', 'propuestas')}</h2>
+      {r.estado === 'abierto' ? (
+        <p className="entradilla">
+          Landu las ha revisado. Los precios van sin IVA. Al elegir sabréis quién es cada uno, y el proyecto no empieza
+          hasta que los dos aceptéis el acuerdo.
+        </p>
+      ) : null}
+      <div className="comparar" style={{ '--n': filas.length } as React.CSSProperties}>
+        {filas.map((f) => (
+          <article key={f.c.id} className={r.elegidaId === f.c.id ? 'elegida' : ''} aria-label={f.c.proveedor.nombre}>
+            <h3>{f.c.proveedor.nombre}</h3>
+            <dl>
+              {datos.map(([k, valor]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{valor(f)}</dd>
+                </div>
+              ))}
+            </dl>
+            {r.estado === 'abierto' ? (
+              elige === f.c.id ? (
+                <div className="salida">
+                  <p>Verá el nombre de tu empresa y recibiréis el acuerdo para aceptarlo.</p>
+                  <div className="botones">
+                    <button
+                      type="button"
+                      className="boton"
+                      disabled={ocupado}
+                      onClick={() => void hacer({ tipo: 'elegir', candidaturaId: f.c.id, vuelta: f.p.vuelta })}
+                    >
+                      Sí, elegir
+                    </button>
+                    <button type="button" className="boton suave" onClick={() => setElige(null)}>
+                      Volver
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button type="button" className="boton" onClick={() => setElige(f.c.id)}>
+                  Elegir<span className="solo-lector"> a {f.c.proveedor.nombre}</span>
+                </button>
+              )
+            ) : null}
+          </article>
+        ))}
+      </div>
+      {filas.map((f) => (
+        <details key={f.c.id} className="caso">
+          <summary>
+            <b>{f.c.proveedor.nombre}: propuesta completa y preguntas</b>
+          </summary>
+          <VerPropuesta p={f.p} />
+          <CharlaReto
+            r={r}
+            hilo={f.c.id}
+            parte="cliente"
+            etiqueta={`Pregunta para ${f.c.proveedor.nombre}`}
+            enviar={(texto) => hacer({ tipo: 'mensaje', candidaturaId: f.c.id, texto })}
+            ocupado={ocupado}
+          />
+        </details>
+      ))}
+    </section>
+  );
+}

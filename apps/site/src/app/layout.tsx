@@ -1,17 +1,19 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { SITIO } from '@/lib/seo';
 import './globals.css';
 
 export const viewport: Viewport = { themeColor: '#06181c' };
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITIO),
   title: {
     default: 'Landu: especialistas para los retos de tu empresa',
     template: '%s · Landu',
   },
   description:
     'Cuéntanos el reto de tu empresa. Te ayudamos a definirlo, te presentamos a dos o tres equipos de inteligencia artificial, datos o software y seguimos contigo cuando ya está en marcha.',
-  // Borrador: fuera de los buscadores hasta que se decida publicarlo.
+  // Por defecto nada se indexa: cada página pública lo pide con `publica()`.
   robots: { index: false, follow: false },
 };
 

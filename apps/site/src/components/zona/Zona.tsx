@@ -6,23 +6,30 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { RUTAS } from '@/lib/rutas';
 import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
 import { LanduLogo } from '../LanduLogo';
+import { Ayudas } from './Ayudas';
 import { Ir, NavegacionCtx } from './contexto';
 import { Inicio } from './Inicio';
 import { Pagos } from './Pagos';
+import { PedirEnlace } from './PedirEnlace';
 import { Icono, type NombreIcono } from './Piezas';
 import { Proyecto } from './Proyecto';
 import { Proyectos } from './Proyectos';
 import { Reputacion } from './Reputacion';
+import { Reto } from './Reto';
+import { Retos } from './Retos';
 
 const MENU: Record<Parte, [ruta: string, nombre: string, icono: NombreIcono][]> = {
   cliente: [
     ['', 'Inicio', 'casa'],
+    ['retos', 'Retos', 'brujula'],
     ['proyectos', 'Proyectos', 'carpeta'],
     ['pagos', 'Pagos', 'recibo'],
+    ['ayudas', 'Ayudas', 'manos'],
     ['perfil', 'Mi perfil', 'estrella'],
   ],
   proveedor: [
     ['', 'Inicio', 'casa'],
+    ['retos', 'Retos', 'brujula'],
     ['proyectos', 'Proyectos', 'carpeta'],
     ['pagos', 'Cobros', 'recibo'],
     ['perfil', 'Reputación', 'estrella'],
@@ -86,7 +93,8 @@ export function Zona({
   if (estado === 'fuera')
     return (
       <Mensaje titulo="Entra con tu enlace">
-        Tu sesión ha terminado. Abre el último enlace que te ha enviado Landu o pide uno nuevo a tu persona de contacto.
+        <p>No hay ninguna sesión abierta en este navegador. Escribe tu correo y te enviamos un enlace para entrar.</p>
+        <PedirEnlace api={api} />
       </Mensaje>
     );
   if (estado === 'error' && !datos)
@@ -104,7 +112,8 @@ export function Zona({
       </main>
     );
 
-  const { yo, tareas } = datos;
+  const { yo } = datos;
+  const pendientes = datos.tareas.length + datos.tareasRetos.length;
   const salir = async () => {
     try {
       await api.salir();
@@ -132,14 +141,20 @@ export function Zona({
               <Ir key={r} a={r} actual={seccion === r}>
                 <Icono de={icono} />
                 {nombre}
-                {r === '' && tareas.length ? (
+                {r === '' && pendientes ? (
                   <span className="globo">
-                    {tareas.length}
+                    {pendientes}
                     <span className="solo-lector"> pendientes</span>
                   </span>
                 ) : null}
               </Ir>
             ))}
+            {yo.parte === 'proveedor' ? (
+              <a href={RUTAS.licitaciones}>
+                <Icono de="columnas" />
+                Licitaciones
+              </a>
+            ) : null}
           </nav>
           <div className="zona-yo">
             <b>{yo.empresa}</b>
@@ -166,6 +181,11 @@ export function Zona({
             </div>
           ) : null}
           {seccion === '' ? <Inicio datos={datos} /> : null}
+          {seccion === 'retos' && !proyectoId ? <Retos datos={datos} api={api} /> : null}
+          {seccion === 'retos' && proyectoId ? (
+            <Reto key={proyectoId} api={api} id={proyectoId} parte={yo.parte} ir={ir} alCambiar={cargar} />
+          ) : null}
+          {seccion === 'ayudas' && yo.parte === 'cliente' ? <Ayudas /> : null}
           {seccion === 'proyectos' && !proyectoId ? <Proyectos proyectos={datos.proyectos} parte={yo.parte} /> : null}
           {seccion === 'proyectos' && proyectoId ? (
             <Proyecto

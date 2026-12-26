@@ -87,11 +87,11 @@ export function Inicio() {
           <h2>¿Tu equipo resuelve retos así?</h2>
           <div>
             <p>
-              De momento hablamos con cada proveedor uno a uno y solo le llamamos cuando hay un reto que encaja, con
-              tres candidatos como máximo. Sin cuota y sin preparar propuestas a ciegas.
+              Los proveedores dados de alta ven los retos con todo lo que hace falta para preparar una solución, sin el
+              nombre de la empresa. Landu revisa cada propuesta antes de presentarla.
             </p>
-            <a className="boton" href={RUTAS.oportunidades}>
-              Ver retos y licitaciones públicas
+            <a className="boton" href={RUTAS.proveedores}>
+              Pedir acceso como proveedor
             </a>
           </div>
         </div>

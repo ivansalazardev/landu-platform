@@ -1,4 +1,4 @@
-import { bloqueada, type Entrega } from '@landu/core';
+import { bloqueada, cancelado, type Entrega } from '@landu/core';
 import { useState } from 'react';
 import { dinero, ENTREGA, fecha, plazo } from '@/lib/zona-textos';
 import { Ir } from './contexto';
@@ -24,14 +24,18 @@ export function Entregas(props: PropsPestana) {
             </div>
             <p className="fila">
               <span>{tarea?.antesDe ? plazo(tarea.antesDe, tarea.vencida) : `Acordada para el ${fecha(e.vence)}`}</span>
-              <Marca tono={ENTREGA[e.estado][1]}>{ENTREGA[e.estado][0]}</Marca>
+              {cancelado(p) && e.estado !== 'aprobada' ? (
+                <Marca tono="neutro">No se hace</Marca>
+              ) : (
+                <Marca tono={ENTREGA[e.estado][1]}>{ENTREGA[e.estado][0]}</Marca>
+              )}
             </p>
             {anterior?.motivo && e.estado !== 'aprobada' ? (
               <p className="aviso">
                 <b>Cambios pedidos:</b> {anterior.motivo}
               </p>
             ) : null}
-            {props.parte === 'proveedor' && (e.estado === 'en_curso' || e.estado === 'cambios') ? (
+            {!cancelado(p) && props.parte === 'proveedor' && (e.estado === 'en_curso' || e.estado === 'cambios') ? (
               <Enviar e={e} {...props} />
             ) : (
               <ul className="criterios">
@@ -46,7 +50,7 @@ export function Entregas(props: PropsPestana) {
                 })}
               </ul>
             )}
-            {props.parte === 'cliente' && e.estado === 'enviada' ? <Revisar e={e} {...props} /> : null}
+            {!cancelado(p) && props.parte === 'cliente' && e.estado === 'enviada' ? <Revisar e={e} {...props} /> : null}
             {e.estado === 'aprobada' && ultimo ? (
               <p className="nota-pie">
                 Aprobada por {ultimo.revisadoPor} el {fecha(ultimo.revisadoAt!)}.

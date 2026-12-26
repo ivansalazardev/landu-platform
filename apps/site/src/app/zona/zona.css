@@ -1315,3 +1315,80 @@
 .linea .ancha {
   grid-column: 1 / -1;
 }
+
+/* Retos y propuestas */
+.ficha-reto {
+  max-width: 760px;
+}
+.ficha-reto dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  padding: 16px 20px;
+  border-radius: 10px;
+  background: var(--suave);
+}
+.ficha-reto dt,
+.comparar dt {
+  color: var(--tinta-2);
+  font-size: 0.9rem;
+}
+.ficha-reto dd {
+  font-weight: 600;
+}
+.zona .quien-es {
+  margin-top: 0;
+}
+.propuesta {
+  max-width: 760px;
+}
+.comparar {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(250px, 1fr));
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+.comparar article {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  padding: 22px;
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  background: var(--blanco);
+}
+.comparar .elegida {
+  border: 2px solid var(--verde);
+}
+.comparar dl {
+  display: grid;
+  gap: 14px;
+}
+.comparar dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.zona details details summary {
+  display: list-item;
+}
+.zona .campo > select {
+  max-width: 100%;
+}
+@media (min-width: 861px) {
+  /* Mismas filas en todas las propuestas, para leerlas de lado a lado. */
+  .comparar article {
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+  }
+  .comparar dl {
+    grid-auto-rows: minmax(76px, auto);
+  }
+}
+@media (max-width: 860px) {
+  .comparar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

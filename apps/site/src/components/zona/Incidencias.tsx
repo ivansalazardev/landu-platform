@@ -1,4 +1,4 @@
-import { estaAbierta, firmado, TIPOS_INCIDENCIA, type Incidencia, type TipoIncidencia } from '@landu/core';
+import { cancelado, estaAbierta, firmado, TIPOS_INCIDENCIA, type Incidencia, type TipoIncidencia } from '@landu/core';
 import { useId, useState } from 'react';
 import { fecha, fechaHora, INCIDENCIA, plazo, TIPO } from '@/lib/zona-textos';
 import { EnviarTexto } from './EnviarTexto';
@@ -18,7 +18,7 @@ export function Incidencias(props: PropsPestana) {
     <>
       {nueva ? (
         <Abrir {...props} cerrar={() => setNueva(false)} />
-      ) : firmado(p) ? (
+      ) : cancelado(p) ? null : firmado(p) ? (
         <button type="button" className="boton suave" onClick={() => setNueva(true)}>
           Abrir una incidencia
         </button>

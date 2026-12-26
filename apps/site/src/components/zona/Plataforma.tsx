@@ -1,6 +1,6 @@
 'use client';
 
-import type { AltaEmpresa, PlataformaPanel } from '@landu/contracts';
+import type { AltaAcceso, AltaEmpresa, PlataformaPanel } from '@landu/contracts';
 import { type AccionLandu, type Incidencia, type Parte, type Proyecto } from '@landu/core';
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorApi } from '@/lib/panel-api';
@@ -10,12 +10,18 @@ import { LanduLogo } from '../LanduLogo';
 import { Entrada } from '../PanelEntrada';
 import { EnviarTexto } from './EnviarTexto';
 import { NuevoProyecto } from './NuevoProyecto';
+import { PanelRetos } from './PanelRetos';
 import { Fama, Marca, Vacio } from './Piezas';
 
 const enMediacion = (i: Incidencia) => i.estado === 'mediacion' || i.estado === 'propuesta';
+const OFRECE = {
+  proyectos: 'Hace proyectos',
+  software: 'Tiene software propio',
+  ambos: 'Hace proyectos y tiene software propio',
+} as const;
 const SESION = 'landu-panel-sesion';
 
-/** Lo que hace Landu: mediar, y dar de alta empresas, accesos y proyectos. */
+/** Lo que hace Landu: llevar los retos, mediar y dar de alta empresas, accesos y proyectos. */
 export function Plataforma({
   api = plataformaApi,
   sesionInicial = '',
@@ -43,11 +49,12 @@ export function Plataforma({
       setAviso('La sesión ha caducado. Vuelve a entrar.');
     } else
       setAviso(
-        estado === 409
-          ? 'Ha cambiado mientras lo mirabas. Aquí tienes lo último.'
-          : estado === 400
-            ? 'Hay algún dato que no es válido. Revísalo.'
-            : 'No se ha podido completar. Prueba otra vez en un momento.',
+        (e instanceof ErrorApi && e.motivo) ||
+          (estado === 409
+            ? 'Ha cambiado mientras lo mirabas. Aquí tienes lo último.'
+            : estado === 400
+              ? 'Hay algún dato que no es válido. Revísalo.'
+              : 'No se ha podido completar. Prueba otra vez en un momento.'),
       );
   }, []);
 
@@ -116,6 +123,79 @@ export function Plataforma({
         ) : null}
         {datos ? (
           <>
+            <PanelRetos
+              datos={datos}
+              ocupado={ocupado}
+              crear={(alta) => hacer(() => api.crearReto(sesion, alta))}
+              actuar={(id, a) => hacer(() => api.actuarReto(sesion, id, a))}
+            />
+            {datos.solicitudes.length ? (
+              <section aria-label="Proveedores que piden entrar">
+                <h2>Proveedores que piden entrar</h2>
+                {datos.solicitudes.map((s) => (
+                  <article key={s.id} className="caso" aria-label={s.empresa}>
+                    <span className="fila">
+                      <b className="titulo">{s.empresa}</b>
+                      <span>{fecha(s.recibidaAt)}</span>
+                    </span>
+                    <p>
+                      {OFRECE[s.ofrece]}. {s.persona}, {s.correo}
+                      {s.web ? `, ${s.web}` : ''}
+                    </p>
+                    <p className="con-saltos">{s.especialidad}</p>
+                    <div className="botones">
+                      <button
+                        type="button"
+                        className="boton"
+                        disabled={ocupado}
+                        onClick={() => void hacer(() => api.resolverAlta(sesion, s.id, true))}
+                      >
+                        Darle acceso
+                      </button>
+                      <button
+                        type="button"
+                        className="boton suave"
+                        disabled={ocupado}
+                        onClick={() => void hacer(() => api.resolverAlta(sesion, s.id, false))}
+                      >
+                        Rechazar
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </section>
+            ) : null}
+            {datos.cancelaciones.length ? (
+              <section aria-label="Peticiones de cancelar">
+                <h2>Peticiones de cancelar</h2>
+                {datos.cancelaciones.map((p) => (
+                  <article key={p.id} className="caso" aria-label={p.titulo}>
+                    <b className="titulo">{p.titulo}</b>
+                    <p>
+                      La pidió {p[p.cancelacion!.de].nombre} el {fecha(p.cancelacion!.at)}: {p.cancelacion!.motivo}
+                    </p>
+                    <p className="nota-pie">Tiene que contestar la otra parte. Decide tú solo si no hay acuerdo.</p>
+                    <div className="botones">
+                      {([true, false] as const).map((acepta) => (
+                        <button
+                          key={String(acepta)}
+                          type="button"
+                          className="boton suave"
+                          disabled={ocupado}
+                          onClick={() =>
+                            void hacer(() =>
+                              api.actuar(sesion, p.id, p.version, { tipo: 'contestar_cancelacion', acepta }),
+                            )
+                          }
+                        >
+                          {acepta ? 'Cancelar el proyecto' : 'Mantener el proyecto'}
+                        </button>
+                      ))}
+                    </div>
+                  </article>
+                ))}
+              </section>
+            ) : null}
             <section aria-label="Mediaciones">
               <h2>Mediaciones</h2>
               {datos.mediaciones.length ? (
@@ -151,7 +231,9 @@ export function Plataforma({
                       <span>
                         {p.estado === 'por_aceptar'
                           ? 'Sin aceptar'
-                          : `${p.aprobadas} de ${cuantos(p.entregas, 'entrega', 'entregas')}`}
+                          : p.estado === 'cancelado'
+                            ? 'Cancelado'
+                            : `${p.aprobadas} de ${cuantos(p.entregas, 'entrega', 'entregas')}`}
                       </span>
                       <span>{dinero(p.totalCent)}</span>
                       {p.incidenciasAbiertas ? (
@@ -171,6 +253,11 @@ export function Plataforma({
             </section>
             <section aria-label="Empresas">
               <h2>Empresas</h2>
+              {datos.hayCorreo ? null : (
+                <p className="aviso">
+                  El correo no está configurado: no salen avisos y los enlaces de acceso hay que copiarlos a mano.
+                </p>
+              )}
               <ul className="lista tabla">
                 {datos.empresas.map((e) => (
                   <li key={e.id}>
@@ -180,11 +267,12 @@ export function Plataforma({
                         <span>
                           {PARTE[e.parte]}.{' '}
                           {e.personas.length ? `Han entrado: ${e.personas.join(', ')}` : 'Nadie ha entrado aún'}
+                          {e.correos.length ? `. Correos: ${e.correos.join(', ')}` : ''}
                         </span>
                       </span>
                       <Fama de={e.reputacion} parte={e.parte} />
                     </div>
-                    <Acceso crear={(persona) => api.crearAcceso(sesion, e.id, persona)} alFallar={fallo} />
+                    <Acceso crear={(acceso) => api.crearAcceso(sesion, e.id, acceso)} alFallar={fallo} />
                   </li>
                 ))}
               </ul>
@@ -277,8 +365,9 @@ function Mediacion({
   );
 }
 
-function Acceso({ crear, alFallar }: { crear: (persona: string) => Promise<string>; alFallar: (e: unknown) => void }) {
+function Acceso({ crear, alFallar }: { crear: (a: AltaAcceso) => Promise<string>; alFallar: (e: unknown) => void }) {
   const [persona, setPersona] = useState('');
+  const [correo, setCorreo] = useState('');
   const [enlace, setEnlace] = useState('');
   if (enlace)
     return (
@@ -293,7 +382,7 @@ function Acceso({ crear, alFallar }: { crear: (persona: string) => Promise<strin
       onSubmit={async (e) => {
         e.preventDefault();
         try {
-          setEnlace(`${location.origin}/entrar#${await crear(persona)}`);
+          setEnlace(`${location.origin}/entrar#${await crear({ persona, correo })}`);
         } catch (error) {
           alFallar(error);
         }
@@ -307,6 +396,14 @@ function Acceso({ crear, alFallar }: { crear: (persona: string) => Promise<strin
         maxLength={120}
         value={persona}
         onChange={(e) => setPersona(e.target.value)}
+      />
+      <input
+        type="email"
+        aria-label="Su correo, para avisos y para entrar"
+        placeholder="Correo (opcional)"
+        maxLength={200}
+        value={correo}
+        onChange={(e) => setCorreo(e.target.value)}
       />
       <button type="submit" className="enlace">
         Crear enlace de acceso

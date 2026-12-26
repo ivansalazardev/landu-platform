@@ -1,7 +1,11 @@
 import type { HojaEntregada, RetoPanel, RevisionReto } from '@landu/contracts';
 
 export class ErrorApi extends Error {
-  constructor(readonly estado: number) {
+  /** `motivo` solo viene cuando el servicio lo explica para que lo lea una persona. */
+  constructor(
+    readonly estado: number,
+    readonly motivo = '',
+  ) {
     super(`API ${estado}`);
   }
 }
@@ -26,7 +30,11 @@ export async function pedir<T>(metodo: string, ruta: string, sesion?: string, cu
     },
     body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
   });
-  if (!res.ok) throw new ErrorApi(res.status);
+  if (!res.ok) {
+    const { message } = (await res.json().catch(() => ({}))) as { message?: unknown };
+    throw new ErrorApi(res.status, typeof message === 'string' && [400, 409].includes(res.status) ? message : '');
+  }
+  if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
 

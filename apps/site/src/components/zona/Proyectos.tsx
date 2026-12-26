@@ -14,6 +14,8 @@ export function TarjetaProyecto({ p }: { p: ResumenProyecto }) {
           <Marca tono="ojo">Te toca</Marca>
         ) : p.estado === 'terminado' ? (
           <Marca tono="bien">Terminado</Marca>
+        ) : p.estado === 'cancelado' ? (
+          <Marca tono="neutro">Cancelado</Marca>
         ) : null}
       </span>
       <span>Con {p.con}</span>
@@ -38,8 +40,8 @@ export function TarjetaProyecto({ p }: { p: ResumenProyecto }) {
 }
 
 export function Proyectos({ proyectos, parte }: { proyectos: ResumenProyecto[]; parte: Parte }) {
-  const activos = proyectos.filter((p) => p.estado !== 'terminado');
-  const cerrados = proyectos.filter((p) => p.estado === 'terminado');
+  const activos = proyectos.filter((p) => p.estado !== 'terminado' && p.estado !== 'cancelado');
+  const cerrados = proyectos.filter((p) => p.estado === 'terminado' || p.estado === 'cancelado');
   return (
     <>
       <h1>Proyectos</h1>
@@ -60,8 +62,8 @@ export function Proyectos({ proyectos, parte }: { proyectos: ResumenProyecto[]; 
         )}
       </section>
       {cerrados.length ? (
-        <section aria-label="Terminados">
-          <h2>Terminados</h2>
+        <section aria-label="Anteriores">
+          <h2>Anteriores</h2>
           <div className="rejilla">
             {cerrados.map((p) => (
               <TarjetaProyecto key={p.id} p={p} />

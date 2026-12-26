@@ -1,5 +1,5 @@
 import type { ProyectoZona } from '@landu/contracts';
-import { type Accion, type Parte } from '@landu/core';
+import { cancelado, type Accion, type Parte } from '@landu/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
 import { cuantos, dinero, ENTREGA, fecha, fechaHora, PARTE, plazo, tareaEn } from '@/lib/zona-textos';
@@ -98,6 +98,7 @@ export function Proyecto({
       <div className="con-quien">
         <b>Con {p[otra].nombre}</b>
         <Fama de={z.otra} parte={otra} />
+        {cancelado(p) ? <Marca tono="neutro">Cancelado</Marca> : null}
       </div>
       <nav ref={pestanas} className="pestanas" aria-label="Partes del proyecto">
         {PESTANAS.map(([t, nombre]) => (
@@ -120,6 +121,81 @@ export function Proyecto({
       {pestana === 'incidencias' ? <Incidencias {...props} /> : null}
       {pestana === 'valoracion' ? <Valoracion {...props} /> : null}
     </>
+  );
+}
+
+/** Pedir que se cancele, contestar o decir que ya lo está. */
+function Cancelar({ z, parte, hacer, ocupado }: PropsPestana) {
+  const [abierto, setAbierto] = useState(false);
+  const p = z.proyecto;
+  const c = p.cancelacion;
+  const firmado = Boolean(p.firmas.cliente && p.firmas.proveedor);
+  if (p.entregas.every((e) => e.estado === 'aprobada')) return null;
+  if (c?.cerradaAt)
+    return (
+      <section aria-label="Cancelado">
+        <h2>Proyecto cancelado</h2>
+        <p>
+          Lo pidió {p[c.de].nombre} y quedó cancelado el {fecha(c.cerradaAt)}. Motivo: {c.motivo}
+        </p>
+        {firmado ? <p>Lo que ya estaba aprobado se paga igual.</p> : null}
+      </section>
+    );
+  if (c)
+    return (
+      <section aria-label="Cancelación pedida">
+        <div className="salida">
+          <b>
+            {c.de === parte ? 'Has pedido' : `${p[c.de].nombre} ha pedido`} cancelar el proyecto el {fecha(c.at)}
+          </b>
+          <p>{c.motivo}</p>
+          <p>Lo ya aprobado se paga igual. Lo que no se ha entregado no se hace ni se paga.</p>
+          <div className="botones">
+            {c.de === parte ? null : (
+              <button
+                type="button"
+                className="boton"
+                disabled={ocupado}
+                onClick={() => void hacer({ tipo: 'contestar_cancelacion', acepta: true })}
+              >
+                Aceptar y cancelar
+              </button>
+            )}
+            <button
+              type="button"
+              className="boton suave"
+              disabled={ocupado}
+              onClick={() => void hacer({ tipo: 'contestar_cancelacion', acepta: false })}
+            >
+              {c.de === parte ? 'Retirar la petición' : 'No acepto'}
+            </button>
+          </div>
+        </div>
+      </section>
+    );
+  if (!abierto)
+    return (
+      <p>
+        <button type="button" className="enlace" onClick={() => setAbierto(true)}>
+          {firmado ? 'Pedir que se cancele el proyecto' : 'No quiero seguir con este acuerdo'}
+        </button>
+      </p>
+    );
+  return (
+    <section aria-label="Cancelar" className="estrecha">
+      <EnviarTexto
+        etiqueta={
+          firmado
+            ? 'Por qué (lo leen la otra parte y Landu, y la otra parte tiene que aceptarlo)'
+            : 'Por qué (lo leen la otra parte y Landu)'
+        }
+        boton={firmado ? 'Pedir la cancelación' : 'Cancelar el acuerdo'}
+        suave
+        maximo={1000}
+        ocupado={ocupado}
+        enviar={(motivo) => hacer({ tipo: 'cancelar', motivo })}
+      />
+    </section>
   );
 }
 
@@ -209,7 +285,7 @@ function Acuerdo({ z, parte, hacer, ocupado }: PropsPestana) {
         {p.resumen ? (
           <>
             <h2>Qué se quiere resolver</h2>
-            <p>{p.resumen}</p>
+            <p className="con-saltos">{p.resumen}</p>
           </>
         ) : null}
         <h2>{cuantos(p.entregas.length, 'entrega', 'entregas')}</h2>
@@ -261,7 +337,7 @@ function Acuerdo({ z, parte, hacer, ocupado }: PropsPestana) {
             </li>
           ))}
         </ul>
-        {p.firmas[parte] ? null : (
+        {p.firmas[parte] || p.cancelacion ? null : (
           <>
             <button
               type="button"
@@ -275,6 +351,7 @@ function Acuerdo({ z, parte, hacer, ocupado }: PropsPestana) {
           </>
         )}
       </section>
+      <Cancelar z={z} parte={parte} hacer={hacer} ocupado={ocupado} />
     </>
   );
 }

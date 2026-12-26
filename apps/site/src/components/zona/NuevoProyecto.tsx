@@ -1,14 +1,7 @@
 import type { AltaProyecto, EmpresaPanel } from '@landu/contracts';
-import { leerNumero } from '@landu/core';
 import { useState } from 'react';
+import { leerLineas, LINEA_VACIA, LineasEntrega } from './LineasEntrega';
 
-interface Linea {
-  titulo: string;
-  importe: string;
-  vence: string;
-  criterios: string;
-}
-const VACIA: Linea = { titulo: '', importe: '', vence: '', criterios: '' };
 const INICIAL = { titulo: '', resumen: '', condiciones: '', clienteId: '', proveedorId: '' };
 
 /** Pasa a la plataforma un acuerdo ya hablado. Empieza cuando lo aceptan los dos. */
@@ -23,37 +16,26 @@ export function NuevoProyecto({
 }) {
   const [abierto, setAbierto] = useState(false);
   const [f, setF] = useState(INICIAL);
-  const [lineas, setLineas] = useState([VACIA]);
+  const [lineas, setLineas] = useState([LINEA_VACIA]);
   const [error, setError] = useState('');
   if (!abierto)
     return (
       <button type="button" className="boton suave" onClick={() => setAbierto(true)}>
-        Nuevo proyecto
+        Pasar un acuerdo ya hablado
       </button>
     );
   const pon = (c: Partial<typeof INICIAL>) => setF((x) => ({ ...x, ...c }));
-  const linea = (i: number, c: Partial<Linea>) => setLineas((l) => l.map((x, j) => (j === i ? { ...x, ...c } : x)));
 
   const cerrar = () => {
     setF(INICIAL);
-    setLineas([VACIA]);
+    setLineas([LINEA_VACIA]);
     setError('');
     setAbierto(false);
   };
 
   async function enviar() {
-    const entregas = lineas.map((l) => ({
-      titulo: l.titulo,
-      importeCent: Math.round((leerNumero(l.importe) ?? NaN) * 100),
-      vence: l.vence,
-      criterios: l.criterios
-        .split('\n')
-        .map((c) => c.trim())
-        .filter(Boolean),
-    }));
-    if (entregas.some((e) => !Number.isFinite(e.importeCent))) return setError('Revisa los importes.');
-    if (entregas.some((e, i) => i > 0 && entregas[i - 1]!.vence > e.vence))
-      return setError('Las entregas van por orden de fecha.');
+    const entregas = leerLineas(lineas);
+    if (typeof entregas === 'string') return setError(entregas);
     setError('');
     if (await crear({ ...f, entregas })) cerrar();
   }
@@ -118,64 +100,7 @@ export function NuevoProyecto({
           onChange={(e) => pon({ condiciones: e.target.value })}
         />
       </div>
-      {lineas.map((l, i) => (
-        <fieldset key={i} className="par linea">
-          <legend>Entrega {i + 1}</legend>
-          <div className="campo">
-            <label htmlFor={`t${i}`}>Nombre</label>
-            <input
-              id={`t${i}`}
-              required
-              minLength={2}
-              maxLength={160}
-              value={l.titulo}
-              onChange={(e) => linea(i, { titulo: e.target.value })}
-            />
-          </div>
-          <div className="campo">
-            <label htmlFor={`i${i}`}>Importe en euros</label>
-            <input
-              id={`i${i}`}
-              required
-              inputMode="decimal"
-              value={l.importe}
-              onChange={(e) => linea(i, { importe: e.target.value })}
-            />
-          </div>
-          <div className="campo">
-            <label htmlFor={`v${i}`}>Fecha</label>
-            <input
-              id={`v${i}`}
-              required
-              type="date"
-              value={l.vence}
-              onChange={(e) => linea(i, { vence: e.target.value })}
-            />
-          </div>
-          {lineas.length > 1 ? (
-            <button
-              type="button"
-              className="enlace quitar"
-              onClick={() => setLineas((l) => l.filter((_, j) => j !== i))}
-            >
-              Quitar esta entrega
-            </button>
-          ) : null}
-          <div className="campo ancha">
-            <label htmlFor={`c${i}`}>Se da por buena si (una condición por línea)</label>
-            <textarea
-              id={`c${i}`}
-              required
-              rows={3}
-              value={l.criterios}
-              onChange={(e) => linea(i, { criterios: e.target.value })}
-            />
-          </div>
-        </fieldset>
-      ))}
-      <button type="button" className="enlace" onClick={() => setLineas((l) => [...l, VACIA])}>
-        Añadir otra entrega
-      </button>
+      <LineasEntrega lineas={lineas} cambiar={setLineas} />
       {error ? (
         <p className="error" role="alert">
           {error}

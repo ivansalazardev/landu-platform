@@ -16,6 +16,7 @@ const TRAZOS = {
   manos: 'M3 12l4-5 5 2 5-2 4 5-8 7zM12 9l-3 4',
   bocadillo: 'M4 5h16v11h-9l-4 4v-4H4z',
   corona: 'M4 8l4 4 4-7 4 7 4-4-2 11H6z',
+  columnas: 'M4 9l8-5 8 5zM6 9v8M10 9v8M14 9v8M18 9v8M4 20h16',
   candado: 'M6 11h12v9H6zM9 11V8a3 3 0 016 0v3',
 } as const;
 export type NombreIcono = keyof typeof TRAZOS;

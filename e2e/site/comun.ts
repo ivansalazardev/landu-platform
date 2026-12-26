@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
+import { expect, request, type Browser, type Page } from '@playwright/test';
+import { CLAVE_PRUEBA } from './playwright.config';
 
 export const ANCHOS = [360, 768, 1280, 1920];
 
@@ -30,4 +31,39 @@ export async function accesible(page: Page): Promise<void> {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
   const graves = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   expect(graves.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+}
+
+const API = 'http://127.0.0.1:3201';
+
+/** El panel de Landu, por el servicio. */
+export async function landu() {
+  const api = await request.newContext({ baseURL: API });
+  const { sesion } = await (await api.post('/panel/entrar', { data: { clave: CLAVE_PRUEBA } })).json();
+  const pide = async (ruta: string, data: object) => {
+    const r = await api.post(`/panel/plataforma${ruta}`, { data, headers: { authorization: `Bearer ${sesion}` } });
+    expect(r.ok(), await r.text()).toBe(true);
+    return r.json();
+  };
+  return { pide, sesion: sesion as string };
+}
+
+export async function entrarEnZona(
+  browser: Browser,
+  pide: Awaited<ReturnType<typeof landu>>['pide'],
+  empresa: string,
+  persona: string,
+): Promise<Page> {
+  const { enlace } = await pide(`/empresas/${empresa}/accesos`, { persona });
+  const page = await (await browser.newContext({ reducedMotion: 'reduce' })).newPage();
+  await page.goto(`/entrar#${enlace}`);
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await expect(page.getByRole('heading', { name: `Hola, ${persona.split(' ')[0]}` })).toBeVisible();
+  return page;
+}
+
+export async function mesaDeLandu(browser: Browser, sesion: string): Promise<Page> {
+  const mesa = await (await browser.newContext({ reducedMotion: 'reduce' })).newPage();
+  await mesa.addInitScript((s) => sessionStorage.setItem('landu-panel-sesion', s), sesion);
+  await mesa.goto('/panel/plataforma');
+  return mesa;
 }
