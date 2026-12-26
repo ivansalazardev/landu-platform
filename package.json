@@ -12,10 +12,26 @@
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
     "test": "turbo run test",
-    "clean": "turbo run clean"
+    "clean": "turbo run clean",
+    "formato": "node scripts/ci/formato.mjs",
+    "formato:arreglar": "node scripts/ci/formato.mjs --arreglar",
+    "limites": "depcruise apps/*/src packages/*/src",
+    "test:ci": "node scripts/ci/pruebas.mjs",
+    "test:navegador": "playwright test -c e2e/site/playwright.config.ts",
+    "verificar": "pnpm formato && pnpm limites && turbo run typecheck lint test build"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^9.22.0",
+    "@playwright/test": "1.63.0",
+    "dependency-cruiser": "^18.9.1",
+    "eslint": "^9.22.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "tsx": "^4.19.2",
     "turbo": "^2.4.4",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.26.1"
   }
 }

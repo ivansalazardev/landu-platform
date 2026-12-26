@@ -58,7 +58,7 @@ export async function runMigrations(pool: Pool): Promise<string[]> {
 
 if (process.argv[1]?.endsWith('migrate.ts') || process.argv[1]?.endsWith('migrate.js')) {
   const conn = createDbConnection();
-  runMigrations(conn.pool)
+  void runMigrations(conn.pool)
     .then((applied) => {
       console.log(`Migrations applied (${applied.length}):`, applied);
     })
