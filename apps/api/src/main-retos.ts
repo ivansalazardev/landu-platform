@@ -89,8 +89,10 @@ export async function crearRetosApp(
     timeWindow: '10 minutes',
     allowList: (req: { url: string }) => req.url === '/health',
     keyGenerator: (req: Peticion) => {
-      const real = config.IP_HEADER ? req.headers[config.IP_HEADER] : undefined;
-      return `${sensible(req) ?? 'resto'}:${typeof real === 'string' ? real : req.ip}`;
+      const cabecera = config.IP_HEADER ? req.headers[config.IP_HEADER] : undefined;
+      // Si trae varias, la última es la que pone el alojamiento; las anteriores las escribe quien quiera.
+      const real = cabecera?.toString().split(',').at(-1)!.trim();
+      return `${sensible(req) ?? 'resto'}:${real || req.ip}`;
     },
   });
 

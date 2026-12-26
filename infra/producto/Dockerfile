@@ -29,8 +29,11 @@ ENV NODE_ENV=production PORT=4000
 WORKDIR /app
 COPY --from=servicio-listo /listo ./
 COPY supabase/migrations ./supabase/migrations
+# Certificados públicos de las bases de datos de AWS. Solo se usan si `DATABASE_URL` lleva `sslrootcert=/app/rds.pem`.
+ADD --chmod=444 https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem ./rds.pem
 USER node
 EXPOSE 4000
+HEALTHCHECK --interval=10s --timeout=5s --start-period=60s CMD wget -qO /dev/null http://127.0.0.1:4000/health
 # Las migraciones se aplican antes de abrir: si fallan, la versión nueva no arranca.
 CMD ["sh", "-c", "node node_modules/@landu/db/dist/cjs/migrate.js && exec node dist/main-retos.js"]
 
@@ -40,4 +43,5 @@ WORKDIR /app
 COPY --from=web-lista --chown=node:node /lista ./
 USER node
 EXPOSE 3100
+HEALTHCHECK --interval=10s --timeout=5s --start-period=60s CMD wget -qO /dev/null http://127.0.0.1:3100/
 CMD ["node", "node_modules/next/dist/bin/next", "start", "-p", "3100"]

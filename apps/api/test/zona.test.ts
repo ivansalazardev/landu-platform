@@ -237,6 +237,12 @@ test('la zona privada contra PostgreSQL', async (t) => {
       intentos.push((await pide('POST', '/panel/%65ntrar', headers, { clave: 'otra' })).estado);
     }
     assert.equal(intentos.at(-1), 429);
+    // Tampoco inventarse por dónde ha pasado la petición: solo vale la última IP, la que añade el alojamiento.
+    for (let i = 0; i < 11; i += 1) {
+      const headers = { 'x-ip-prueba': `10.0.0.${i}, 203.0.113.7` };
+      intentos.push((await pide('POST', '/panel/entrar', headers, { clave: 'otra' })).estado);
+    }
+    assert.equal(intentos.at(-1), 429);
 
     assert.equal((await cliente('POST', '/salir')).estado, 204);
     assert.equal((await cliente('GET', '/inicio')).estado, 401, 'al salir, la sesión deja de valer');
