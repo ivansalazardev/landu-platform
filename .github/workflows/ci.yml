@@ -2,35 +2,122 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
+env:
+  DATABASE_URL: postgresql://landu:landu@127.0.0.1:5432/landu
+  # Con qué se compara: la rama de destino del PR o, en main, el commit anterior.
+  BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+
 jobs:
-  verify:
-    name: Typecheck, Lint, Test & Build
+  seguridad:
+    name: Secretos, dependencias y migraciones
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      hay_site: ${{ steps.site.outputs.hay }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v4
         with:
-          version: 10.6.5
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Claves o contraseñas en el código o en el historial
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --no-banner
+      - name: Las migraciones ya publicadas no se tocan
+        run: node scripts/ci/migraciones.mjs
+      - uses: ./.github/actions/preparar
+      - name: Ninguna dependencia nueva con un fallo grave conocido
+        run: node scripts/ci/dependencias.mjs
+      - id: site
+        name: ¿Existe ya la web nueva?
+        run: if [ -f apps/site/package.json ]; then echo "hay=true" >> "$GITHUB_OUTPUT"; fi
 
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+  codigo:
+    name: Código y pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: landu
+          POSTGRES_PASSWORD: landu
+          POSTGRES_DB: landu
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U landu" --health-interval 2s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
         with:
-          node-version: 22
-          cache: pnpm
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/preparar
+      - name: Formato de los ficheros cambiados
+        run: pnpm formato
+      - name: Límites entre módulos
+        run: pnpm limites
+      - name: Tipos, estilo y compilación
+        run: pnpm turbo typecheck lint build
+      - name: Migraciones desde cero
+        run: pnpm --filter @landu/db migrate
+      - name: Pruebas, también contra PostgreSQL
+        run: pnpm test:ci
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+  navegador:
+    name: Web en navegador
+    needs: seguridad
+    # apps/site llega con el PR 47. Cuando esté en main, sobran esta condición y el paso «site».
+    if: needs.seguridad.outputs.hay_site == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: landu
+          POSTGRES_PASSWORD: landu
+          POSTGRES_DB: landu
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U landu" --health-interval 2s --health-timeout 5s --health-retries 20
+    env:
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:3201
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/preparar
+      - run: pnpm turbo build --filter=@landu/site --filter=@landu/api --filter=@landu/db
+      - run: pnpm --filter @landu/db migrate
+      - run: pnpm playwright install --with-deps chromium
+      - run: pnpm test:navegador
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas
+          path: e2e/site/resultados
+          retention-days: 14
 
-      - name: Run Turborepo typecheck, lint, test & build
-        run: pnpm turbo typecheck lint test build
+  # Única comprobación que hay que marcar como obligatoria en los ajustes de GitHub.
+  correcta:
+    name: CI correcta
+    needs: [seguridad, codigo, navegador]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Todo ha pasado
+        env:
+          RESULTADOS: ${{ join(needs.*.result, ' ') }}
+          NAVEGADOR: ${{ needs.navegador.result }}
+          HAY_SITE: ${{ needs.seguridad.outputs.hay_site }}
+        run: |
+          echo "$RESULTADOS"
+          case "$RESULTADOS" in *failure*|*cancelled*) exit 1 ;; esac
+          if [ "$HAY_SITE" = true ] && [ "$NAVEGADOR" != success ]; then exit 1; fi

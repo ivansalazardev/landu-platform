@@ -6,20 +6,18 @@
 
 - **`apps/web`** (`Next.js` App Router): Capa de presentación, Landing Dual, SEO Benchmarking y Portales Cliente/Proveedor/Mediación.
 - **`apps/api`** (`NestJS` sobre Fastify): Único backend propietario de PostgreSQL/RLS, RBAC, LLM Gateway ZDR, webhooks idempotentes de Escrow y workflows duraderos (silencio positivo 5 días hábiles).
-- **`packages/core`**: Reglas puras de dominio en TypeScript sin dependencias de framework (Top 3, ajuste Bayesiano *Cold-Start*, detector anti-inflación, máquina de estados y *Ledger* de partida doble).
+- **`packages/core`**: Reglas puras de dominio en TypeScript sin dependencias de framework (Top 3, ajuste Bayesiano _Cold-Start_, detector anti-inflación, máquina de estados y _Ledger_ de partida doble).
 - **`packages/contracts`**: Esquemas Zod compartidos entre frontend y backend.
-- **`packages/db` + `supabase/migrations`**: PostgreSQL 16 (UE), `pgvector`, políticas RLS multi-tenant y *constraint triggers* del libro mayor contable.
+- **`packages/db` + `supabase/migrations`**: PostgreSQL 16 (UE), `pgvector`, políticas RLS multi-tenant y _constraint triggers_ del libro mayor contable.
 
 ## Estado Actual del Repositorio
 
 - `packages/core/` — Núcleo de dominio verificado con tests unitarios (`npm test`).
-- `supabase/migrations/0001_landu_core_and_ledger.sql` — Esquema SQL inicial con RLS y *Double-Entry Ledger*.
+- `supabase/migrations/0001_landu_core_and_ledger.sql` — Esquema SQL inicial con RLS y _Double-Entry Ledger_.
 - `prototypes/mvp1/` — Prototipo interactivo HTML/CSS/JS de referencia visual y funcional.
 - `docs/` — Dossier estratégico, funcional, legal y técnico completo (`00` a `06`).
-- `AGENTS.md` — Reglas estrictas de ejecución paralela para múltiples modelos/agentes de IA.
+- `AGENTS.md` — Reglas de trabajo y calidad.
 
-## Coordinación de Tareas (GitHub Issues & Project)
+## Cómo se trabaja
 
-Todas las tareas están organizadas en **6 Olas (`Wave 0` a `Wave 5`)** con dependencias explícitas (`Blocked by #...`), etiquetas de dominio (`track:*`), nivel de modelo recomendado (`model:*`) y propiedad exclusiva de carpetas (`File Ownership`).
-
-Ver el listado completo en la pestaña **Issues** o en `docs/06_github_project_backlog_multi_modelo.md`.
+Las reglas de trabajo y calidad están en [`AGENTS.md`](AGENTS.md). El reparto por olas de `docs/06_github_project_backlog_multi_modelo.md` corresponde a la demo y ya no se aplica.

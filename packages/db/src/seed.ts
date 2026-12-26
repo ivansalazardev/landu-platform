@@ -91,7 +91,7 @@ export async function runSeed(pool: Pool): Promise<{ accountsSeeded: number; ver
 
 if (process.argv[1]?.endsWith('seed.ts') || process.argv[1]?.endsWith('seed.js')) {
   const conn = createDbConnection();
-  runSeed(conn.pool)
+  void runSeed(conn.pool)
     .then((res) => {
       console.log('Seed completed idempotently:', res);
     })
