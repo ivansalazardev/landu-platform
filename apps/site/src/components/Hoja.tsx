@@ -1,8 +1,8 @@
 import type { TipoReto, RequisitoReto } from '@landu/core';
 import { REQUISITOS_RETO } from '@landu/core';
 import type { ReactNode } from 'react';
-import { euros } from '@/lib/formato';
 import { PROBLEMAS, TEXTO_REQUISITO } from '@/lib/problemas';
+import { Cifra } from './Cifra';
 
 interface Props {
   titulo: string;
@@ -15,8 +15,6 @@ interface Props {
   preguntas?: string[];
   comentario?: string;
   pendientes?: RequisitoReto[];
-  /** En la portada solo se enseña la parte de arriba. */
-  resumida?: boolean;
   children?: ReactNode;
 }
 
@@ -44,7 +42,6 @@ export function Hoja({
   preguntas = PROBLEMAS[problema].preguntas,
   comentario,
   pendientes,
-  resumida,
   children,
 }: Props) {
   const p = PROBLEMAS[problema];
@@ -57,10 +54,10 @@ export function Hoja({
       <p className={descripcion ? 'hoja-problema' : 'hoja-problema vacio'}>
         {descripcion || 'Aquí aparecerá tu reto, con tus palabras.'}
       </p>
-      <div className="hoja-coste" aria-live={resumida ? undefined : 'polite'}>
+      <div className="hoja-coste" aria-live="polite">
         <span>Lo que cuesta hoy</span>
         <strong className={coste === null ? 'vacio' : undefined}>
-          {coste === null ? 'Faltan cifras' : euros(coste)}
+          {coste === null ? 'Faltan cifras' : <Cifra valor={coste} />}
           {coste === null ? null : <small> al año</small>}
         </strong>
       </div>
@@ -72,21 +69,15 @@ export function Hoja({
           </div>
         ))}
       </dl>
-      <p className="hoja-nota">
-        {p.calculo}. Es lo que cuesta hoy, no lo que ahorraría una solución.
-      </p>
-      {resumida ? null : (
+      <p className="hoja-nota">{p.calculo}. Es lo que cuesta hoy, no lo que ahorraría una solución.</p>
+      {comentario ? (
         <>
-          {comentario ? (
-            <>
-              <h3>Lo que vemos</h3>
-              <p className="hoja-comentario">{comentario}</p>
-            </>
-          ) : null}
-          <Lista titulo="Qué tipo de solución suele encajar" textos={soluciones} />
-          <Lista titulo="Qué preguntar a cualquier proveedor" textos={preguntas} />
+          <h3>Lo que vemos</h3>
+          <p className="hoja-comentario">{comentario}</p>
         </>
-      )}
+      ) : null}
+      <Lista titulo="Qué tipo de solución suele encajar" textos={soluciones} />
+      <Lista titulo="Qué preguntar a cualquier proveedor" textos={preguntas} />
       {children}
       {pendientes ? (
         <>

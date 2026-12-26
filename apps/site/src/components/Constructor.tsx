@@ -10,8 +10,9 @@ import {
 } from '@landu/core';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { enviarReto, type ResultadoEnvio } from '@/lib/enviar-reto';
-import { euros } from '@/lib/formato';
 import { FECHAS, PLANTILLAS, PRESUPUESTOS, PROBLEMAS, PROVINCIAS, SECTORES } from '@/lib/problemas';
+import { Cifra } from './Cifra';
+import { IconoReto } from './Dibujos';
 import { Hoja } from './Hoja';
 
 const VACIO = {
@@ -194,6 +195,7 @@ export function Constructor() {
                     onChange={() => setProblema(clave)}
                   />
                   <span>
+                    <IconoReto tipo={clave} />
                     <b>{PROBLEMAS[clave].nombre}</b>
                     {PROBLEMAS[clave].pregunta}
                   </span>
@@ -236,7 +238,7 @@ export function Constructor() {
             </div>
             {coste !== null ? (
               <p className="coste-movil">
-                Os cuesta unos <strong>{euros(coste)}</strong> al año.
+                Os cuesta unos <strong><Cifra valor={coste} /></strong> al año.
               </p>
             ) : null}
           </fieldset>

@@ -6,7 +6,7 @@ export const viewport: Viewport = { themeColor: '#0e4d58' };
 
 export const metadata: Metadata = {
   title: {
-    default: 'Landu: cuánto os cuesta no resolver ese reto',
+    default: 'Landu: ¿qué reto tiene tu empresa sin resolver?',
     template: '%s · Landu',
   },
   description:

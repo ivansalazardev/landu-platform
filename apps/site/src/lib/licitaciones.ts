@@ -151,3 +151,16 @@ export function plazo(cierra: string): string {
     timeZone: 'Europe/Madrid',
   }).format(new Date(cierra));
 }
+
+const DIA = 86_400_000;
+const falta = (cierra: string, ahora: string) => Date.parse(cierra) - Date.parse(ahora);
+
+export function quedan(cierra: string, ahora: string): string {
+  const dias = Math.floor(falta(cierra, ahora) / DIA);
+  if (dias < 1) return 'Cierra en menos de un día';
+  return dias === 1 ? 'Queda 1 día' : `Quedan ${dias} días`;
+}
+
+/** Tiempo que queda, sobre 60 días, para dibujarlo como barra. */
+export const parte = (cierra: string, ahora: string) =>
+  Math.round(Math.min(100, Math.max(2, (falta(cierra, ahora) / DIA / 60) * 100)));
