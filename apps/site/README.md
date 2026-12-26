@@ -4,6 +4,8 @@ Web pública para empresas industriales. No depende de `apps/web`.
 
 - `/`: elegir un problema de planta, calcular su coste anual y enviar el reto.
 - `/hoja-ejemplo`: hoja completa de una empresa inventada, para enseñar.
+- `/panel`: uso interno. Revisar cada reto, añadir ayudas y preparar la hoja del cliente.
+- `/hoja#<token>`: la hoja que abre el cliente. Quien tenga el enlace puede verla.
 
 `pnpm --filter @landu/site dev` la abre en http://localhost:3100.
 
@@ -20,6 +22,9 @@ DATABASE_URL=... CORS_ORIGIN=http://localhost:3100 pnpm --filter @landu/api dev:
 Guarda primero y avisa después. El aviso por correo necesita `SMTP_URL`, `AVISOS_DE` y `AVISOS_PARA`;
 mientras falten, los retos quedan guardados con el aviso pendiente. Detrás de un proxy hay que indicar
 en `IP_HEADER` la cabecera con la IP real, o el límite de envíos se aplicará a todos a la vez.
+
+El panel se abre con `PANEL_CLAVE` (16 caracteres o más); sin ella está cerrado. La sesión dura 12 horas y
+cambiar la clave cierra las abiertas. Las ayudas se mantienen a mano en `src/lib/ayudas.ts`.
 
 Antes de publicarla: aviso legal y política de privacidad, y quitar `robots: noindex` de
 `src/app/layout.tsx`.

@@ -12,6 +12,8 @@ export const RetosConfigSchema = z
     CORS_ORIGIN: z.string().min(1),
     /** Cabecera en la que el alojamiento pone la IP real, p. ej. `fly-client-ip`. */
     IP_HEADER: z.preprocess(vacioEsAusente, z.string().toLowerCase().optional()),
+    /** Clave para entrar al panel. Sin ella, el panel está cerrado. */
+    PANEL_CLAVE: z.preprocess(vacioEsAusente, z.string().min(16).optional()),
     SMTP_URL: z.preprocess(vacioEsAusente, z.string().url().optional()),
     AVISOS_DE: z.preprocess(vacioEsAusente, z.string().email().optional()),
     AVISOS_PARA: z.preprocess(vacioEsAusente, z.string().email().optional()),

@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import { Marco } from '@/components/Marco';
 import './globals.css';
 
 export const viewport: Viewport = { themeColor: '#0e4d58' };
@@ -28,7 +27,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body>
-        <Marco>{children}</Marco>
+        {children}
       </body>
     </html>
   );

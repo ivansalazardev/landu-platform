@@ -7,10 +7,13 @@ import { createDbConnection } from '@landu/db';
 import { HealthController } from './health/health.controller';
 import { RetosConfigSchema, type RetosConfig } from './retos/config';
 import { crearEnvio, type EnviarAviso } from './retos/correo';
+import { HojasController, PanelController } from './retos/panel.controller';
+import { PanelService, PANEL_CLAVE } from './retos/panel.service';
 import { RetosController } from './retos/retos.controller';
 import { DB, ENVIAR_AVISO, RetosService } from './retos/retos.service';
 
 const REINTENTO_MS = 5 * 60_000;
+const esSensible = (url: string) => /^\/(retos|panel\/entrar)\/?(\?|$)/.test(url);
 
 /**
  * Servicio que recibe los retos de la web. Arranca aparte de `main.ts` para no
@@ -21,9 +24,11 @@ class RetosAppModule {
   static con(config: RetosConfig, enviar: EnviarAviso | null): DynamicModule {
     return {
       module: RetosAppModule,
-      controllers: [HealthController, RetosController],
+      controllers: [HealthController, RetosController, PanelController, HojasController],
       providers: [
         RetosService,
+        PanelService,
+        { provide: PANEL_CLAVE, useValue: config.PANEL_CLAVE ?? null },
         { provide: DB, useFactory: () => createDbConnection(config.DATABASE_URL) },
         { provide: ENVIAR_AVISO, useValue: enviar },
       ],
@@ -41,14 +46,15 @@ export async function crearRetosApp(
     adaptador,
     { logger: config.NODE_ENV === 'test' ? false : ['error', 'warn', 'log'] },
   );
-  app.enableCors({ origin: config.CORS_ORIGIN.split(',').map((o) => o.trim()), methods: ['POST'] });
+  app.enableCors({ origin: config.CORS_ORIGIN.split(',').map((o) => o.trim()), methods: ['GET', 'POST', 'PUT'] });
   await app.register(rateLimit as unknown as Parameters<typeof app.register>[0], {
-    max: 10,
+    // Enviar retos y probar claves va muy limitado; leer y guardar en el panel, menos.
+    max: (req: { url: string }) => (esSensible(req.url) ? 10 : 300),
     timeWindow: '10 minutes',
     allowList: (req: { url: string }) => req.url === '/health',
-    keyGenerator: (req: { ip: string; headers: Record<string, string | string[] | undefined> }) => {
+    keyGenerator: (req: { url: string; ip: string; headers: Record<string, string | string[] | undefined> }) => {
       const real = config.IP_HEADER ? req.headers[config.IP_HEADER] : undefined;
-      return typeof real === 'string' ? real : req.ip;
+      return `${esSensible(req.url) ? req.url.split('?')[0] : 'resto'}:${typeof real === 'string' ? real : req.ip}`;
     },
   });
 

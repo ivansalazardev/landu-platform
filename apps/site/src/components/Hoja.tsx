@@ -10,10 +10,28 @@ interface Props {
   descripcion: string;
   valores: Record<string, string>;
   coste: number | null;
+  /** Sustituyen a los textos habituales del problema cuando alguien los ha revisado. */
+  soluciones?: string[];
+  preguntas?: string[];
+  comentario?: string;
   pendientes?: RequisitoReto[];
   /** En la portada solo se enseña la parte de arriba. */
   resumida?: boolean;
   children?: ReactNode;
+}
+
+function Lista({ titulo, textos }: { titulo: string; textos: string[] }) {
+  if (textos.length === 0) return null;
+  return (
+    <>
+      <h3>{titulo}</h3>
+      <ul>
+        {textos.map((t, i) => (
+          <li key={i}>{t}</li>
+        ))}
+      </ul>
+    </>
+  );
 }
 
 export function Hoja({
@@ -22,6 +40,9 @@ export function Hoja({
   descripcion,
   valores,
   coste,
+  soluciones = PROBLEMAS[problema].soluciones,
+  preguntas = PROBLEMAS[problema].preguntas,
+  comentario,
   pendientes,
   resumida,
   children,
@@ -56,18 +77,14 @@ export function Hoja({
       </p>
       {resumida ? null : (
         <>
-          <h3>Qué tipo de solución suele encajar</h3>
-          <ul>
-            {p.soluciones.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ul>
-          <h3>Qué preguntar a cualquier proveedor</h3>
-          <ul>
-            {p.preguntas.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ul>
+          {comentario ? (
+            <>
+              <h3>Lo que vemos</h3>
+              <p className="hoja-comentario">{comentario}</p>
+            </>
+          ) : null}
+          <Lista titulo="Qué tipo de solución suele encajar" textos={soluciones} />
+          <Lista titulo="Qué preguntar a cualquier proveedor" textos={preguntas} />
         </>
       )}
       {children}

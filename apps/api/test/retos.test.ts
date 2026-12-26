@@ -5,11 +5,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { createDbConnection } from '@landu/db';
-import type { RetoEntrante } from '@landu/contracts';
+import type { RetoEntrante, RetoPanel, RevisionReto } from '@landu/contracts';
 import { crearRetosApp } from '../src/main-retos';
 import { RetosConfigSchema } from '../src/retos/config';
 import { redactarAviso, type Aviso } from '../src/retos/correo';
 import { RetosService } from '../src/retos/retos.service';
+
+const CLAVE = 'clave-de-prueba-larga';
 
 const reto = (cambios: Partial<RetoEntrante> = {}): RetoEntrante => ({
   envioId: randomUUID(),
@@ -68,11 +70,12 @@ test('recibe, guarda y avisa contra PostgreSQL', async (t) => {
     DATABASE_URL: conEsquema.toString(),
     CORS_ORIGIN: 'https://web.test',
     IP_HEADER: 'x-ip-prueba',
+    PANEL_CLAVE: CLAVE,
   });
   const db = createDbConnection(config.DATABASE_URL);
-  await db.pool.query(
-    fs.readFileSync(path.resolve('../../supabase/migrations/0003_retos_entrantes.sql'), 'utf8'),
-  );
+  for (const m of ['0003_retos_entrantes', '0004_revision_de_retos']) {
+    await db.pool.query(fs.readFileSync(path.resolve(`../../supabase/migrations/${m}.sql`), 'utf8'));
+  }
 
   let correoCaido = true;
   const enviados: Aviso[] = [];
@@ -105,6 +108,52 @@ test('recibe, guarda y avisa contra PostgreSQL', async (t) => {
 
     assert.equal((await enviar(reto({ email: 'no-es-un-correo' }))).statusCode, 400);
     assert.equal((await enviar({ ...reto(), aceptaContacto: false })).statusCode, 400);
+
+    // Panel: sin sesión válida no se ve ni se cambia nada.
+    const panel = (method: 'GET' | 'PUT' | 'POST', url: string, sesion?: string, payload?: object) =>
+      app.inject({ method, url, payload, headers: sesion ? { authorization: `Bearer ${sesion}` } : {} });
+    const caducada = `${Date.now() - 1000}.${'a'.repeat(43)}`;
+    for (const mala of [undefined, 'x', caducada]) {
+      assert.equal((await panel('GET', '/panel/retos', mala)).statusCode, 401);
+    }
+    assert.equal((await panel('POST', '/panel/entrar', undefined, { clave: 'otra' })).statusCode, 401);
+    const { sesion } = (await panel('POST', '/panel/entrar', undefined, { clave: CLAVE })).json();
+    const alterada = sesion.replace(/^\d{13}/, String(Date.now() + 9e8));
+    assert.equal((await panel('GET', '/panel/retos', alterada)).statusCode, 401);
+    const [fila] = (await panel('GET', '/panel/retos', sesion)).json() as RetoPanel[];
+    assert.equal(fila!.reto.empresa, 'Prueba SL');
+
+    const revision: RevisionReto = {
+      descripcion: 'Texto revisado.',
+      cifras: { maquinas: 5, horasParadaSemana: 3, costeHora: 45 },
+      quienDecide: 'Gerencia',
+      presupuesto: '15_40',
+      fechaDecision: 'menos_3',
+      soluciones: ['Captura de paradas'],
+      preguntas: [],
+      ayudas: [],
+      comentario: '',
+    };
+    const base = `/panel/retos/${fila!.id}`;
+    assert.equal((await panel('PUT', `${base}/revision`, undefined, revision)).statusCode, 401);
+    assert.equal((await panel('POST', `${base}/hoja`, undefined, revision)).statusCode, 401);
+    const conEnlace = (enlace: string) => ({
+      ...revision,
+      ayudas: [{ nombre: 'Ayuda', nota: '', enlace, comprobada: '2026-12-26' }],
+    });
+    const peligrosa = await panel('PUT', `${base}/revision`, sesion, conEnlace('javascript:alert(1)'));
+    assert.equal(peligrosa.statusCode, 400);
+
+    const entregada = (await panel('POST', `${base}/hoja`, sesion, revision)).json() as RetoPanel;
+    await panel('PUT', `${base}/revision`, sesion, { ...revision, descripcion: 'A medias' });
+    const cliente = await panel('GET', `/hojas/${entregada.hojaToken}`);
+    assert.equal(cliente.json().revision.descripcion, 'Texto revisado.', 'no ve cambios sin entregar');
+    assert.equal(cliente.body.includes('ana@example.com'), false, 'no lleva datos de contacto');
+    assert.equal((await panel('GET', '/hojas/inventado')).statusCode, 404);
+    const otra = (await panel('POST', `${base}/hoja`, sesion, revision)).json() as RetoPanel;
+    assert.equal(otra.hojaToken, entregada.hojaToken, 'el enlace no cambia');
+    const archivado = await panel('PUT', `${base}/archivado`, sesion, { archivado: true });
+    assert.equal(archivado.json().archivado, true);
 
     const mismaIp: number[] = [];
     for (let i = 0; i < 11; i += 1) mismaIp.push((await enviar({}, 'una')).statusCode);

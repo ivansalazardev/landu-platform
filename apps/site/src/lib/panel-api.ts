@@ -1,0 +1,43 @@
+import type { HojaEntregada, RetoPanel, RevisionReto } from '@landu/contracts';
+
+export class ErrorApi extends Error {
+  constructor(readonly estado: number) {
+    super(`API ${estado}`);
+  }
+}
+
+export interface PanelApi {
+  entrar(clave: string): Promise<string>;
+  listar(sesion: string): Promise<RetoPanel[]>;
+  revisar(sesion: string, id: string, revision: RevisionReto): Promise<RetoPanel>;
+  archivar(sesion: string, id: string, archivado: boolean): Promise<RetoPanel>;
+  entregar(sesion: string, id: string, revision: RevisionReto): Promise<RetoPanel>;
+}
+
+const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '');
+
+async function pedir<T>(metodo: string, ruta: string, sesion?: string, cuerpo?: unknown): Promise<T> {
+  if (!BASE) throw new ErrorApi(0);
+  const res = await fetch(`${BASE}${ruta}`, {
+    method: metodo,
+    headers: {
+      ...(cuerpo === undefined ? {} : { 'Content-Type': 'application/json' }),
+      ...(sesion ? { Authorization: `Bearer ${sesion}` } : {}),
+    },
+    body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+  });
+  if (!res.ok) throw new ErrorApi(res.status);
+  return (await res.json()) as T;
+}
+
+export const panelApi: PanelApi = {
+  entrar: async (clave) =>
+    (await pedir<{ sesion: string }>('POST', '/panel/entrar', undefined, { clave })).sesion,
+  listar: (s) => pedir('GET', '/panel/retos', s),
+  revisar: (s, id, r) => pedir('PUT', `/panel/retos/${id}/revision`, s, r),
+  archivar: (s, id, archivado) => pedir('PUT', `/panel/retos/${id}/archivado`, s, { archivado }),
+  entregar: (s, id, r) => pedir('POST', `/panel/retos/${id}/hoja`, s, r),
+};
+
+export const leerHoja = (token: string) =>
+  pedir<HojaEntregada>('GET', `/hojas/${encodeURIComponent(token)}`);

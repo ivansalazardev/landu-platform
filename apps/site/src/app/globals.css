@@ -179,3 +179,61 @@ legend { font-size: 1.35rem; padding: 0; margin-bottom: 16px; }
   .cabecera, .pie, .ejemplo-texto { display: none; }
   .hoja { box-shadow: none; }
 }
+
+.hoja p.hoja-comentario { margin-top: 10px; white-space: pre-line; overflow-wrap: anywhere; }
+.hoja li small { color: var(--tinta-2); }
+
+.enlace { border: 0; background: none; padding: 10px 4px; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.boton.suave { background: var(--suave); color: var(--tinta); }
+.boton.suave:hover { background: #e6e3da; }
+.entrada-panel { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: var(--petroleo); }
+.entrada-panel form { width: 100%; max-width: 380px; display: grid; gap: 20px; padding: 32px; background: var(--blanco); border-radius: 6px; }
+.entrada-panel h1 { font-size: 1.7rem; }
+.panel-cabecera { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; padding: 10px 24px; background: var(--petroleo); color: #fff; }
+.panel-cabecera h1 { flex: 1; font-size: 1.25rem; letter-spacing: 0; }
+.panel-cabecera :focus-visible { outline-color: var(--senal); }
+.panel-aviso { margin: 16px 24px 0; }
+.panel-cuerpo { display: grid; grid-template-columns: 290px minmax(0, 1fr); align-items: start; }
+.panel nav { position: sticky; top: 0; max-height: 100vh; overflow-y: auto; padding: 20px 12px 20px 24px; }
+.pista-panel { color: var(--tinta-2); }
+.panel nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.panel nav li button { width: 100%; display: grid; gap: 2px; padding: 12px 14px; border: 0; border-radius: 6px; background: none; color: var(--tinta-2); font: inherit; font-size: 0.92rem; text-align: left; cursor: pointer; }
+.panel nav li button:hover { background: var(--suave); }
+.panel nav li button[aria-current='true'] { background: #e6f3f5; }
+.panel nav b { color: var(--tinta); font: 600 1.05rem/1.3 var(--titular); }
+.marca { color: var(--petroleo); font-weight: 500; }
+.marca.fuera_de_plazo { color: var(--rojo); }
+.marca.entregada { color: var(--verde); }
+.marca.archivado { color: #6a727a; }
+.ficha { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px; align-items: start; padding: 24px 24px 48px 20px; }
+.ficha h2 { font-size: 1.9rem; }
+.contacto { margin-top: 6px; }
+.datos { margin: 18px 0 28px; display: grid; gap: 6px; font-size: 0.95rem; }
+.datos div { display: grid; grid-template-columns: 140px minmax(0, 1fr); }
+.datos dt { color: var(--tinta-2); }
+.datos dd { margin: 0; overflow-wrap: anywhere; }
+.ficha-edicion > .aviso { margin: 0 0 28px; }
+.ficha fieldset { margin-bottom: 32px; }
+.ayuda { display: grid; gap: 14px; padding: 16px; border-radius: 6px; background: var(--suave); }
+.ayuda .enlace { justify-self: start; padding-block: 4px; }
+.sugeridas { display: flex; flex-wrap: wrap; gap: 8px; }
+.sugeridas button { min-height: 44px; padding: 8px 14px; border: 1px solid #8b9198; border-radius: 6px; background: var(--blanco); color: inherit; font: inherit; font-size: 0.93rem; cursor: pointer; }
+.sugeridas button:hover { background: var(--suave); }
+.ficha-acciones { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 0; background: var(--papel); border-top: 1px solid var(--linea); }
+.ficha-acciones p { flex-basis: 100%; font-size: 0.93rem; min-height: 1.5em; }
+.ficha-acciones .boton.suave:disabled { cursor: default; }
+.mensaje { display: grid; gap: 12px; justify-items: start; margin-top: 20px; }
+.mensaje p { color: var(--tinta-2); font-size: 0.93rem; }
+.mensaje textarea { width: 100%; padding: 14px; border: 1px solid #8b9198; border-radius: 6px; background: var(--blanco); color: inherit; font: inherit; font-size: 0.95rem; }
+.ficha-hoja { position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y: auto; padding: 0 4px 16px; }
+.ficha-hoja > p { margin-bottom: 10px; color: var(--tinta-2); font-size: 0.93rem; }
+@media (max-width: 1100px) {
+  .ficha { grid-template-columns: minmax(0, 1fr); }
+  .ficha-hoja { position: static; max-height: none; }
+}
+@media (max-width: 760px) {
+  .panel-cuerpo { grid-template-columns: minmax(0, 1fr); }
+  .panel nav { position: static; max-height: none; padding: 16px 16px 0; }
+  .ficha { padding: 20px 16px 40px; }
+  .datos div { grid-template-columns: 110px minmax(0, 1fr); }
+}

@@ -11,6 +11,7 @@ export interface Aviso {
 export type EnviarAviso = (aviso: Aviso) => Promise<void>;
 
 const DIAS_RESPUESTA = 3;
+export const fechaLimite = (recibido: Date) => addBusinessDays(recibido, DIAS_RESPUESTA);
 
 /** Los códigos del formulario, en palabras. */
 const EN_PALABRAS: Record<string, string> = {
@@ -55,7 +56,7 @@ export function redactarAviso(reto: RetoEntrante, recibido: Date): Aviso {
   return {
     asunto: `Nuevo reto: ${reto.empresa}`,
     texto: [
-      `${reto.empresa} ha enviado un reto. Responder como tarde el ${fecha.format(addBusinessDays(recibido, DIAS_RESPUESTA))} (sin contar festivos).`,
+      `${reto.empresa} ha enviado un reto. Responder como tarde el ${fecha.format(fechaLimite(recibido))} (sin contar festivos).`,
       '',
       reto.descripcion,
       '',
