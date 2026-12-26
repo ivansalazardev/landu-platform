@@ -1,0 +1,23 @@
+import { z } from 'zod';
+
+const vacioEsAusente = (v: unknown) => (v === '' ? undefined : v);
+
+/** Sin valores por defecto para la base de datos ni el origen: si faltan, el servicio no arranca. */
+export const RetosConfigSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+    HOST: z.string().min(1).default('0.0.0.0'),
+    DATABASE_URL: z.string().min(1),
+    CORS_ORIGIN: z.string().min(1),
+    /** Cabecera en la que el alojamiento pone la IP real, p. ej. `fly-client-ip`. */
+    IP_HEADER: z.preprocess(vacioEsAusente, z.string().toLowerCase().optional()),
+    SMTP_URL: z.preprocess(vacioEsAusente, z.string().url().optional()),
+    AVISOS_DE: z.preprocess(vacioEsAusente, z.string().email().optional()),
+    AVISOS_PARA: z.preprocess(vacioEsAusente, z.string().email().optional()),
+  })
+  .refine(
+    (c) => [c.SMTP_URL, c.AVISOS_DE, c.AVISOS_PARA].filter(Boolean).length % 3 === 0,
+    'Para avisar por correo hacen falta SMTP_URL, AVISOS_DE y AVISOS_PARA.',
+  );
+export type RetosConfig = z.infer<typeof RetosConfigSchema>;

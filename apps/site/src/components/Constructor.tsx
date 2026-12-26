@@ -63,6 +63,7 @@ export function Constructor() {
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [envio, setEnvio] = useState<'inicial' | 'enviando' | ResultadoEnvio>('inicial');
   const recuperado = useRef(false);
+  const ultimoEnvio = useRef({ contenido: '', id: '' });
 
   // Guarda lo escrito en este navegador para no perderlo al recargar.
   // Los datos de contacto se quedan fuera a propósito.
@@ -128,7 +129,13 @@ export function Constructor() {
         mal[c.clave] = 'Escribe solo un número, por ejemplo 2,5.';
       }
     }
+    // El mismo contenido conserva su id, para que reintentar no duplique el reto.
+    const contenidoEnvio = JSON.stringify([problema, valores, reto, contacto]);
+    if (ultimoEnvio.current.contenido !== contenidoEnvio) {
+      ultimoEnvio.current = { contenido: contenidoEnvio, id: crypto.randomUUID() };
+    }
     const datos = RetoEntranteSchema.safeParse({
+      envioId: ultimoEnvio.current.id,
       ...reto,
       ...contacto,
       problema,
@@ -137,7 +144,9 @@ export function Constructor() {
       aceptaContacto: acepta,
     });
     if (!datos.success) {
-      for (const i of datos.error.issues) mal[String(i.path[0])] ??= i.message;
+      for (const { path, message } of datos.error.issues) {
+        mal[String(path[0] === 'cifras' ? path[1] : path[0])] ??= message;
+      }
     }
     setErrores(mal);
     if (!datos.success || Object.keys(mal).length > 0) {

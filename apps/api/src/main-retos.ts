@@ -1,0 +1,82 @@
+import 'reflect-metadata';
+import rateLimit from '@fastify/rate-limit';
+import { Module, type DynamicModule } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
+import { createDbConnection } from '@landu/db';
+import { HealthController } from './health/health.controller';
+import { RetosConfigSchema, type RetosConfig } from './retos/config';
+import { crearEnvio, type EnviarAviso } from './retos/correo';
+import { RetosController } from './retos/retos.controller';
+import { DB, ENVIAR_AVISO, RetosService } from './retos/retos.service';
+
+const REINTENTO_MS = 5 * 60_000;
+
+/**
+ * Servicio que recibe los retos de la web. Arranca aparte de `main.ts` para no
+ * publicar en internet las rutas de la demo, que no piden identificación.
+ */
+@Module({})
+class RetosAppModule {
+  static con(config: RetosConfig, enviar: EnviarAviso | null): DynamicModule {
+    return {
+      module: RetosAppModule,
+      controllers: [HealthController, RetosController],
+      providers: [
+        RetosService,
+        { provide: DB, useFactory: () => createDbConnection(config.DATABASE_URL) },
+        { provide: ENVIAR_AVISO, useValue: enviar },
+      ],
+    };
+  }
+}
+
+export async function crearRetosApp(
+  config: RetosConfig,
+  enviar: EnviarAviso | null = crearEnvio(config),
+): Promise<NestFastifyApplication> {
+  const adaptador = new FastifyAdapter({ logger: false, bodyLimit: 64 * 1024 });
+  const app = await NestFactory.create<NestFastifyApplication>(
+    RetosAppModule.con(config, enviar),
+    adaptador,
+    { logger: config.NODE_ENV === 'test' ? false : ['error', 'warn', 'log'] },
+  );
+  app.enableCors({ origin: config.CORS_ORIGIN.split(',').map((o) => o.trim()), methods: ['POST'] });
+  await app.register(rateLimit as unknown as Parameters<typeof app.register>[0], {
+    max: 10,
+    timeWindow: '10 minutes',
+    allowList: (req: { url: string }) => req.url === '/health',
+    keyGenerator: (req: { ip: string; headers: Record<string, string | string[] | undefined> }) => {
+      const real = config.IP_HEADER ? req.headers[config.IP_HEADER] : undefined;
+      return typeof real === 'string' ? real : req.ip;
+    },
+  });
+
+  const db = app.get<ReturnType<typeof createDbConnection>>(DB);
+  // Una conexión inactiva que se corta no debe tirar el servicio.
+  db.pool.on('error', () => undefined);
+  const reintento = setInterval(() => void app.get(RetosService).avisarPendientes(), REINTENTO_MS);
+  reintento.unref();
+  const cerrar = app.close.bind(app);
+  app.close = async () => {
+    clearInterval(reintento);
+    await cerrar();
+    await db.close();
+  };
+
+  await app.init();
+  await app.getHttpAdapter().getInstance().ready();
+  return app;
+}
+
+async function arrancar(): Promise<void> {
+  const config = RetosConfigSchema.parse(process.env);
+  const app = await crearRetosApp(config);
+  if (!config.SMTP_URL) console.warn('Correo sin configurar: los retos se guardan, pero no se avisa.');
+  void app.get(RetosService).avisarPendientes();
+  await app.listen(config.PORT, config.HOST);
+}
+
+if (require.main === module) {
+  void arrancar();
+}

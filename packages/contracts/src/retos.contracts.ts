@@ -4,6 +4,8 @@ const opcional = (max: number) => z.string().trim().max(max).default('');
 
 /** Reto que envía una empresa industrial desde la web pública. */
 export const RetoEntranteSchema = z.object({
+  /** Lo crea el navegador; repetir un envío con el mismo id no duplica el reto. */
+  envioId: z.string().uuid(),
   problema: z.enum(['produccion', 'mantenimiento', 'calidad', 'papeleo']),
   descripcion: z
     .string()
@@ -11,7 +13,10 @@ export const RetoEntranteSchema = z.object({
     .min(20, 'Cuéntalo en una o dos frases para que podamos entenderlo.')
     .max(2000, 'Resúmelo en menos de 2.000 caracteres.'),
   intentos: opcional(2000),
-  cifras: z.record(z.string(), z.number().nonnegative()),
+  cifras: z.record(
+    z.string().max(40),
+    z.number().nonnegative().max(1_000_000, 'Esta cifra parece demasiado alta. Revísala.'),
+  ),
   costeAnualEur: z.number().int().nonnegative().nullable(),
   quienDecide: opcional(120),
   presupuesto: z.enum(['', 'menos_15', '15_40', '40_100', 'mas_100', 'no_se']),

@@ -8,7 +8,18 @@ Web pública para empresas industriales. No depende de `apps/web`.
 `pnpm --filter @landu/site dev` la abre en http://localhost:3100.
 
 El formulario hace `POST {NEXT_PUBLIC_API_URL}/retos` con `RetoEntranteSchema` (`@landu/contracts`).
-Ese punto de la API todavía no existe. Sin la variable, la web avisa de que no se ha enviado nada.
+Sin esa variable, la web avisa de que no se ha enviado nada.
 
-Antes de publicarla: guardar los retos en base de datos, avisar por correo, añadir aviso legal y
-política de privacidad, y quitar `robots: noindex` de `src/app/layout.tsx`.
+Lo recibe `apps/api/src/main-retos.ts`, un servicio aparte de la demo:
+
+```bash
+pnpm --filter @landu/db migrate      # crea la tabla retos_entrantes
+DATABASE_URL=... CORS_ORIGIN=http://localhost:3100 pnpm --filter @landu/api dev:retos
+```
+
+Guarda primero y avisa después. El aviso por correo necesita `SMTP_URL`, `AVISOS_DE` y `AVISOS_PARA`;
+mientras falten, los retos quedan guardados con el aviso pendiente. Detrás de un proxy hay que indicar
+en `IP_HEADER` la cabecera con la IP real, o el límite de envíos se aplicará a todos a la vez.
+
+Antes de publicarla: aviso legal y política de privacidad, y quitar `robots: noindex` de
+`src/app/layout.tsx`.

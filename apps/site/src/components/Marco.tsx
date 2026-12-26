@@ -25,7 +25,7 @@ export function Marco({ children }: { children: ReactNode }) {
       <footer className="pie">
         <div className="ancho">
           <LanduLogo size="sm" tone="dark" />
-          <p>Tecnología para la industria, con alguien al lado después de firmar. Empezamos en Euskadi.</p>
+          <p>Tecnología para la industria, con alguien al lado después de firmar. Para industrias de toda España.</p>
         </div>
       </footer>
     </>
