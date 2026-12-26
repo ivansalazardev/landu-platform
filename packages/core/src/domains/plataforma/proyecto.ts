@@ -74,6 +74,13 @@ export interface Valoracion {
   comentario: string;
   at: string;
 }
+/** La pide una parte y la acepta la otra. Antes de aceptar el acuerdo basta con que lo diga una. */
+export interface Cancelacion extends Firma {
+  de: Parte;
+  motivo: string;
+  /** Vacía mientras falta la respuesta de la otra parte. */
+  cerradaAt: string | null;
+}
 export interface Proyecto {
   id: string;
   /** Sube con cada paso; sirve para rechazar decisiones tomadas sobre una pantalla antigua. */
@@ -89,6 +96,7 @@ export interface Proyecto {
   incidencias: Incidencia[];
   mensajes: Mensaje[];
   valoraciones: Record<Parte, Valoracion | null>;
+  cancelacion: Cancelacion | null;
 }
 
 export type Accion =
@@ -102,10 +110,13 @@ export type Accion =
   | { tipo: 'mediar'; incidenciaId: string; texto: string }
   | { tipo: 'contestar_medida'; incidenciaId: string; acepta: boolean }
   | { tipo: 'mensaje'; texto: string }
+  | { tipo: 'cancelar'; motivo: string }
+  | { tipo: 'contestar_cancelacion'; acepta: boolean }
   | { tipo: 'valorar'; puntos: Record<string, number>; repetiria: boolean; comentario: string };
 export type AccionLandu =
   | { tipo: 'proponer'; incidenciaId: string; medida: string }
   | { tipo: 'cerrar_sin_acuerdo'; incidenciaId: string; motivo: string; responsable: Parte | null }
+  | { tipo: 'contestar_cancelacion'; acepta: boolean }
   | { tipo: 'mensaje'; texto: string };
 
 export interface Contexto {
@@ -115,7 +126,7 @@ export interface Contexto {
 }
 
 export class ReglaError extends Error {}
-function exige(condicion: unknown, motivo: string): asserts condicion {
+export function exige(condicion: unknown, motivo: string): asserts condicion {
   if (!condicion) throw new ReglaError(motivo);
 }
 
@@ -128,6 +139,7 @@ const DIA = 86_400_000;
 
 export const firmado = (p: Proyecto) => Boolean(p.firmas.cliente && p.firmas.proveedor);
 export const terminado = (p: Proyecto) => p.entregas.every((e) => e.estado === 'aprobada');
+export const cancelado = (p: Proyecto) => Boolean(p.cancelacion?.cerradaAt);
 export const estaAbierta = (i: Incidencia) => i.estado !== 'resuelta' && i.estado !== 'sin_acuerdo';
 /** Una incidencia del cliente sin cerrar impide aprobar y pagar esa entrega. */
 export const bloqueada = (p: Proyecto, entregaId: string) =>
@@ -135,7 +147,7 @@ export const bloqueada = (p: Proyecto, entregaId: string) =>
 
 /** Las que quedaron abiertas al terminar. Las posteriores no cuentan: si no, abrir una serviría para callar al otro. */
 function pendientesDeCerrar(p: Proyecto): boolean {
-  const fin = p.entregas.at(-1)?.envios.at(-1)?.revisadoAt ?? '';
+  const fin = p.cancelacion?.cerradaAt ?? p.entregas.at(-1)?.envios.at(-1)?.revisadoAt ?? '';
   return p.incidencias.some((i) => estaAbierta(i) && i.abiertaAt <= fin);
 }
 
@@ -167,6 +179,17 @@ export function valoracionesVisibles(p: Proyecto, ahora: Date): boolean {
   return cierre !== null && Date.parse(cierre) <= ahora.getTime();
 }
 
+/** Lo que ya no se puede hacer en un proyecto cancelado. Lo que quedó abierto sí se puede cerrar. */
+const SOLO_EN_MARCHA: string[] = [
+  'aceptar_acuerdo',
+  'enviar',
+  'aprobar',
+  'pedir_cambios',
+  'abrir',
+  'cancelar',
+  'contestar_cancelacion',
+];
+
 function aplicar(p: Proyecto, autor: Autor, accion: Accion | AccionLandu, ctx: Contexto): Proyecto {
   const n = structuredClone(p);
   const at = ctx.ahora.toISOString();
@@ -187,6 +210,7 @@ function aplicar(p: Proyecto, autor: Autor, accion: Accion | AccionLandu, ctx: C
     i.estado = estado;
     i.cerradaAt = at;
   };
+  exige(!cancelado(n) || !SOLO_EN_MARCHA.includes(accion.tipo), 'Este proyecto está cancelado.');
   if (accion.tipo !== 'mensaje') n.version += 1;
 
   switch (accion.tipo) {
@@ -317,7 +341,7 @@ function aplicar(p: Proyecto, autor: Autor, accion: Accion | AccionLandu, ctx: C
 
     case 'valorar': {
       exige(autor !== 'landu' && !n.valoraciones[autor], 'Ya has enviado tu valoración.');
-      exige(terminado(n), 'Se valora al terminar el proyecto.');
+      exige(terminado(n) || (cancelado(n) && firmado(n)), 'Se valora al terminar el proyecto.');
       exige(!pendientesDeCerrar(n), 'Antes hay que cerrar las incidencias abiertas.');
       exige(!valoracionesVisibles(n, ctx.ahora), 'El plazo para valorar este proyecto ha terminado.');
       const claves: readonly string[] = CRITERIOS[autor];
@@ -332,6 +356,31 @@ function aplicar(p: Proyecto, autor: Autor, accion: Accion | AccionLandu, ctx: C
         comentario: accion.comentario,
         at,
       };
+      return n;
+    }
+
+    case 'cancelar': {
+      exige(autor !== 'landu', 'Landu no pide cancelar un proyecto.');
+      exige(!terminado(n), 'Este proyecto ya ha terminado.');
+      exige(!n.cancelacion, 'Ya hay una petición para cancelarlo.');
+      n.cancelacion = { de: autor, persona: ctx.persona, motivo: accion.motivo, at, cerradaAt: firmado(n) ? null : at };
+      return n;
+    }
+
+    case 'contestar_cancelacion': {
+      const c = n.cancelacion;
+      exige(c, 'Nadie ha pedido cancelar este proyecto.');
+      if (!accion.acepta) {
+        n.cancelacion = null;
+        decir(
+          `${autor === c.de ? 'Retiro la petición de cancelar' : 'No acepto cancelar'} el proyecto. Motivo que se dio: ${c.motivo}`,
+        );
+        return n;
+      }
+      exige(autor !== c.de, 'Tiene que aceptarlo la otra parte.');
+      // Lo entregado se decide antes: si no, cancelar serviría para no pagar un trabajo ya hecho.
+      exige(!n.entregas.some((e) => e.estado === 'enviada'), 'Antes hay que aprobar o devolver la entrega enviada.');
+      c.cerradaAt = at;
       return n;
     }
 
@@ -377,6 +426,7 @@ export interface Tarea {
     | 'confirmar'
     | 'contestar_medida'
     | 'mediar'
+    | 'contestar_cancelacion'
     | 'valorar';
   detalle: string;
   /** Fecha y hora o, en las entregas, día acordado. */
@@ -404,9 +454,12 @@ export function tareas(p: Proyecto, ahora: Date): Tarea[] {
   };
   const partes = ['cliente', 'proveedor'] as const;
   if (!firmado(p)) {
+    if (cancelado(p)) return lista;
     for (const x of partes) if (!p.firmas[x]) pon(x, 'aceptar', 'acuerdo', '');
     return lista;
   }
+  if (p.cancelacion && !cancelado(p))
+    pon(otraParte(p.cancelacion.de), 'contestar_cancelacion', 'acuerdo', p.cancelacion.motivo);
   for (const i of p.incidencias.filter(estaAbierta)) {
     const texto = p.mensajes.find((m) => m.incidenciaId === i.id)?.texto ?? '';
     if (i.estado === 'abierta') pon(otraParte(i.de), 'responder', 'incidencias', texto, i.responderAntes);
@@ -415,12 +468,12 @@ export function tareas(p: Proyecto, ahora: Date): Tarea[] {
     if (i.estado === 'propuesta')
       for (const x of partes) if (!i.acepta[x]) pon(x, 'contestar_medida', 'incidencias', i.medida ?? '');
   }
-  for (const e of p.entregas) {
+  for (const e of cancelado(p) ? [] : p.entregas) {
     if (e.estado === 'en_curso') pon('proveedor', 'enviar', 'entregas', e.titulo, fechaExigible(p, e));
     if (e.estado === 'cambios') pon('proveedor', 'corregir', 'entregas', e.titulo);
     if (e.estado === 'enviada') pon('cliente', 'revisar', 'entregas', e.titulo, e.envios.at(-1)!.revisarAntes);
   }
-  if (terminado(p) && !pendientesDeCerrar(p) && !valoracionesVisibles(p, ahora))
+  if ((terminado(p) || cancelado(p)) && !pendientesDeCerrar(p) && !valoracionesVisibles(p, ahora))
     for (const x of partes) if (!p.valoraciones[x]) pon(x, 'valorar', 'valoracion', '', cierreValoraciones(p));
   return lista;
 }

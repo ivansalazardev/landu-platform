@@ -1,5 +1,6 @@
 import { diaMadrid } from './plazos.js';
 import {
+  cancelado,
   CRITERIOS,
   estaAbierta,
   fechaExigible,
@@ -113,7 +114,10 @@ function cumplimientos(proyectos: Proyecto[], parte: Parte, ahora: Date): Cumpli
       if (limite === null) return [];
       const primero = e.envios[0];
       if (primero) return [{ at: Date.parse(primero.enviadoAt), bien: diaMadrid(primero.enviadoAt) <= limite }];
-      return e.estado === 'en_curso' && limite < hoy ? [{ at: ahora.getTime(), bien: false }] : [];
+      // Si se cancela, solo cuenta como tarde lo que ya iba tarde ese día.
+      const fin = p.cancelacion?.cerradaAt ?? null;
+      const tarde = e.estado === 'en_curso' && limite < (fin ? diaMadrid(fin) : hoy);
+      return tarde ? [{ at: fin ? Date.parse(fin) : ahora.getTime(), bien: false }] : [];
     }),
   );
   return lista.sort((a, b) => a.at - b.at);
@@ -302,7 +306,7 @@ export function calcularRelaciones(proyectos: Proyecto[], parte: Parte, confianz
       return {
         empresa: lista[0]![otra],
         proyectos: lista.length,
-        enMarcha: lista.filter((p) => !terminado(p)).length,
+        enMarcha: lista.filter((p) => !terminado(p) && !cancelado(p)).length,
         aprobadoCent: entregas.filter((e) => e.estado === 'aprobada').reduce((s, e) => s + e.importeCent, 0),
         tuNota: unDecimal(media(notas.map(notaDe))),
         incidencias: incidencias.length,

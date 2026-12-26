@@ -10,3 +10,5 @@ export * from './domains/plataforma/plazos.js';
 export * from './domains/plataforma/proyecto.js';
 export * from './domains/plataforma/reputacion.js';
 export * from './domains/plataforma/vistas.js';
+export * from './domains/plataforma/contacto.js';
+export * from './domains/plataforma/reto.js';

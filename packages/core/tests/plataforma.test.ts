@@ -49,6 +49,7 @@ function nuevo(cambios: Partial<Proyecto> = {}): Proyecto {
     incidencias: [],
     mensajes: [],
     valoraciones: { cliente: null, proveedor: null },
+    cancelacion: null,
     ...cambios,
   };
 }
@@ -198,6 +199,46 @@ test('una incidencia bloquea el pago, tiene plazo y puede acabar en mediación',
   g.hace('cliente', { tipo: 'responder', incidenciaId: delProveedor, texto: 'Lo miro' });
   assert.equal(tareas(g.p, g.ahora)[0]!.que, 'confirmar');
   g.hace('proveedor', { tipo: 'resolver', incidenciaId: delProveedor });
+});
+
+test('cancelar: antes de aceptar basta uno; después, los dos, y sin dejar entregas en el aire', () => {
+  const antes = guion()
+    .hace('cliente', { tipo: 'aceptar_acuerdo' })
+    .hace('proveedor', { tipo: 'cancelar', motivo: 'x' });
+  assert.equal(resumir(antes.p, 'cliente', antes.ahora).estado, 'cancelado');
+  assert.deepEqual(tareas(antes.p, antes.ahora), []);
+  antes.no('proveedor', { tipo: 'aceptar_acuerdo' }, /está cancelado/).no('cliente', notas.cliente(5), /al terminar/);
+
+  const g = guion()
+    .firmado()
+    .entrega('a')
+    .no('cliente', { tipo: 'contestar_cancelacion', acepta: true }, /Nadie ha pedido/)
+    .hace('cliente', { tipo: 'cancelar', motivo: 'Cambia la dirección' })
+    .no('proveedor', { tipo: 'cancelar', motivo: 'x' }, /Ya hay una petición/)
+    .no('cliente', { tipo: 'contestar_cancelacion', acepta: true }, /otra parte/);
+  assert.equal(tareas(g.p, g.ahora).find((t) => t.que === 'contestar_cancelacion')!.para, 'proveedor');
+  g.hace('proveedor', { tipo: 'contestar_cancelacion', acepta: false });
+  assert.match(g.p.mensajes.at(-1)!.texto, /No acepto cancelar.*Cambia la dirección/);
+  g.hace('cliente', { tipo: 'cancelar', motivo: 'Otra vez' });
+  g.hace('proveedor', { tipo: 'enviar', entregaId: 'b', evidencias: ['x', 'x'] });
+  g.no('landu', { tipo: 'contestar_cancelacion', acepta: true }, /aprobar o devolver/);
+  g.hace('cliente', { tipo: 'pedir_cambios', entregaId: 'b', motivo: 'x' });
+  g.hace('landu', { tipo: 'contestar_cancelacion', acepta: true });
+  assert.deepEqual(
+    pagosDe([g.p], 'cliente').map((x) => x.entregaId),
+    ['a'],
+    'solo queda lo aprobado',
+  );
+  assert.deepEqual(
+    tareas(g.p, g.ahora).map((t) => t.que),
+    ['valorar', 'valorar'],
+  );
+  g.hace('cliente', notas.cliente(4)).no('cliente', { tipo: 'aprobar', entregaId: 'b' }, /está cancelado/);
+  assert.equal(calcularRelaciones([g.p], 'cliente', new Set())[0]!.enMarcha, 0);
+
+  const tarde = guion().firmado().en('2027-01-25T10:00:00Z').hace('cliente', { tipo: 'cancelar', motivo: 'x' });
+  tarde.hace('proveedor', { tipo: 'contestar_cancelacion', acepta: true });
+  assert.equal(calcularReputacion([tarde.p], 'proveedor', tarde.ahora).aTiempo.porcentaje, 0, 'ya iba tarde');
 });
 
 test('ninguno ve la nota del otro hasta que se cierran las valoraciones', () => {
