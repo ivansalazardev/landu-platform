@@ -6,3 +6,7 @@ export * from './domains/ledger/milestone-state-machine.js';
 export * from './domains/ledger/escrow-adapter.js';
 export * from './domains/retos/coste.js';
 export * from './domains/retos/reto-real.js';
+export * from './domains/plataforma/plazos.js';
+export * from './domains/plataforma/proyecto.js';
+export * from './domains/plataforma/reputacion.js';
+export * from './domains/plataforma/vistas.js';
