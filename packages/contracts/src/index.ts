@@ -6,3 +6,4 @@ export * from './scoring.contracts.js';
 export * from './ledger.contracts.js';
 export * from './retos.contracts.js';
 export * from './plataforma.contracts.js';
+export * from './licitaciones.contracts.js';

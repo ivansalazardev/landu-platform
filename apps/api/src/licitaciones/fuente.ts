@@ -1,0 +1,82 @@
+import { setTimeout as esperar } from 'node:timers/promises';
+import { Unzip, UnzipInflate } from 'fflate';
+
+/**
+ * Plataforma de Contratación del Sector Público. Publica los cambios en páginas encadenadas, de lo último a lo más
+ * antiguo, y un ZIP por mes. Son dos fuentes: los organismos que usan la plataforma y las comunidades con la suya.
+ */
+export const FUENTES = [
+  { nombre: 'estatal', carpeta: 'sindicacion_643', fichero: 'licitacionesPerfilesContratanteCompleto3' },
+  { nombre: 'autonomica', carpeta: 'sindicacion_1044', fichero: 'PlataformasAgregadasSinMenores' },
+] as const;
+export type Fuente = (typeof FUENTES)[number];
+export const URL_OFICIAL = 'https://contrataciondelsectorpublico.gob.es/sindicacion';
+
+const INTENTOS = 4;
+
+export class LectorFuente {
+  constructor(
+    private readonly base: string,
+    private readonly espera = 20_000,
+  ) {}
+
+  /** La primera página si no se dice otra. */
+  pagina(f: Fuente, fichero = `${f.fichero}.atom`): Promise<string> {
+    return this.insistir(async () => (await this.pedir(`${f.carpeta}/${fichero}`))!.text());
+  }
+
+  /** Lee los ficheros del ZIP de un mes (AAAAMM) según llegan, sin guardarlo entero. `false` si ese mes no existe. */
+  mes(f: Fuente, mes: string, leer: (xml: string) => Promise<void>): Promise<boolean> {
+    return this.insistir(async () => {
+      const res = await this.pedir(`${f.carpeta}/${f.fichero}_${mes}.zip`, true);
+      if (!res) return false;
+      const listos: string[] = [];
+      let fallo: Error | null = null;
+      let pendientes = 0;
+      const zip = new Unzip((fichero) => {
+        const texto = new TextDecoder();
+        let xml = '';
+        pendientes += 1;
+        fichero.ondata = (e, datos, fin) => {
+          if (e) fallo = e;
+          else xml += texto.decode(datos, { stream: !fin });
+          if (!e && fin) {
+            pendientes -= 1;
+            listos.push(xml);
+            xml = '';
+          }
+        };
+        fichero.start();
+      });
+      zip.register(UnzipInflate);
+      for await (const trozo of res.body!) {
+        zip.push(trozo as Uint8Array);
+        if (fallo) throw fallo;
+        while (listos.length) await leer(listos.shift()!);
+      }
+      zip.push(new Uint8Array(0), true);
+      if (fallo || pendientes) throw fallo ?? new Error('El ZIP ha llegado cortado.');
+      while (listos.length) await leer(listos.shift()!);
+      return true;
+    });
+  }
+
+  private async pedir(ruta: string, puedeFaltar = false): Promise<Response | null> {
+    const res = await fetch(`${this.base}/${ruta}`);
+    if (puedeFaltar && res.status === 404) return null;
+    if (!res.ok) throw new Error(`La fuente responde ${res.status}`);
+    return res;
+  }
+
+  /** Corta conexiones a menudo. Repetir es seguro: guardar dos veces lo mismo no cambia nada. */
+  private async insistir<T>(hacer: () => Promise<T>): Promise<T> {
+    for (let intento = 1; ; intento += 1) {
+      try {
+        return await hacer();
+      } catch (e) {
+        if (intento === INTENTOS) throw e;
+        await esperar(this.espera * intento);
+      }
+    }
+  }
+}

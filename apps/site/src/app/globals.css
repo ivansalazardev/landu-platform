@@ -51,6 +51,10 @@ h1 {
   letter-spacing: -0.02em;
   line-height: 1.04;
 }
+h1.largo {
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  line-height: 1.15;
+}
 h2 {
   font-size: clamp(1.8rem, 3.6vw, 2.5rem);
   letter-spacing: -0.015em;
@@ -1747,6 +1751,16 @@ legend {
 }
 
 /* Licitaciones y proveedores */
+.buscar {
+  max-width: 620px;
+  margin-bottom: 18px;
+}
+.licitaciones h3 a {
+  overflow-wrap: anywhere;
+}
+.licitaciones + .boton {
+  margin-top: 12px;
+}
 .filtros {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));

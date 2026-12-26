@@ -12,3 +12,6 @@ export * from './domains/plataforma/reputacion.js';
 export * from './domains/plataforma/vistas.js';
 export * from './domains/plataforma/contacto.js';
 export * from './domains/plataforma/reto.js';
+export * from './domains/licitaciones/clasificar.js';
+export * from './domains/licitaciones/licitacion.js';
+export * from './domains/licitaciones/seleccion.js';

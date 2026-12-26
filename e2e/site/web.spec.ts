@@ -64,6 +64,35 @@ test('de la lista de licitaciones a la ficha de Landu y al anuncio oficial', asy
   await expect(page.getByRole('link', { name: /anuncio oficial/ })).toHaveAttribute('href', /^https:/);
 });
 
+test('se buscan las licitaciones cargadas y su ficha no se abre a buscadores', async ({ page }) => {
+  await page.goto('/licitaciones');
+  await expect(page.getByText(/Ahora hay \d+ contratos públicos/)).toBeVisible();
+  await expect(page.getByText('Desarrollo de software ya cerrado')).toHaveCount(0);
+  const fichas = page.locator('.licitaciones > li');
+  await expect(fichas).toHaveCount(20);
+  await page.getByRole('button', { name: /Ver \d+ más/ }).click();
+  expect(await fichas.count()).toBeGreaterThan(20);
+
+  await page.getByLabel('Buscar').fill('aguas implantacion');
+  await expect(page.getByRole('status')).toHaveText('1 licitación');
+  await expect(page.getByLabel('Zona')).toContainText('Galicia');
+  await page.getByLabel('Zona').selectOption('Madrid');
+  await expect(page.getByRole('status')).toHaveText('0 licitaciones');
+  await page.getByRole('button', { name: 'Ver todas' }).click();
+  await page.getByLabel('Zona').selectOption('Galicia');
+  await page.getByLabel('Buscar').fill('ERP');
+  await page.getByRole('link', { name: /Implantación de un erp/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Implantación de un erp');
+  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
+  await expect(page.getByRole('heading', { name: 'Qué piden' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /anuncio oficial/ })).toHaveAttribute('href', /^https:/);
+  await accesible(page);
+  expect(await defectos(page)).toEqual([]);
+  // Una vencida se puede leer, pero dice que ya no admite ofertas.
+  await page.goto('/licitaciones/desarrollo-software-ya-cerrado-90000002');
+  await expect(page.getByText('Ya no admite ofertas')).toBeVisible();
+});
+
 test('un proveedor pide acceso y Landu lo recibe', async ({ page, browser }) => {
   const empresa = `Equipo nuevo ${Date.now()}`;
   await page.goto('/proveedores');

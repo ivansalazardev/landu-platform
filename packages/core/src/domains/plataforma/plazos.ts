@@ -28,6 +28,10 @@ function deReloj(reloj: number): Date {
   return new Date(reloj - desfase(aproximada));
 }
 
+/** Un día (AAAA-MM-DD) y una hora (HH:MM) de Madrid, como instante. */
+export const instanteMadrid = (dia: string, hora: string): Date =>
+  deReloj(Date.parse(`${dia}T${hora.slice(0, 5)}:00Z`));
+
 const esFinde = (reloj: number) => [0, 6].includes(new Date(reloj).getUTCDay());
 const inicioDia = (reloj: number) => Math.floor(reloj / DIA) * DIA;
 

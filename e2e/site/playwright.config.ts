@@ -22,10 +22,23 @@ export default defineConfig({
   },
   webServer: [
     {
+      // La fuente oficial, inventada: las pruebas no dependen de la de verdad.
+      command: 'pnpm tsx test/fuente-navegador.ts 3202',
+      cwd: '../../apps/api',
+      url: 'http://127.0.0.1:3202/',
+    },
+    {
       command: 'node dist/main-retos.js',
       cwd: '../../apps/api',
       url: 'http://127.0.0.1:3201/health',
-      env: { DATABASE_URL, PORT: '3201', CORS_ORIGIN: 'http://127.0.0.1:3200', PANEL_CLAVE: CLAVE_PRUEBA },
+      env: {
+        DATABASE_URL,
+        PORT: '3201',
+        CORS_ORIGIN: 'http://127.0.0.1:3200',
+        PANEL_CLAVE: CLAVE_PRUEBA,
+        LICITACIONES_CARGA: 'true',
+        LICITACIONES_URL: 'http://127.0.0.1:3202',
+      },
     },
     { command: 'pnpm next start -p 3200', cwd: '../../apps/site', url: 'http://127.0.0.1:3200' },
   ],

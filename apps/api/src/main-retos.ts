@@ -5,6 +5,10 @@ import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { createDbConnection } from '@landu/db';
 import { HealthController } from './health/health.controller';
+import { CargaService, LECTOR } from './licitaciones/carga.service';
+import { LectorFuente, URL_OFICIAL } from './licitaciones/fuente';
+import { LicitacionesController } from './licitaciones/licitaciones.controller';
+import { LicitacionesService } from './licitaciones/licitaciones.service';
 import { RetosConfigSchema, type RetosConfig } from './retos/config';
 import { crearEnvio, type EnviarAviso } from './retos/correo';
 import { HojasController, PanelController } from './retos/panel.controller';
@@ -21,6 +25,7 @@ import { AltasController, COOKIE_SEGURA, PlataformaController, ZonaController } 
 import { ZonaService } from './zona/zona.service';
 
 const REINTENTO_MS = 5 * 60_000;
+const CARGA_MS = 60 * 60_000;
 interface Peticion {
   url: string;
   ip: string;
@@ -30,6 +35,9 @@ interface Peticion {
 const SENSIBLES = ['/retos', '/panel/entrar', '/zona/entrar', '/zona/pedir-enlace', '/altas'];
 /** Se mira la ruta que atiende la petición, no la dirección escrita: `%65ntrar` es `entrar`. */
 const sensible = (req: Peticion) => SENSIBLES.find((r) => r === req.routeOptions?.url?.replace(/\/$/, ''));
+
+/** Las licitaciones las pide el servidor de la web en nombre de todas sus visitas, siempre desde la misma IP. */
+const publico = (req: Peticion) => req.routeOptions?.url?.startsWith('/licitaciones') ?? false;
 
 /**
  * Servicio de la web: recibe los retos y sostiene la zona privada. Arranca aparte de `main.ts` para no
@@ -48,6 +56,7 @@ class RetosAppModule {
         PlataformaController,
         ZonaController,
         AltasController,
+        LicitacionesController,
       ],
       providers: [
         RetosService,
@@ -59,6 +68,9 @@ class RetosAppModule {
         AltasService,
         RetosZonaService,
         ZonaService,
+        LicitacionesService,
+        CargaService,
+        { provide: LECTOR, useValue: new LectorFuente(config.LICITACIONES_URL ?? URL_OFICIAL) },
         { provide: WEB_URL, useValue: config.WEB_URL },
         { provide: COOKIE_SEGURA, useValue: config.NODE_ENV === 'production' },
         { provide: PANEL_CLAVE, useValue: config.PANEL_CLAVE ?? null },
@@ -68,6 +80,9 @@ class RetosAppModule {
     };
   }
 }
+
+/** Sin base de datos no hay carga; se vuelve a probar en una hora. */
+const sinCarga = () => console.error('No se ha podido empezar la carga de licitaciones.');
 
 export async function crearRetosApp(
   config: RetosConfig,
@@ -85,14 +100,14 @@ export async function crearRetosApp(
   await app.register(rateLimit as unknown as Parameters<typeof app.register>[0], {
     // Enviar retos y probar claves va muy limitado; leer y guardar en el panel, menos.
     // El enlace para entrar no se puede adivinar: ahí el límite solo evita abusos, y una oficina comparte IP.
-    max: (req: Peticion) => (sensible(req) === '/zona/entrar' ? 40 : sensible(req) ? 10 : 300),
+    max: (req: Peticion) => (publico(req) ? 5000 : sensible(req) === '/zona/entrar' ? 40 : sensible(req) ? 10 : 300),
     timeWindow: '10 minutes',
     allowList: (req: { url: string }) => req.url === '/health',
     keyGenerator: (req: Peticion) => {
       const cabecera = config.IP_HEADER ? req.headers[config.IP_HEADER] : undefined;
       // Si trae varias, la última es la que pone el alojamiento; las anteriores las escribe quien quiera.
       const real = cabecera?.toString().split(',').at(-1)!.trim();
-      return `${sensible(req) ?? 'resto'}:${real || req.ip}`;
+      return `${publico(req) ? 'publico' : (sensible(req) ?? 'resto')}:${real || req.ip}`;
     },
   });
 
@@ -105,9 +120,14 @@ export async function crearRetosApp(
     avisos.empezar();
   }, REINTENTO_MS);
   reintento.unref();
+  const carga = config.LICITACIONES_CARGA
+    ? setInterval(() => void app.get(CargaService).alDia().catch(sinCarga), CARGA_MS)
+    : null;
+  carga?.unref();
   const cerrar = app.close.bind(app);
   app.close = async () => {
     clearInterval(reintento);
+    if (carga) clearInterval(carga);
     await cerrar();
     await avisos.terminar();
     await db.close();
@@ -125,6 +145,7 @@ async function arrancar(): Promise<void> {
   void app.get(RetosService).avisarPendientes();
   app.get(AvisosService).empezar();
   await app.listen(config.PORT, config.HOST);
+  if (config.LICITACIONES_CARGA) void app.get(CargaService).alDia().catch(sinCarga);
 }
 
 if (require.main === module) {

@@ -32,6 +32,8 @@ services:
       SMTP_URL: smtp://correo:1025
       AVISOS_DE: landu@example.com
       AVISOS_PARA: equipo@example.com
+      # Lee la fuente oficial de verdad. La primera vez descarga unos 500 MB y puede tardar una hora.
+      LICITACIONES_CARGA: 'true'
     ports: ['127.0.0.1:4000:4000']
     depends_on:
       db: { condition: service_healthy }
@@ -42,6 +44,8 @@ services:
       dockerfile: infra/producto/Dockerfile
       target: web
       args: { API_URL: 'http://localhost:4000', SITE_URL: 'http://localhost:3100' }
+    environment:
+      API_INTERNA: http://servicio:4000
     ports: ['127.0.0.1:3100:3100']
     depends_on:
       servicio: { condition: service_healthy }

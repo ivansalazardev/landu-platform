@@ -26,20 +26,26 @@ Firefox. Para empezar de cero, `docker compose -f infra/producto/compose.yml dow
 
 ## Variables
 
-| Servicio       | Qué es                                                                                                                                                |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL` | Conexión a la base de datos. En AWS RDS, con `?sslmode=verify-full&sslrootcert=/app/rds.pem`: la imagen trae sus certificados                         |
-| `CORS_ORIGIN`  | Dirección de la web, `https://ejemplo.es`                                                                                                             |
-| `WEB_URL`      | La misma, para los enlaces de los correos. Solo hace falta si `CORS_ORIGIN` lleva varias                                                              |
-| `PANEL_CLAVE`  | Clave del panel, de 16 caracteres o más. Sin ella, el panel está cerrado                                                                              |
-| `IP_HEADER`    | Cabecera donde el alojamiento pone la IP de quien entra. Si trae varias, vale la última. Sin ella, el límite de intentos cuenta a todos como uno solo |
-| `SMTP_URL`     | `smtps://usuario:clave@servidor:465`                                                                                                                  |
-| `AVISOS_DE`    | Remitente de los correos                                                                                                                              |
-| `AVISOS_PARA`  | Quién recibe en Landu los retos y solicitudes nuevos                                                                                                  |
+| Servicio             | Qué es                                                                                                                                                |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`       | Conexión a la base de datos. En AWS RDS, con `?sslmode=verify-full&sslrootcert=/app/rds.pem`: la imagen trae sus certificados                         |
+| `CORS_ORIGIN`        | Dirección de la web, `https://ejemplo.es`                                                                                                             |
+| `WEB_URL`            | La misma, para los enlaces de los correos. Solo hace falta si `CORS_ORIGIN` lleva varias                                                              |
+| `PANEL_CLAVE`        | Clave del panel, de 16 caracteres o más. Sin ella, el panel está cerrado                                                                              |
+| `IP_HEADER`          | Cabecera donde el alojamiento pone la IP de quien entra. Si trae varias, vale la última. Sin ella, el límite de intentos cuenta a todos como uno solo |
+| `SMTP_URL`           | `smtps://usuario:clave@servidor:465`                                                                                                                  |
+| `AVISOS_DE`          | Remitente de los correos                                                                                                                              |
+| `AVISOS_PARA`        | Quién recibe en Landu los retos y solicitudes nuevos                                                                                                  |
+| `LICITACIONES_CARGA` | Con `true`, lee cada día las licitaciones de la fuente oficial. Necesita salida a `contrataciondelsectorpublico.gob.es`                               |
 
 Las tres del correo van juntas. Las claves se guardan en el alojamiento, nunca en el repositorio.
 
-La web no tiene variables al arrancar: `API_URL`, `SITE_URL` y `PUBLICADA` se dan al construir la imagen. Con
+La primera carga de licitaciones descarga unos 500 MB, con la fuente a veces lenta: puede tardar una hora. Mientras
+tanto la web enseña las elegidas a mano y dice que no son todas. Después, cada día son unos minutos. Si una carga
+falla, queda en los registros y se repite a la hora; si pasan más de tres días, la página lo avisa.
+
+En la web, `API_URL`, `SITE_URL` y `PUBLICADA` se dan al construir la imagen. Al arrancar solo admite `API_INTERNA`, y
+no hace falta: es la dirección del servicio dentro del alojamiento, si la hay, para pedirle las licitaciones. Con
 `PUBLICADA=true` se abre a buscadores; hasta entonces, todo lleva `noindex`.
 
 ## Construir y arrancar
@@ -61,7 +67,8 @@ Para servidores ARM se añade `--platform linux/arm64` a las dos construcciones.
 1. `/health` responde y la web abre con `https`.
 2. Entrar en `/panel`, crear una empresa de prueba con tu correo y pedir el enlace desde `/entrar`: tiene que llegar.
 3. Enviar un reto desde la portada y ver que aparece en el panel.
-4. Restaurar una copia de la base de datos en otra vacía. Una copia que no se ha probado no cuenta.
+4. `/licitaciones` dice cuántas hay y el día en que se comprobaron, cuando termine la primera carga.
+5. Restaurar una copia de la base de datos en otra vacía. Una copia que no se ha probado no cuenta.
 
 ## Cambiar de alojamiento
 

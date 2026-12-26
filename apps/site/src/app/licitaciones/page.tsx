@@ -1,7 +1,9 @@
+import { diaMadrid } from '@landu/core';
 import { DatosEstructurados } from '@/components/DatosEstructurados';
-import { ListaLicitaciones } from '@/components/Licitaciones';
+import { connection } from 'next/server';
+import { BuscarLicitaciones } from '@/components/Licitaciones';
 import { Marco } from '@/components/Marco';
-import { estaAbierta, LICITACIONES, REVISADAS, rutaFicha } from '@/lib/licitaciones';
+import { atrasada, leerLista, rutaFicha } from '@/lib/licitaciones';
 import { fechaLarga } from '@/lib/formato';
 import { RUTAS } from '@/lib/rutas';
 import { publica } from '@/lib/seo';
@@ -10,11 +12,8 @@ export const metadata = publica({
   ruta: '/licitaciones',
   titulo: 'Licitaciones de software, datos e IA en España · Landu',
   descripcion:
-    'Contratos públicos de tecnología abiertos en España, elegidos a mano y explicados: qué piden, importe, plazo, qué puntúa y para qué proveedor encajan.',
+    'Contratos públicos de tecnología abiertos en toda España, en un solo sitio y al día. Busca por zona, importe y plazo, y lee qué piden y para quién encajan.',
 });
-/** Se regenera cada 10 minutos para retirar las que vencen. */
-export const revalidate = 600;
-
 const PREGUNTAS: [string, string][] = [
   [
     '¿Dónde se presenta la oferta?',
@@ -22,7 +21,7 @@ const PREGUNTAS: [string, string][] = [
   ],
   [
     '¿Cuánto cuesta consultarlas?',
-    'Nada, y no hay que registrarse. Los anuncios son públicos; Landu los elige, los resume y explica para quién encajan.',
+    'Nada, y no hay que registrarse. Los anuncios son públicos; Landu los reúne y explica algunos con detalle.',
   ],
   [
     '¿Qué mirar antes de preparar una oferta?',
@@ -30,9 +29,10 @@ const PREGUNTAS: [string, string][] = [
   ],
 ];
 
-export default function Page() {
+export default async function Page() {
+  await connection();
   const ahora = new Date();
-  const cerradas = LICITACIONES.filter((l) => !estaAbierta(l, ahora));
+  const { abiertas, cerradas, comprobada } = await leerLista();
   return (
     <Marco>
       <DatosEstructurados
@@ -43,17 +43,26 @@ export default function Page() {
           <div className="ancho">
             <h1>Licitaciones de tecnología abiertas en España</h1>
             <p className="entrada">
-              Contratos de organismos públicos que buscan software, datos o inteligencia artificial. Los elegimos a mano
-              y te contamos qué piden y para quién encajan, para que decidas en dos minutos si te interesa.
+              {comprobada
+                ? `Ahora hay ${abiertas.length} contratos públicos de software, datos o inteligencia artificial que admiten ofertas. Los reunimos cada día para que no tengas que mirar plataforma por plataforma.`
+                : `Una selección de ${abiertas.length} contratos públicos de software, datos o inteligencia artificial, hecha a mano. No son todos los que hay abiertos en España.`}
             </p>
           </div>
         </header>
         <div className="ancho">
           <section aria-label="Abiertas">
-            <ListaLicitaciones ahora={ahora.toISOString()} />
+            {comprobada && atrasada(comprobada, ahora) ? (
+              <p className="consejo">
+                No hemos podido leer la fuente oficial desde el {fechaLarga(diaMadrid(new Date(comprobada)))}. Puede
+                faltar alguna reciente.
+              </p>
+            ) : null}
+            <BuscarLicitaciones lista={abiertas} ahora={ahora.toISOString()} />
             <p className="fuentes">
-              Revisadas el {fechaLarga(REVISADAS)}. Los plazos y requisitos pueden cambiar y manda siempre el anuncio
-              oficial. Origen de los datos: Ministerio de Hacienda, Plataforma de Contratación del Sector Público.
+              {comprobada ? `Comprobadas el ${fechaLarga(diaMadrid(new Date(comprobada)))}. ` : ''}
+              Entran las que por su título o su código oficial son de tecnología; puede faltar alguna mal clasificada en
+              origen. Los plazos y requisitos pueden cambiar y manda siempre el anuncio oficial. Origen de los datos:
+              Ministerio de Hacienda, Plataforma de Contratación del Sector Público.
             </p>
           </section>
           {cerradas.length ? (
