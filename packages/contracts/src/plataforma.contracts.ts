@@ -5,6 +5,7 @@ import {
   type AccionReto,
   type AccionRetoLandu,
   type Pago,
+  type Nivel,
   type Parte,
   type Proyecto,
   type Relacion,
@@ -171,7 +172,7 @@ export const AltaRetoSchema = z
   .object({
     /** El reto de la web del que sale, si lo hay. */
     entranteId: id.nullable(),
-    /** Un cliente ya dado de alta o, si no, el nombre del nuevo. */
+    /** Un cliente ya dado de alta o, si no, el nombre del nuevo. Si viene de la web, se da acceso a quien escribió. */
     clienteId: id.nullable(),
     clienteNuevo: z.string().trim().max(160),
     ficha: FichaSchema,
@@ -203,10 +204,13 @@ export interface RetoAbierto {
   reto: RetoZona;
   /** Si el proveedor puede enviar una propuesta ahora. */
   puedeProponer: boolean;
-  /** Lo que se ve de cada proveedor, por candidatura. Solo para el cliente. */
-  proveedores: Record<string, ReputacionPublica>;
-  /** Lo que se ve del cliente. Solo para el proveedor. */
-  cliente: ReputacionPublica | null;
+  /**
+   * El nivel de cada proveedor, por candidatura. Solo para el cliente. La nota exacta o el número de valoraciones
+   * no se dan: quien ya conoce a esa empresa la reconocería.
+   */
+  proveedores: Record<string, Nivel>;
+  /** El nivel del cliente. Solo para el proveedor. */
+  cliente: Nivel | null;
 }
 
 export interface Yo {

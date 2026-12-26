@@ -1,10 +1,10 @@
 import type { RetoAbierto } from '@landu/contracts';
 import { presentada, primerAnoCent, totalCent } from '@landu/core';
 import { useState, type ReactNode } from 'react';
-import { cuantos, dinero, fecha, NIVEL, nota } from '@/lib/zona-textos';
+import { cuantos, dinero, fecha, NIVEL } from '@/lib/zona-textos';
 import { CharlaReto } from './CharlaReto';
 import type { HacerReto } from './contexto';
-import { Estrellas, Marca, Vacio } from './Piezas';
+import { Marca, Vacio } from './Piezas';
 import { VerPropuesta } from './VerPropuesta';
 
 /** Las propuestas, una al lado de otra y con las mismas filas. */
@@ -13,15 +13,34 @@ export function Comparar({ z, hacer, ocupado }: { z: RetoAbierto; hacer: HacerRe
   const [elige, setElige] = useState<string | null>(null);
   const filas = r.candidaturas.flatMap((c) => {
     const p = presentada(c);
-    return p ? [{ c, p, fama: z.proveedores[c.id]! }] : [];
+    return p ? [{ c, p, nivel: z.proveedores[c.id]! }] : [];
   });
+  // Quien pregunta antes de proponer, o se ha retirado: también hay que poder contestarle.
+  const preguntas = r.candidaturas
+    .filter((c) => !presentada(c))
+    .map((c) => (
+      <section key={c.id} aria-label={`Preguntas de ${c.proveedor.nombre}`} className="estrecha">
+        <h2>{c.proveedor.nombre} pregunta</h2>
+        <CharlaReto
+          r={r}
+          hilo={c.id}
+          parte="cliente"
+          etiqueta={`Respuesta para ${c.proveedor.nombre}`}
+          enviar={(texto) => hacer({ tipo: 'mensaje', candidaturaId: c.id, texto })}
+          ocupado={ocupado}
+        />
+      </section>
+    ));
   if (!filas.length)
     return (
-      <Vacio>
-        {r.estado === 'abierto'
-          ? 'Todavía no hay propuestas. Landu las revisa primero y te avisa cuando puedas verlas.'
-          : 'Este reto se cerró sin propuestas.'}
-      </Vacio>
+      <>
+        <Vacio>
+          {r.estado === 'abierto'
+            ? 'Todavía no hay propuestas. Landu las revisa primero y te avisa cuando puedas verlas.'
+            : 'Este reto se cerró sin propuestas.'}
+        </Vacio>
+        {preguntas}
+      </>
     );
   const fechas = filas.map(({ p }) => p.entregas.at(-1)!.vence).sort();
   const costes = filas.map(({ p }) => primerAnoCent(p)).sort((a, b) => a - b);
@@ -54,19 +73,7 @@ export function Comparar({ z, hacer, ocupado }: { z: RetoAbierto; hacer: HacerRe
         </>
       ),
     ],
-    [
-      'Valoración en Landu',
-      ({ fama }) =>
-        fama.nota === null ? (
-          'Todavía con pocas valoraciones'
-        ) : (
-          <span className="fama">
-            <b>{nota(fama.nota)}</b> <Estrellas nota={fama.nota} />
-          </span>
-        ),
-    ],
-    ['Nivel', ({ fama }) => NIVEL.proveedor[fama.nivel]],
-    ['Entregas a tiempo', ({ fama }) => (fama.aTiempo === null ? 'Sin datos' : `${fama.aTiempo} %`)],
+    ['Nivel en Landu', ({ nivel }) => NIVEL.proveedor[nivel]],
   ];
   return (
     <section aria-label="Propuestas">
@@ -74,7 +81,8 @@ export function Comparar({ z, hacer, ocupado }: { z: RetoAbierto; hacer: HacerRe
       {r.estado === 'abierto' ? (
         <p className="entradilla">
           Landu las ha revisado. Los precios van sin IVA. Al elegir sabréis quién es cada uno, y el proyecto no empieza
-          hasta que los dos aceptéis el acuerdo.
+          hasta que los dos aceptéis el acuerdo. El nivel resume las notas de otros clientes, si entrega a tiempo y si
+          le quedan incidencias sin resolver.
         </p>
       ) : null}
       <div className="comparar" style={{ '--n': filas.length } as React.CSSProperties}>
@@ -132,6 +140,7 @@ export function Comparar({ z, hacer, ocupado }: { z: RetoAbierto; hacer: HacerRe
           />
         </details>
       ))}
+      {preguntas}
     </section>
   );
 }

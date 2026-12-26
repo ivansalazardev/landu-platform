@@ -236,6 +236,15 @@ test('cancelar: antes de aceptar basta uno; después, los dos, y sin dejar entre
   g.hace('cliente', notas.cliente(4)).no('cliente', { tipo: 'aprobar', entregaId: 'b' }, /está cancelado/);
   assert.equal(calcularRelaciones([g.p], 'cliente', new Set())[0]!.enMarcha, 0);
 
+  // Si se aprueba la última entrega con la petición sin contestar, el proyecto termina: ya no hay nada que cancelar.
+  const fin = guion().firmado().entrega('a').hace('cliente', { tipo: 'cancelar', motivo: 'x' }).entrega('b');
+  assert.deepEqual(
+    tareas(fin.p, fin.ahora).map((t) => t.que),
+    ['valorar', 'valorar'],
+  );
+  fin.no('proveedor', { tipo: 'contestar_cancelacion', acepta: true }, /Nadie ha pedido/);
+  assert.equal(resumir(fin.p, 'cliente', fin.ahora).estado, 'terminado');
+
   const tarde = guion().firmado().en('2027-01-25T10:00:00Z').hace('cliente', { tipo: 'cancelar', motivo: 'x' });
   tarde.hace('proveedor', { tipo: 'contestar_cancelacion', acepta: true });
   assert.equal(calcularReputacion([tarde.p], 'proveedor', tarde.ahora).aTiempo.porcentaje, 0, 'ya iba tarde');

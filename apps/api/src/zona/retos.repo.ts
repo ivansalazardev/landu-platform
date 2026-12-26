@@ -28,6 +28,7 @@ interface FilaCandidatura {
   invitada: boolean;
   desde: Date;
   rechazo: Candidatura['rechazo'];
+  retiradas: number;
 }
 interface FilaPropuesta {
   candidatura_id: string;
@@ -150,6 +151,7 @@ export class RetosRepo {
         invitada: x.invitada,
         desde: x.desde.toISOString(),
         rechazo: x.rechazo,
+        retiradas: x.retiradas,
         propuestas: versiones(x.id).map((p) => ({
           ...p.datos,
           vuelta: p.vuelta,
@@ -177,9 +179,9 @@ export class RetosRepo {
   private async guardar(c: Consulta, antes: RetoZona, r: RetoZona): Promise<void> {
     for (const x of r.candidaturas) {
       await c.query(
-        `INSERT INTO candidaturas (id, reto_id, proveedor_id, invitada, desde, rechazo) VALUES ($1, $2, $3, $4, $5, $6)
-         ON CONFLICT (id) DO UPDATE SET invitada = $4, rechazo = $6`,
-        [x.id, r.id, x.proveedor.id, x.invitada, x.desde, x.rechazo],
+        `INSERT INTO candidaturas (id, reto_id, proveedor_id, invitada, desde, rechazo, retiradas)
+         VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (id) DO UPDATE SET invitada = $4, rechazo = $6, retiradas = $7`,
+        [x.id, r.id, x.proveedor.id, x.invitada, x.desde, x.rechazo, x.retiradas],
       );
       const p = x.propuestas.at(-1);
       if (!p) continue;

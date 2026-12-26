@@ -5,7 +5,7 @@ import { DB } from '../retos/retos.service';
 import { AvisosService, ENLACE_MS, huella, secreto } from './avisos.service';
 import { transaccion } from './transaccion';
 
-const BIENVENIDA = {
+export const BIENVENIDA = {
   asunto: 'Ya puedes entrar en Landu',
   texto: 'Landu te ha dado acceso a tu zona: tus retos, propuestas, proyectos e incidencias, en un solo sitio.',
 };

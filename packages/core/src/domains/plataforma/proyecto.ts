@@ -257,6 +257,8 @@ function aplicar(p: Proyecto, autor: Autor, accion: Accion | AccionLandu, ctx: C
         e.estado = 'aprobada';
         const siguiente = n.entregas[n.entregas.indexOf(e) + 1];
         if (siguiente) siguiente.estado = 'en_curso';
+        // Terminado, ya no queda nada que cancelar.
+        else if (terminado(n)) n.cancelacion = null;
       }
       envio.revisadoAt = at;
       envio.revisadoPor = ctx.persona;

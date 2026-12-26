@@ -85,6 +85,14 @@ test('un reto entero: ficha anónima, propuestas evaluadas, comparación y elecc
   await enMesa.getByRole('button', { name: 'Pasárselo' }).click();
   await expect(enMesa.getByRole('button', { name: 'Pasárselo' })).toBeHidden();
   await revisar(mesa, 'panel');
+  // La pregunta llega antes que ninguna propuesta, y se puede contestar.
+  await cliente.reload();
+  const pregunta = cliente.getByRole('region', { name: 'Preguntas de Proveedor A' });
+  await expect(pregunta).toContainText('¿Llegan también por teléfono?');
+  await pregunta.getByLabel('Respuesta para Proveedor A').fill('No, solo por correo.');
+  await pregunta.getByRole('button', { name: 'Enviar' }).click();
+  await expect(pregunta).toContainText('Landu lo lee antes de pasarlo');
+  await revisar(cliente, 'pregunta sin propuestas');
   for (const nombre of EQUIPOS) {
     const caja = enMesa.getByRole('article', { name: nombre });
     await caja.getByRole('button', { name: 'Presentar al cliente' }).click();
@@ -116,6 +124,27 @@ test('un reto entero: ficha anónima, propuestas evaluadas, comparación y elecc
   await expect(paginas[0]!.getByText('Eligió otra propuesta')).toBeVisible();
   expect(await paginas[0]!.content()).not.toContain(CLIENTE);
   expect(errores).toEqual([]);
+});
+
+test('si Landu cierra un reto, el cliente lee por qué', async ({ browser }) => {
+  const { pide } = await landu();
+  const nombre = `Cliente de cierre ${Date.now()}`;
+  const { empresas } = await pide('/empresas', { nombre, parte: 'cliente' });
+  const clienteId = empresas.find((e: { nombre: string }) => e.nombre === nombre).id as string;
+  const ficha = { titulo: 'Reto que no sigue', descripcion: 'Un reto de prueba que no sigue adelante.' };
+  const { id } = await pide('/retos', {
+    entranteId: null,
+    clienteId,
+    clienteNuevo: '',
+    ficha: { ...ficha, alcance: '', sector: '', zona: '', presupuesto: '' },
+    paraTodos: true,
+    proponerAntes: '2098-12-01',
+  });
+  await pide(`/retos/${id}/acciones`, { tipo: 'cerrar', motivo: 'Ningún equipo encaja con este plazo.' });
+  const page = await entrarEnZona(browser, pide, clienteId, 'Ana Prueba');
+  await page.goto(`/zona/retos/${id}`);
+  await expect(page.getByText('Ningún equipo encaja con este plazo.')).toBeVisible();
+  await revisar(page, 'reto cerrado');
 });
 
 test('el cliente consulta ayudas por provincia', async ({ browser }) => {

@@ -89,6 +89,7 @@ export function PanelRetos({
         <AbrirReto
           key={abre.de?.id ?? ''}
           de={abre.de}
+          hayCorreo={datos.hayCorreo}
           clientes={datos.empresas.filter((e) => e.parte === 'cliente')}
           ocupado={ocupado}
           cerrar={() => setAbre(null)}
@@ -139,12 +140,14 @@ const enDosSemanas = () => new Date(Date.now() + 14 * 86_400_000).toISOString().
 
 function AbrirReto({
   de,
+  hayCorreo,
   clientes,
   crear,
   cerrar,
   ocupado,
 }: {
   de: RetoEntranteResumen | null;
+  hayCorreo: boolean;
   clientes: EmpresaPanel[];
   crear: (a: AltaReto) => Promise<boolean>;
   cerrar: () => void;
@@ -218,6 +221,13 @@ function AbrirReto({
       </div>
       <CamposFicha id="r-" ficha={ficha} cambiar={setFicha} />
       <ParaTodos si={paraTodos} cambiar={setParaTodos} />
+      {clienteId ? null : (
+        <p className="nota-pie">
+          {de && hayCorreo
+            ? `${de.nombre} (${de.email}) recibirá un enlace para entrar y revisarla.`
+            : `Para que pueda publicarla, ${de ? `da acceso a ${de.nombre} (${de.email})` : 'da acceso a alguien de la empresa'} después, en Empresas.`}
+        </p>
+      )}
       <div className="botones">
         <button type="submit" className="boton" disabled={ocupado}>
           Enviar al cliente para que la publique

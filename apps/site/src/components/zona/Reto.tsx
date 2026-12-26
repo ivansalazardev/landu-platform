@@ -2,14 +2,14 @@ import type { RetoAbierto } from '@landu/contracts';
 import type { AccionReto, FichaReto, Parte, RetoZona } from '@landu/core';
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
-import { fecha, SITUACION } from '@/lib/zona-textos';
+import { fecha, NIVEL, SITUACION } from '@/lib/zona-textos';
 import { resumirReto } from '@landu/core';
 import { CharlaReto } from './CharlaReto';
 import { Comparar } from './Comparar';
 import { Ir, type HacerReto } from './contexto';
 import { EnviarTexto } from './EnviarTexto';
 import { FormPropuesta } from './FormPropuesta';
-import { Fama, Marca } from './Piezas';
+import { Marca } from './Piezas';
 import { VerPropuesta } from './VerPropuesta';
 
 export function Reto({
@@ -157,6 +157,12 @@ function DelCliente({ z, hacer, ocupado, error }: Props) {
   return (
     <>
       {error}
+      {r.estado === 'cerrado' && r.motivoCierre ? (
+        <div className="salida">
+          <b>Por qué se cerró</b>
+          <p className="con-saltos">{r.motivoCierre}</p>
+        </div>
+      ) : null}
       <Comparar z={z} hacer={hacer} ocupado={ocupado} />
       <details className="caso">
         <summary>
@@ -215,11 +221,13 @@ function DelProveedor({ z, hacer, ocupado, error }: Props) {
   const ultima = mia?.propuestas.at(-1);
   const e = ultima?.evaluacion;
   const elegido = r.elegidaId !== null;
+  // También con el plazo de proponer terminado.
+  const puedeIrse = r.estado === 'abierto' && mia && !mia.rechazo && e?.resultado !== 'descartada';
   return (
     <>
       <div className="con-quien quien-es">
         <b>{r.cliente.nombre}</b>
-        {z.cliente ? <Fama de={z.cliente} parte="cliente" /> : null}
+        {z.cliente ? <Marca tono={z.cliente === 'nuevo' ? 'neutro' : 'bien'}>{NIVEL.cliente[z.cliente]}</Marca> : null}
       </div>
       {elegido ? null : (
         <p className="nota-pie">
@@ -267,12 +275,14 @@ function DelProveedor({ z, hacer, ocupado, error }: Props) {
           }}
         />
       ) : null}
-      {z.puedeProponer && abre === null ? (
+      {(z.puedeProponer || puedeIrse) && abre === null ? (
         <div className="botones">
-          <button type="button" className={ultima ? 'boton suave' : 'boton'} onClick={() => setAbre('propuesta')}>
-            {ultima ? 'Enviar otra versión' : 'Preparar una propuesta'}
-          </button>
-          {mia && !mia.rechazo ? (
+          {z.puedeProponer ? (
+            <button type="button" className={ultima ? 'boton suave' : 'boton'} onClick={() => setAbre('propuesta')}>
+              {ultima ? 'Enviar otra versión' : 'Preparar una propuesta'}
+            </button>
+          ) : null}
+          {puedeIrse ? (
             <button type="button" className="boton suave" onClick={() => setAbre('no')}>
               {ultima ? 'Retirarme' : 'No me encaja'}
             </button>

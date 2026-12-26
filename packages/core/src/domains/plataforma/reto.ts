@@ -28,6 +28,8 @@ export interface Candidatura {
   invitada: boolean;
   desde: string;
   rechazo: { motivo: string; at: string } | null;
+  /** Cuántas versiones retiró al irse. Si vuelve, solo cuentan las siguientes. */
+  retiradas: number;
   /** Todas las versiones, de la más antigua a la última. */
   propuestas: PropuestaEnviada[];
 }
@@ -97,7 +99,7 @@ const enPlazo = (r: RetoZona, ahora: Date) => diaMadrid(ahora) <= r.proponerAnte
 export const presentada = (c: Candidatura): PropuestaEnviada | null =>
   c.rechazo || c.propuestas.at(-1)?.evaluacion?.resultado === 'descartada'
     ? null
-    : (c.propuestas.filter((p) => p.evaluacion?.resultado === 'presentada').at(-1) ?? null);
+    : (c.propuestas.filter((p) => p.vuelta > c.retiradas && p.evaluacion?.resultado === 'presentada').at(-1) ?? null);
 /** Se puede proponer dentro de plazo y también después, si Landu ha devuelto la última para corregirla. */
 export function puedeProponer(r: RetoZona, c: Candidatura | undefined, ahora: Date): boolean {
   const ultima = c?.propuestas.at(-1)?.evaluacion?.resultado;
@@ -152,6 +154,7 @@ export function actuarReto(r: RetoZona, quien: Quien, accion: AccionReto | Accio
       invitada: false,
       desde: at,
       rechazo: null,
+      retiradas: 0,
       propuestas: [],
     };
     n.candidaturas.push(nueva);
@@ -190,6 +193,7 @@ export function actuarReto(r: RetoZona, quien: Quien, accion: AccionReto | Accio
           invitada: true,
           desde: at,
           rechazo: null,
+          retiradas: 0,
           propuestas: [],
         });
       return n;
@@ -233,6 +237,7 @@ export function actuarReto(r: RetoZona, quien: Quien, accion: AccionReto | Accio
       const c = mia();
       exige(n.estado === 'abierto' && !c.rechazo, 'Ya no se puede contestar a este reto.');
       c.rechazo = { motivo: accion.motivo, at };
+      c.retiradas = c.propuestas.length;
       return n;
     }
 

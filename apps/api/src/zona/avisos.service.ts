@@ -59,7 +59,7 @@ export class AvisosService {
         await c.query(
           `INSERT INTO avisos (persona_id, da_acceso, asunto, texto, ruta)
            SELECT p.id, FALSE, $1::text, $2::text, $3::text FROM personas p JOIN empresas e ON e.id = p.empresa_id WHERE ${filtro}
-             AND NOT EXISTS (SELECT 1 FROM avisos x WHERE x.persona_id = p.id AND x.enviado_at IS NULL
+             AND NOT EXISTS (SELECT 1 FROM avisos x WHERE x.persona_id = p.id AND x.enviado_at IS NULL AND x.intentos < ${INTENTOS}
                              AND x.asunto = $1 AND x.ruta = $3)`,
           [...datos, valor],
         );

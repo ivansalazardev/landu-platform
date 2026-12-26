@@ -216,6 +216,12 @@ test('Landu evalúa antes de que el cliente vea la propuesta', () => {
   g.hace(UNO, { tipo: 'rechazar', motivo: 'Sin equipo libre' });
   assert.equal(presentada(g.r.candidaturas[0]!), null, 'quien se retira ya no se puede elegir');
   assert.equal(resumirReto(g.ve(UNO)!, 'proveedor', g.ahora).situacion, 'rechazado');
+  // Si vuelve con otra versión, la que retiró no revive mientras Landu evalúa la nueva.
+  g.propone(UNO, { cuotaMesCent: 0 });
+  assert.equal(presentada(g.r.candidaturas[0]!), null);
+  g.no(CLIENTE, { tipo: 'elegir', candidaturaId: c, vuelta: 2 }, /no está disponible/);
+  g.evalua('presentada');
+  assert.equal(presentada(g.r.candidaturas[0]!)!.vuelta, 3);
 });
 
 test('de la propuesta elegida sale el acuerdo, y si no se acepta se puede elegir otra', () => {

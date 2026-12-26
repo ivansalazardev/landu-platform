@@ -77,7 +77,7 @@ export function avisosDeProyecto(antes: Proyecto | null, p: Proyecto, ahora: Dat
   return lista;
 }
 
-export function avisosDeReto(antes: RetoZona | null, r: RetoZona, ahora: Date): Aviso[] {
+export function avisosDeReto(antes: RetoZona | null, r: RetoZona, ahora: Date, deLandu = false): Aviso[] {
   const clave = (t: TareaReto) => `${t.que}|${t.empresaId}`;
   const previas = new Set(antes ? tareasReto(antes, ahora).map(clave) : []);
   const texto = `Reto «${r.titulo}».`;
@@ -95,6 +95,7 @@ export function avisosDeReto(antes: RetoZona | null, r: RetoZona, ahora: Date): 
     pon({ proveedoresSalvo: r.candidaturas.map((c) => c.proveedor.id) }, 'Hay un reto nuevo', plazo(r.proponerAntes));
   if (r.estado === 'abierto' && antes?.estado === 'elegido')
     pon(cliente, 'El acuerdo no ha salido adelante: puedes elegir otra propuesta');
+  if (r.estado === 'cerrado' && deLandu) pon(cliente, 'El reto se ha cerrado', ' Dentro te contamos por qué.');
 
   for (const c of r.candidaturas) {
     const suya = { empresaId: c.proveedor.id };

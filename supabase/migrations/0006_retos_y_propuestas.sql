@@ -68,6 +68,8 @@ CREATE TABLE candidaturas (
     invitada BOOLEAN NOT NULL,
     desde TIMESTAMPTZ NOT NULL,
     rechazo JSONB,
+    -- Versiones retiradas al irse: si vuelve, no se pueden elegir.
+    retiradas INTEGER NOT NULL DEFAULT 0,
     orden BIGINT GENERATED ALWAYS AS IDENTITY,
     UNIQUE (reto_id, proveedor_id)
 );

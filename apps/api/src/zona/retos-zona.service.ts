@@ -22,6 +22,7 @@ import {
 } from '@landu/core';
 import type { Conexion, DbConnection } from '@landu/db';
 import { DB } from '../retos/retos.service';
+import { BIENVENIDA } from './altas.service';
 import { avisosDeProyecto, avisosDeReto } from './avisos';
 import { AvisosService } from './avisos.service';
 import { FamaService } from './fama.service';
@@ -78,7 +79,7 @@ export class RetosZonaService {
     const reto = r && this.ver(yo, r);
     if (!r || !reto) throw new NotFoundException();
     if (yo.parte === 'proveedor') {
-      const cliente = (await this.fama.publicas([r.cliente.id], 'cliente'))(r.cliente.id);
+      const cliente = (await this.fama.publicas([r.cliente.id], 'cliente'))(r.cliente.id).nivel;
       return { reto, cliente, proveedores: {}, puedeProponer: puedeProponer(reto, reto.candidaturas[0], new Date()) };
     }
     const visibles = new Set(reto.candidaturas.map((c) => c.id));
@@ -91,7 +92,7 @@ export class RetosZonaService {
       reto,
       cliente: null,
       puedeProponer: false,
-      proveedores: Object.fromEntries(suyos.map((c) => [c.id, publicas(c.proveedor.id)])),
+      proveedores: Object.fromEntries(suyos.map((c) => [c.id, publicas(c.proveedor.id).nivel])),
     };
   }
 
@@ -135,7 +136,9 @@ export class RetosZonaService {
     };
   }
 
+  /** Si el cliente es nuevo y escribió desde la web, se le da acceso: si no, nadie podría publicar la ficha. */
   async crear(a: AltaReto): Promise<{ id: string }> {
+    let correo: string | null = null;
     const id = await this.repo.transaccion(async (c) => {
       const cliente = a.clienteId
         ? await this.empresa(c, a.clienteId, 'cliente')
@@ -150,26 +153,38 @@ export class RetosZonaService {
           'La ficha dice quién es el cliente. Quita el nombre de la empresa, correos, webs y teléfonos.',
         );
       if (a.entranteId) {
-        const { rowCount } = await c.query(
-          'SELECT 1 FROM retos_entrantes e WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM retos WHERE entrante_id = e.id) FOR UPDATE',
+        const { rows } = await c.query<{ datos: RetoEntrante }>(
+          'SELECT e.datos FROM retos_entrantes e WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM retos WHERE entrante_id = e.id) FOR UPDATE',
           [a.entranteId],
         );
-        if (!rowCount) throw new ConflictException('Ese reto ya está abierto en la plataforma.');
+        if (!rows[0]) throw new ConflictException('Ese reto ya está abierto en la plataforma.');
+        if (!a.clienteId) {
+          const { nombre, email } = rows[0].datos;
+          const alta = await c.query(
+            'INSERT INTO personas (empresa_id, nombre, correo) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
+            [cliente.id, nombre, email.toLowerCase()],
+          );
+          if (!alta.rowCount)
+            throw new ConflictException('Quien envió este reto ya entra con otra empresa. Elígela en la lista.');
+          correo = email;
+        }
       }
       const nuevo = await this.repo.insertar(c, a, cliente.id);
       await this.avisos.apuntar(c, avisosDeReto(null, (await this.repo.uno(nuevo, c))!, new Date()));
       return nuevo;
     });
+    if (correo) await this.avisos.mandarEnlace(correo, BIENVENIDA.asunto, BIENVENIDA.texto);
     this.avisos.empezar();
     return { id };
   }
 
   actuarLandu(id: string, p: PeticionRetoLandu): Promise<RetoZona> {
-    return this.cambiar(id, async (actual, c) => {
+    const hacer = async (actual: RetoZona, c: Conexion) => {
       const accion: AccionRetoLandu =
         p.tipo === 'invitar' ? { tipo: 'invitar', proveedor: await this.empresa(c, p.proveedorId, 'proveedor') } : p;
       return actuarReto(actual, { parte: 'landu' }, accion, this.contexto('Landu'));
-    });
+    };
+    return this.cambiar(id, hacer, true);
   }
 
   // ---------- Común ----------
@@ -183,12 +198,16 @@ export class RetosZonaService {
     return rows[0];
   }
 
-  private async cambiar(id: string, hacer: (r: RetoZona, c: Conexion) => Promise<RetoZona>): Promise<RetoZona> {
+  private async cambiar(
+    id: string,
+    hacer: (r: RetoZona, c: Conexion) => Promise<RetoZona>,
+    deLandu = false,
+  ): Promise<RetoZona> {
     try {
       const r = await this.repo.transaccion(async (c) => {
         const cambio = await this.repo.cambiar(c, id, (actual) => hacer(actual, c));
         if (!cambio) throw new NotFoundException();
-        await this.avisos.apuntar(c, avisosDeReto(cambio.antes, cambio.despues, new Date()));
+        await this.avisos.apuntar(c, avisosDeReto(cambio.antes, cambio.despues, new Date(), deLandu));
         return cambio.despues;
       });
       this.avisos.empezar();

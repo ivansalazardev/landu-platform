@@ -40,7 +40,7 @@ const DUDAS: [string, string][] = [
   ],
   [
     '¿Qué pasa después de firmar?',
-    'Las entregas, las incidencias y las valoraciones se llevan en Landu. Quien cumple mejora su nivel, y el cliente ve esa reputación cuando compara propuestas.',
+    'Las entregas, las incidencias y las valoraciones se llevan en Landu. Quien cumple mejora su nivel, y el cliente ve ese nivel cuando compara propuestas.',
   ],
   [
     '¿También para software propio?',

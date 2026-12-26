@@ -169,11 +169,17 @@ test('del reto anónimo al acuerdo, contra PostgreSQL', async (t) => {
     const delata = { ...nuevo, ficha: { ...FICHA, alcance: 'En Conservas Nora usan Excel.' } };
     assert.equal((await landu('POST', '/retos', delata)).estado, 409, 'la ficha no puede decir de quién es');
     assert.equal((await panel()).empresas.length, 2, 'y no deja un cliente a medias');
+    await llegan();
     assert.equal((await landu('POST', '/retos', { ...nuevo, clienteNuevo: '' })).estado, 400);
     const id = ((await landu('POST', '/retos', nuevo)).cuerpo as { id: string }).id;
     assert.equal((await landu('POST', '/retos', nuevo)).estado, 409, 'el mismo reto no se abre dos veces');
     let p = await panel();
     assert.deepEqual(p.entrantes, []);
+    assert.deepEqual(
+      await llegan(),
+      ['ana@nora.example: Tu reto está listo para que lo revises', 'ana@nora.example: Ya puedes entrar en Landu'],
+      'quien escribió desde la web recibe su acceso',
+    );
     const clienteId = p.empresas.find((e) => e.parte === 'cliente')!.id;
     const acceso = { persona: 'Ana Real', correo: 'Ana@Nora.example' };
     assert.equal((await landu('POST', `/empresas/${clienteId}/accesos`, acceso)).estado, 201);
@@ -235,7 +241,9 @@ test('del reto anónimo al acuerdo, contra PostgreSQL', async (t) => {
         { id: '', nombre: 'Proveedor B' },
       ],
     );
-    assert.equal(comparar.proveedores[c1]!.nivel, 'nuevo');
+    // Solo el nivel: la nota exacta o cuántas valoraciones tiene dirían quién es a quien ya lo conoce.
+    assert.deepEqual(comparar.proveedores, { [c1]: 'nuevo', [c2]: 'nuevo' });
+    assert.equal((await ve(equipoUno)).cliente, 'nuevo');
     for (const secreto of ['Equipo Uno', 'Marta', 'uno.example'])
       assert.equal(JSON.stringify(comparar).includes(secreto), false, secreto);
 
@@ -309,6 +317,17 @@ test('del reto anónimo al acuerdo, contra PostgreSQL', async (t) => {
     await db.pool.query('UPDATE avisos SET probar_at = now()');
     avisos.empezar();
     assert.deepEqual(await llegan(), ['marta@uno.example: Landu te invita a un reto']);
+
+    // Un aviso que se dio por perdido no impide que salgan los siguientes, aunque sean iguales.
+    await db.pool.query(
+      `INSERT INTO avisos (persona_id, da_acceso, asunto, texto, ruta, intentos)
+       SELECT id, FALSE, 'El reto se ha cerrado', '', $1, 8 FROM personas WHERE correo = 'ana@nora.example'`,
+      [`retos/${id2}`],
+    );
+    await landu('POST', `/retos/${id2}/acciones`, { tipo: 'cerrar', motivo: 'No hay proveedores que encajen.' });
+    assert.deepEqual(await llegan(), ['ana@nora.example: El reto se ha cerrado']);
+    const cerrado = (await cliente('GET', `/retos/${id2}`)).cuerpo as RetoAbierto;
+    assert.equal(cerrado.reto.motivoCierre, 'No hay proveedores que encajen.');
 
     // Quien no quiere avisos de retos nuevos no los recibe.
     assert.equal(((await equipoUno('GET', '/inicio')).cuerpo as InicioZona).avisarRetos, true);
