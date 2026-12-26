@@ -3,7 +3,7 @@
 Web pública para empresas de cualquier sector. No depende de `apps/web`.
 
 - `/`: elegir un tipo de reto, calcular su coste anual y enviar el reto.
-  La portada lleva un vídeo propio (`public/portada.mp4`) y debajo hay soluciones de ejemplo (`Demos.tsx`).
+  La portada lleva un montaje de vídeos de Pexels (`public/portada.mp4`; clips 4293548, 3248994, 6804109 y 6558514) y debajo hay soluciones de ejemplo (`Demos.tsx`).
   Todos los datos son inventados.
 - `/hoja-ejemplo`: hoja completa de una empresa inventada, para enseñar.
 - `/oportunidades`: para proveedores. Retos de Landu y licitaciones públicas, siempre separados. Las

@@ -56,8 +56,8 @@ a { color: inherit; text-underline-offset: 3px; }
 .cabecera .boton { min-height: 44px; padding-inline: 16px; font-size: 0.95rem; }
 
 .portada { position: relative; isolation: isolate; display: grid; align-items: center; min-height: min(760px, calc(100svh - 68px)); background: var(--noche); color: #fff; overflow: clip; }
-.portada video { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 78% 50%; translate: 5% 0; }
-.portada::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, var(--noche) 5%, rgb(6 24 28 / 0.86) 42%, rgb(6 24 28 / 0) 52%); }
+.portada video { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 78% 50%; }
+.portada::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgb(6 24 28 / 0.95) 8%, rgb(6 24 28 / 0.78) 40%, rgb(6 24 28 / 0.05) 72%); }
 .portada > div { padding-block: 48px; }
 .portada h1 { max-width: 10em; font-size: clamp(2.3rem, 4vw, 3.6rem); }
 .portada p { margin-top: 22px; max-width: min(40ch, 38vw); color: #d3e2e4; font-size: 1.15rem; }
@@ -264,7 +264,7 @@ legend { font-size: 1.35rem; padding: 0; margin-bottom: 16px; }
   .portada { min-height: 0; align-items: end; }
   .portada > div { padding-block: min(64vw, 360px) 76px; }
   .portada p { max-width: 42ch; }
-  .portada video { height: min(74vw, 440px); translate: none; }
+  .portada video { height: min(74vw, 440px); }
   .portada::before { background: linear-gradient(rgb(6 24 28 / 0) min(40vw, 220px), var(--noche) min(74vw, 438px)); }
   .soluciones, .relato > li, .relato > li:nth-child(even) { grid-template-columns: minmax(0, 1fr); }
   .relato > li:nth-child(even) .pantalla { order: 0; }
