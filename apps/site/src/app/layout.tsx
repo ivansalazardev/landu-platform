@@ -2,15 +2,15 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import './globals.css';
 
-export const viewport: Viewport = { themeColor: '#0e4d58' };
+export const viewport: Viewport = { themeColor: '#06181c' };
 
 export const metadata: Metadata = {
   title: {
-    default: 'Landu: ¿qué reto tiene tu empresa sin resolver?',
+    default: 'Landu: especialistas en IA para problemas complejos',
     template: '%s · Landu',
   },
   description:
-    'Calcula lo que cuesta un reto de tu empresa y llévate una hoja con qué tecnología encaja y qué preguntar a un proveedor.',
+    'Cuéntanos el reto de tu empresa. Te ayudamos a definirlo, te presentamos a dos o tres equipos de IA y tecnología y seguimos contigo cuando ya está en marcha.',
   // Borrador: fuera de los buscadores hasta que se decida publicarlo.
   robots: { index: false, follow: false },
 };

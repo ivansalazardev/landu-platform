@@ -3,8 +3,8 @@
 Web pública para empresas de cualquier sector. No depende de `apps/web`.
 
 - `/`: elegir un tipo de reto, calcular su coste anual y enviar el reto.
-  La portada es una maqueta animada (`Escena.tsx`, dibujada con `lib/isometria.ts`). Sin imágenes externas; se queda
-  quieta si el sistema pide menos movimiento.
+  La animación son 180 hilos en WebGL (`Hilos.tsx`, formas en `lib/hilos.ts`): el nudo es el problema y las demás
+  formas, su solución. Se queda quieta si el sistema pide menos movimiento.
 - `/hoja-ejemplo`: hoja completa de una empresa inventada, para enseñar.
 - `/oportunidades`: para proveedores. Retos de Landu y licitaciones públicas, siempre separados. Las
   licitaciones se eligen a mano en `src/lib/licitaciones.ts` y desaparecen al vencer su plazo.

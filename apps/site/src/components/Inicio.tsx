@@ -1,8 +1,13 @@
 import { RUTAS } from '@/lib/rutas';
-import { AlVer } from './AlVer';
 import { Constructor } from './Constructor';
-import { PASOS } from './Dibujos';
-import { Escena } from './Escena';
+import { Portada } from './Portada';
+import { Relato } from './Relato';
+
+const EXIGENCIAS = [
+  ['Que ya haya resuelto algo parecido', 'Nos enseña el caso y hablamos con quien lo encargó.'],
+  ['Que funcione con tus datos', 'Empieza con una prueba pequeña y un resultado que se puede medir.'],
+  ['Que entienda tu negocio', 'Si el reto pide también a alguien de fuera de la tecnología, forma parte del equipo.'],
+];
 
 const DUDAS = [
   [
@@ -27,29 +32,26 @@ const DUDAS = [
 export function Inicio() {
   return (
     <>
-      <section className="portada">
+      <Portada />
+
+      <section className="exigencia">
         <div className="ancho">
-          <div className="portada-texto">
-            <h1>¿Qué reto tiene tu empresa sin resolver?</h1>
-            <p>
-              Calcula lo que os cuesta hoy, compara dos o tres proveedores tecnológicos y sigue con Landu cuando el
-              proyecto ya está en marcha.
-            </p>
-            <div className="acciones">
-              <a className="boton claro" href={RUTAS.calcular}>
-                Calcular el coste
-              </a>
-              <a href={RUTAS.ejemplo}>Ver una hoja de ejemplo</a>
-            </div>
-          </div>
-          <Escena />
+          <h2>Qué le exigimos a cada especialista</h2>
+          <ul>
+            {EXIGENCIAS.map(([t, d]) => (
+              <li key={t}>
+                <h3>{t}</h3>
+                <p>{d}</p>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
       <section className="ancho bloque" id="tu-reto">
-        <h2>Vuestro reto, en una hoja</h2>
+        <h2>Empieza por ponerle cifra</h2>
         <p className="entrada">
-          Se va rellenando mientras escribes. Puedes quedarte ahí. Si la envías, una persona la revisa y te la devuelve
+          Tu hoja se va rellenando mientras escribes. Puedes quedarte ahí. Si la envías, una persona la revisa y te la devuelve
           en 3 días laborables, con las ayudas públicas que podrían encajar.
         </p>
         <Constructor />
@@ -62,21 +64,7 @@ export function Inicio() {
             Lo difícil llega después: plazos que se mueven, entregas a medias y soporte que no contesta. Landu sigue ahí
             durante toda la relación.
           </p>
-          <ol>
-            {PASOS.map((p) => (
-              <li key={p.titulo}>
-                <AlVer className="dibujo">
-                  <svg viewBox="0 0 400 300" style={{ background: p.fondo }} aria-hidden="true">
-                    {p.dibujo}
-                  </svg>
-                </AlVer>
-                <div>
-                  <h3>{p.titulo}</h3>
-                  <p>{p.texto}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
+          <Relato />
         </div>
       </section>
 
@@ -94,7 +82,7 @@ export function Inicio() {
 
       <section className="proveedores">
         <div className="ancho">
-          <h2>¿Tienes una solución tecnológica para empresas?</h2>
+          <h2>¿Eres especialista en IA o tecnología?</h2>
           <div>
             <p>
               De momento hablamos con cada proveedor uno a uno y solo le llamamos cuando hay un reto que encaja, con

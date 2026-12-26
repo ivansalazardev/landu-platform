@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import { enviarReto, type ResultadoEnvio } from '@/lib/enviar-reto';
 import { FECHAS, PLANTILLAS, PRESUPUESTOS, PROBLEMAS, PROVINCIAS, SECTORES } from '@/lib/problemas';
 import { Cifra } from './Cifra';
-import { IconoReto } from './Dibujos';
+import { IconoReto } from './IconoReto';
 import { Hoja } from './Hoja';
 
 const VACIO = {
