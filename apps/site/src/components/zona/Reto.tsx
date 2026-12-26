@@ -6,13 +6,11 @@ import { fecha, SITUACION } from '@/lib/zona-textos';
 import { resumirReto } from '@landu/core';
 import { CharlaReto } from './CharlaReto';
 import { Comparar } from './Comparar';
-import { Ir } from './contexto';
+import { Ir, type HacerReto } from './contexto';
 import { EnviarTexto } from './EnviarTexto';
 import { FormPropuesta } from './FormPropuesta';
 import { Fama, Marca } from './Piezas';
 import { VerPropuesta } from './VerPropuesta';
-
-export type HacerReto = (a: AccionReto) => Promise<boolean>;
 
 export function Reto({
   api,

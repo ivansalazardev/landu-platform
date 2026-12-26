@@ -3,8 +3,8 @@ import { presentada, primerAnoCent, totalCent } from '@landu/core';
 import { useState, type ReactNode } from 'react';
 import { cuantos, dinero, fecha, NIVEL, nota } from '@/lib/zona-textos';
 import { CharlaReto } from './CharlaReto';
+import type { HacerReto } from './contexto';
 import { Estrellas, Marca, Vacio } from './Piezas';
-import type { HacerReto } from './Reto';
 import { VerPropuesta } from './VerPropuesta';
 
 /** Las propuestas, una al lado de otra y con las mismas filas. */
