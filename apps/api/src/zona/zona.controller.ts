@@ -37,7 +37,10 @@ const COOKIE = 'landu_zona';
 const sesionDe = (cookies: string | undefined) =>
   new RegExp(`(?:^|;\\s*)${COOKIE}=([\\w-]{43})(?:;|$)`).exec(cookies ?? '')?.[1] ?? null;
 
-/** La zona de cada empresa. La sesión va en una cookie que el código de la página no puede leer. */
+/**
+ * La zona de cada empresa. La sesión va en una cookie que el código de la página no puede leer.
+ * Es `SameSite=Lax`: la web y el servicio tienen que publicarse bajo el mismo dominio (`x.es` y `api.x.es`).
+ */
 @Controller('zona')
 export class ZonaController {
   constructor(

@@ -16,7 +16,15 @@ import { COOKIE_SEGURA, PlataformaController, ZonaController } from './zona/zona
 import { ZonaService } from './zona/zona.service';
 
 const REINTENTO_MS = 5 * 60_000;
-const esSensible = (url: string) => /^\/(retos|(panel|zona)\/entrar)\/?(\?|$)/.test(url);
+interface Peticion {
+  url: string;
+  ip: string;
+  headers: Record<string, string | string[] | undefined>;
+  routeOptions?: { url?: string };
+}
+const SENSIBLES = ['/retos', '/panel/entrar', '/zona/entrar'];
+/** Se mira la ruta que atiende la petición, no la dirección escrita: `%65ntrar` es `entrar`. */
+const sensible = (req: Peticion) => SENSIBLES.find((r) => r === req.routeOptions?.url?.replace(/\/$/, ''));
 
 /**
  * Servicio de la web: recibe los retos y sostiene la zona privada. Arranca aparte de `main.ts` para no
@@ -64,12 +72,12 @@ export async function crearRetosApp(
   });
   await app.register(rateLimit as unknown as Parameters<typeof app.register>[0], {
     // Enviar retos y probar claves va muy limitado; leer y guardar en el panel, menos.
-    max: (req: { url: string }) => (esSensible(req.url) ? 10 : 300),
+    max: (req: Peticion) => (sensible(req) ? 10 : 300),
     timeWindow: '10 minutes',
     allowList: (req: { url: string }) => req.url === '/health',
-    keyGenerator: (req: { url: string; ip: string; headers: Record<string, string | string[] | undefined> }) => {
+    keyGenerator: (req: Peticion) => {
       const real = config.IP_HEADER ? req.headers[config.IP_HEADER] : undefined;
-      return `${esSensible(req.url) ? req.url.split('?')[0] : 'resto'}:${typeof real === 'string' ? real : req.ip}`;
+      return `${sensible(req) ?? 'resto'}:${typeof real === 'string' ? real : req.ip}`;
     },
   });
 

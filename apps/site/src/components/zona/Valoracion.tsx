@@ -2,7 +2,7 @@ import { CRITERIOS, terminado, type Valoracion as Nota } from '@landu/core';
 import { useState } from 'react';
 import { CRITERIO, fecha } from '@/lib/zona-textos';
 import { Estrellas, Vacio } from './Piezas';
-import type { PropsPestana } from './Proyecto';
+import type { PropsPestana } from './contexto';
 
 const PALABRA = ['', 'Muy mal', 'Mal', 'Normal', 'Bien', 'Muy bien'];
 

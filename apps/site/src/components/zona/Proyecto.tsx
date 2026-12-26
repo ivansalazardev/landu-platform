@@ -5,6 +5,7 @@ import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
 import { cuantos, dinero, ENTREGA, fecha, fechaHora, PARTE, plazo, tareaEn } from '@/lib/zona-textos';
 import { Ir } from './contexto';
 import { Entregas } from './Entregas';
+import type { PropsPestana } from './contexto';
 import { EnviarTexto } from './EnviarTexto';
 import { Incidencias } from './Incidencias';
 import { Fama, Marca, Vacio } from './Piezas';
@@ -18,14 +19,6 @@ const PESTANAS = [
   ['incidencias', 'Incidencias'],
   ['valoracion', 'Valoración'],
 ] as const;
-
-export interface PropsPestana {
-  z: ProyectoZona;
-  parte: Parte;
-  /** Devuelve si ha ido bien. */
-  hacer: (a: Accion) => Promise<boolean>;
-  ocupado: boolean;
-}
 
 export function Proyecto({
   api,
@@ -78,7 +71,7 @@ export function Proyecto({
       const conflicto = e instanceof ErrorZona && e.estado === 409;
       if (conflicto) await cargar();
       else if (e instanceof ErrorZona && e.estado === 401) await alCambiar();
-      setAviso((e as Error).message || 'No se ha podido guardar. Prueba otra vez en un momento.');
+      setAviso((e instanceof ErrorZona && e.message) || 'No se ha podido guardar. Prueba otra vez en un momento.');
       return false;
     } finally {
       setOcupado(false);

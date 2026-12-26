@@ -4,7 +4,7 @@ import { dinero, ENTREGA, fecha, plazo } from '@/lib/zona-textos';
 import { Ir } from './contexto';
 import { EnviarTexto } from './EnviarTexto';
 import { Marca } from './Piezas';
-import type { PropsPestana } from './Proyecto';
+import type { PropsPestana } from './contexto';
 
 export function Entregas(props: PropsPestana) {
   const { proyecto: p, tareas } = props.z;

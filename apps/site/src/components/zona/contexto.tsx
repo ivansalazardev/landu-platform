@@ -1,4 +1,15 @@
+import type { ProyectoZona } from '@landu/contracts';
+import type { Accion, Parte } from '@landu/core';
 import { createContext, useContext, type MouseEvent, type ReactNode } from 'react';
+
+/** Lo que recibe cada pestaña de un proyecto. */
+export interface PropsPestana {
+  z: ProyectoZona;
+  parte: Parte;
+  /** Devuelve si ha ido bien. */
+  hacer: (a: Accion) => Promise<boolean>;
+  ocupado: boolean;
+}
 
 interface Navegacion {
   /** Dirección completa de una pantalla de la zona. */

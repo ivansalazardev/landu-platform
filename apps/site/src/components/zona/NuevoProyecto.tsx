@@ -34,6 +34,13 @@ export function NuevoProyecto({
   const pon = (c: Partial<typeof INICIAL>) => setF((x) => ({ ...x, ...c }));
   const linea = (i: number, c: Partial<Linea>) => setLineas((l) => l.map((x, j) => (j === i ? { ...x, ...c } : x)));
 
+  const cerrar = () => {
+    setF(INICIAL);
+    setLineas([VACIA]);
+    setError('');
+    setAbierto(false);
+  };
+
   async function enviar() {
     const entregas = lineas.map((l) => ({
       titulo: l.titulo,
@@ -48,11 +55,7 @@ export function NuevoProyecto({
     if (entregas.some((e, i) => i > 0 && entregas[i - 1]!.vence > e.vence))
       return setError('Las entregas van por orden de fecha.');
     setError('');
-    if (await crear({ ...f, entregas })) {
-      setF(INICIAL);
-      setLineas([VACIA]);
-      setAbierto(false);
-    }
+    if (await crear({ ...f, entregas })) cerrar();
   }
 
   const empresa = (campo: 'clienteId' | 'proveedorId', parte: 'cliente' | 'proveedor', nombre: string) => (
@@ -149,6 +152,15 @@ export function NuevoProyecto({
               onChange={(e) => linea(i, { vence: e.target.value })}
             />
           </div>
+          {lineas.length > 1 ? (
+            <button
+              type="button"
+              className="enlace quitar"
+              onClick={() => setLineas((l) => l.filter((_, j) => j !== i))}
+            >
+              Quitar esta entrega
+            </button>
+          ) : null}
           <div className="campo ancha">
             <label htmlFor={`c${i}`}>Se da por buena si (una condición por línea)</label>
             <textarea
@@ -173,7 +185,7 @@ export function NuevoProyecto({
         <button type="submit" className="boton" disabled={ocupado}>
           Crear el proyecto
         </button>
-        <button type="button" className="boton suave" onClick={() => setAbierto(false)}>
+        <button type="button" className="boton suave" onClick={cerrar}>
           Cancelar
         </button>
       </div>

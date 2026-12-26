@@ -14,7 +14,16 @@ export function Entrar() {
   const [enlace, setEnlace] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [entrando, setEntrando] = useState(false);
-  useEffect(() => setEnlace(location.hash.slice(1)), []);
+  useEffect(() => {
+    const leer = () => {
+      setEnlace(location.hash.slice(1));
+      setError('');
+    };
+    leer();
+    // Pegar un enlace nuevo en la misma pestaña no recarga la página.
+    window.addEventListener('hashchange', leer);
+    return () => window.removeEventListener('hashchange', leer);
+  }, []);
 
   async function entrar() {
     setEntrando(true);

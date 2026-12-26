@@ -15,6 +15,8 @@ export type Tono = 'bien' | 'ojo' | 'mal' | 'neutro';
 const TZ = 'Europe/Madrid';
 const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('es-ES', { timeZone: TZ, ...o });
 const dia = fmt({ day: 'numeric', month: 'long' });
+const diaConAno = fmt({ day: 'numeric', month: 'long', year: 'numeric' });
+const ano = fmt({ year: 'numeric' });
 const diaCorto = fmt({ day: 'numeric', month: 'short' });
 const conHora = fmt({ day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const semana = fmt({ weekday: 'long', day: 'numeric', month: 'long' });
@@ -22,15 +24,19 @@ const hora = fmt({ hour: '2-digit', minute: '2-digit' });
 /** Las fechas sin hora se leen a mediodía para que no cambien de día. */
 const leer = (f: string) => new Date(f.length === 10 ? `${f}T12:00:00Z` : f);
 
-export const fecha = (f: string) => dia.format(leer(f));
+/** Con el año cuando no es el actual: en un acuerdo no puede quedar la duda. */
+export const fecha = (f: string) => {
+  const d = leer(f);
+  return (ano.format(d) === ano.format(new Date()) ? dia : diaConAno).format(d);
+};
 export const fechaCorta = (f: string) => diaCorto.format(leer(f));
 export const fechaHora = (f: string) => conHora.format(leer(f));
 export const mesCorto = (m: string) => fmt({ month: 'short' }).format(leer(`${m}-15`));
 
 export function plazo(antesDe: string, vencida: boolean): string {
   const d = leer(antesDe);
-  if (vencida) return `El plazo terminó el ${dia.format(d)}`;
-  if (antesDe.length === 10) return `Para el ${semana.format(d)}`;
+  if (vencida) return `El plazo terminó el ${fecha(antesDe)}`;
+  if (antesDe.length === 10) return `Para el ${fecha(antesDe)}`;
   if (dia.format(d) === dia.format(new Date())) return `Hoy, antes de las ${hora.format(d)}`;
   return `Hasta el ${semana.format(d)}${hora.format(d) === '23:59' ? '' : ` a las ${hora.format(d)}`}`;
 }

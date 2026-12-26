@@ -9,6 +9,7 @@ export const RetosConfigSchema = z
     PORT: z.coerce.number().int().min(1).max(65535).default(4000),
     HOST: z.string().min(1).default('0.0.0.0'),
     DATABASE_URL: z.string().min(1),
+    /** La web y el servicio van bajo el mismo dominio (`x.es` y `api.x.es`): si no, no se puede entrar en la zona. */
     CORS_ORIGIN: z.string().min(1),
     /** Cabecera en la que el alojamiento pone la IP real, p. ej. `fly-client-ip`. */
     IP_HEADER: z.preprocess(vacioEsAusente, z.string().toLowerCase().optional()),

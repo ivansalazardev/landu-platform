@@ -3,7 +3,7 @@ import { useId, useState } from 'react';
 import { fecha, fechaHora, INCIDENCIA, plazo, TIPO } from '@/lib/zona-textos';
 import { EnviarTexto } from './EnviarTexto';
 import { Marca, Vacio } from './Piezas';
-import type { PropsPestana } from './Proyecto';
+import type { PropsPestana } from './contexto';
 
 const PASOS = ['Abierta', 'Contestada', 'Mediación', 'Cerrada'];
 const paso = (i: Incidencia) =>
@@ -144,7 +144,11 @@ function Ficha({ i, z, parte, hacer, ocupado }: PropsPestana & { i: Incidencia }
               etiqueta="Qué sigue sin estar resuelto"
               boton="Pedir que medie Landu"
               ocupado={ocupado}
-              enviar={(texto) => hacer({ tipo: 'mediar', incidenciaId: i.id, texto })}
+              enviar={async (texto) => {
+                const bien = await hacer({ tipo: 'mediar', incidenciaId: i.id, texto });
+                if (bien) setMediar(false);
+                return bien;
+              }}
             />
           ) : (
             <EnviarTexto

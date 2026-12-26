@@ -90,6 +90,7 @@ test('un proyecto entero: acuerdo, incidencia con mediación, entrega y valoraci
   await cliente.getByLabel('Qué sigue sin estar resuelto').fill('Sigue igual');
   await cliente.getByRole('button', { name: 'Pedir que medie Landu' }).click();
   await expect(cliente.getByText('Media Landu')).toBeVisible();
+  await expect(cliente.getByLabel('Añadir algo más')).toBeVisible();
 
   const mesa = await (await browser.newContext()).newPage();
   await mesa.addInitScript((s) => sessionStorage.setItem('landu-panel-sesion', s), sesion);
@@ -97,7 +98,7 @@ test('un proyecto entero: acuerdo, incidencia con mediación, entrega y valoraci
   const caso = mesa.getByRole('article').filter({ hasText: 'Sigue igual' }).first();
   await caso.getByLabel(/Salida que propones/).fill('Se arregla esta semana');
   await caso.getByRole('button', { name: 'Proponer' }).click();
-  await expect(mesa.getByText('Sigue igual')).toHaveCount(0);
+  await expect(caso.getByText(/Has propuesto: Se arregla esta semana/)).toBeVisible();
 
   for (const p of [cliente, equipo]) {
     await abrir(p, 'Incidencias');

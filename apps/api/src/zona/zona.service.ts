@@ -59,18 +59,18 @@ export class ZonaService {
 
   /** El enlace sirve una vez. Devuelve el secreto de la sesión, que solo conoce el navegador. */
   async entrar(enlace: string): Promise<string> {
-    const { rows } = await this.db.pool.query<{ empresa_id: string; persona: string }>(
-      `UPDATE accesos SET usado_at = now() WHERE enlace_hash = $1 AND usado_at IS NULL AND caduca_at > now()
-       RETURNING empresa_id, persona`,
-      [huella(enlace)],
-    );
-    if (!rows[0]) throw new UnauthorizedException();
     const sesion = secreto();
-    await this.db.pool.query('DELETE FROM sesiones WHERE caduca_at < now()');
-    await this.db.pool.query(
-      'INSERT INTO sesiones (sesion_hash, empresa_id, persona, caduca_at) VALUES ($1, $2, $3, $4)',
-      [huella(sesion), rows[0].empresa_id, rows[0].persona, new Date(Date.now() + SESION_MS)],
+    // En una sola orden: si algo falla, el enlace no se gasta.
+    const { rowCount } = await this.db.pool.query(
+      `WITH usado AS (
+         UPDATE accesos SET usado_at = now() WHERE enlace_hash = $1 AND usado_at IS NULL AND caduca_at > now()
+         RETURNING empresa_id, persona
+       )
+       INSERT INTO sesiones (sesion_hash, empresa_id, persona, caduca_at) SELECT $2, empresa_id, persona, $3 FROM usado`,
+      [huella(enlace), huella(sesion), new Date(Date.now() + SESION_MS)],
     );
+    if (!rowCount) throw new UnauthorizedException();
+    await this.db.pool.query('DELETE FROM sesiones WHERE caduca_at < now()');
     return sesion;
   }
 
@@ -171,7 +171,9 @@ export class ZonaService {
     return {
       empresas,
       proyectos: proyectos.map((p) => ({ ...resumir(p, 'cliente', ahora), cliente: p.cliente.nombre })),
-      mediaciones: proyectos.filter((p) => tareas(p, ahora).some((t) => t.para === 'landu')),
+      mediaciones: proyectos.filter((p) =>
+        p.incidencias.some((i) => i.estado === 'mediacion' || i.estado === 'propuesta'),
+      ),
     };
   }
 

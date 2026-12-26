@@ -75,7 +75,10 @@ export const AltaAccesoSchema = z.object({
 const Fecha = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .refine((f) => new Date(`${f}T00:00:00Z`).toISOString().startsWith(f), 'Esa fecha no existe.');
+  .refine((f) => {
+    const d = new Date(`${f}T00:00:00Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(f);
+  }, 'Esa fecha no existe.');
 export const AltaProyectoSchema = z.object({
   titulo: z.string().trim().min(3, 'Ponle un título.').max(160),
   resumen: z.string().trim().max(2000),
@@ -137,6 +140,6 @@ export interface EmpresaPanel {
 export interface PlataformaPanel {
   empresas: EmpresaPanel[];
   proyectos: (ResumenProyecto & { cliente: string })[];
-  /** Proyectos con una incidencia que espera a Landu. */
+  /** Proyectos con una incidencia en mediación, también mientras se contesta a la salida propuesta. */
   mediaciones: Proyecto[];
 }

@@ -86,6 +86,10 @@ test('la zona privada contra PostgreSQL', async (t) => {
     assert.equal((await landu('POST', '/proyectos', desordenado)).estado, 400);
     const negativo = { ...alta, entregas: [{ ...alta.entregas[0], importeCent: -1 }] };
     assert.equal((await landu('POST', '/proyectos', negativo)).estado, 400);
+    for (const vence of ['2099-13-01', '', '20270-01-01']) {
+      const mala = { ...alta, entregas: [{ ...alta.entregas[0], vence }] };
+      assert.equal((await landu('POST', '/proyectos', mala)).estado, 400, vence);
+    }
     const imposible = { ...alta, entregas: [{ ...alta.entregas[0], vence: '2099-02-31' }] };
     assert.equal((await landu('POST', '/proyectos', imposible)).estado, 400);
 
@@ -184,6 +188,8 @@ test('la zona privada contra PostgreSQL', async (t) => {
     });
     assert.equal((propuesta.cuerpo as Proyecto).incidencias[0]!.estado, 'propuesta');
     await bien(cliente, { tipo: 'contestar_medida', incidenciaId: inc, acepta: true });
+    const espera = (await landu('GET', '')).cuerpo as PlataformaPanel;
+    assert.equal(espera.mediaciones.length, 1, 'Landu la sigue viendo hasta que se cierra');
     z = await bien(proveedor, { tipo: 'contestar_medida', incidenciaId: inc, acepta: true });
     assert.equal(z.proyecto.incidencias[0]!.estado, 'resuelta');
     assert.equal(z.proyecto.mensajes.length, 6);
@@ -223,6 +229,14 @@ test('la zona privada contra PostgreSQL', async (t) => {
     assert.equal((confia.cuerpo as RelacionZona[])[0]!.aprobadoCent, 1_500_050);
     const deja = await cliente('PUT', `/relaciones/${ids['Equipo Uno']}`, { confianza: false });
     assert.equal((deja.cuerpo as RelacionZona[])[0]!.confianza, false);
+
+    // Escribir la dirección de otra forma no salta el límite de intentos.
+    const intentos: number[] = [];
+    for (let i = 0; i < 11; i += 1) {
+      const headers = { 'x-ip-prueba': 'insistente' };
+      intentos.push((await pide('POST', '/panel/%65ntrar', headers, { clave: 'otra' })).estado);
+    }
+    assert.equal(intentos.at(-1), 429);
 
     assert.equal((await cliente('POST', '/salir')).estado, 204);
     assert.equal((await cliente('GET', '/inicio')).estado, 401, 'al salir, la sesión deja de valer');

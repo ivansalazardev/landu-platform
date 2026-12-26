@@ -1,7 +1,7 @@
 'use client';
 
 import type { AltaEmpresa, PlataformaPanel } from '@landu/contracts';
-import { estaAbierta, type AccionLandu, type Parte, type Proyecto } from '@landu/core';
+import { type AccionLandu, type Incidencia, type Parte, type Proyecto } from '@landu/core';
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorApi } from '@/lib/panel-api';
 import { plataformaApi, type PlataformaApi } from '@/lib/plataforma-api';
@@ -12,6 +12,7 @@ import { EnviarTexto } from './EnviarTexto';
 import { NuevoProyecto } from './NuevoProyecto';
 import { Fama, Marca, Vacio } from './Piezas';
 
+const enMediacion = (i: Incidencia) => i.estado === 'mediacion' || i.estado === 'propuesta';
 const SESION = 'landu-panel-sesion';
 
 /** Lo que hace Landu: mediar, y dar de alta empresas, accesos y proyectos. */
@@ -118,14 +119,19 @@ export function Plataforma({
             <section aria-label="Mediaciones">
               <h2>Mediaciones</h2>
               {datos.mediaciones.length ? (
-                datos.mediaciones.map((p) => (
-                  <Mediacion
-                    key={p.id}
-                    p={p}
-                    ocupado={ocupado}
-                    hacer={(a) => hacer(() => api.actuar(sesion, p.id, p.version, a))}
-                  />
-                ))
+                datos.mediaciones.flatMap((p) =>
+                  p.incidencias
+                    .filter(enMediacion)
+                    .map((i) => (
+                      <Mediacion
+                        key={i.id}
+                        p={p}
+                        i={i}
+                        ocupado={ocupado}
+                        hacer={(a) => hacer(() => api.actuar(sesion, p.id, p.version, a))}
+                      />
+                    )),
+                )
               ) : (
                 <Vacio>Nadie ha pedido que medie Landu.</Vacio>
               )}
@@ -193,75 +199,82 @@ export function Plataforma({
 
 function Mediacion({
   p,
+  i,
   hacer,
   ocupado,
 }: {
   p: Proyecto;
+  i: Incidencia;
   hacer: (a: AccionLandu) => Promise<boolean>;
   ocupado: boolean;
 }) {
   const [cerrando, setCerrando] = useState(false);
   const [responsable, setResponsable] = useState<Parte | ''>('');
-  return p.incidencias
-    .filter((i) => estaAbierta(i) && i.estado === 'mediacion')
-    .map((i) => (
-      <article key={i.id} className="caso" aria-label={TIPO[i.tipo]}>
-        <span className="fila">
-          <b className="titulo">{TIPO[i.tipo]}</b>
-          <span>Abierta el {fecha(i.abiertaAt)}</span>
-        </span>
-        <p>
-          {p.titulo}: {p.cliente.nombre} (cliente) y {p.proveedor.nombre} (proveedor)
+  const propuesta = i.estado === 'propuesta';
+  return (
+    <article className="caso" aria-label={TIPO[i.tipo]}>
+      <span className="fila">
+        <b className="titulo">{TIPO[i.tipo]}</b>
+        <span>Abierta el {fecha(i.abiertaAt)}</span>
+      </span>
+      <p>
+        {p.titulo}: {p.cliente.nombre} (cliente) y {p.proveedor.nombre} (proveedor)
+      </p>
+      <ol className="charla">
+        {p.mensajes
+          .filter((m) => m.incidenciaId === i.id)
+          .map((m) => (
+            <li key={m.id} className={m.de === 'landu' ? 'mio' : ''}>
+              <span>
+                {m.persona}, {PARTE[m.de].toLowerCase()}. {fechaHora(m.at)}
+              </span>
+              <p>{m.texto}</p>
+            </li>
+          ))}
+      </ol>
+      {propuesta ? (
+        <p className="aviso">
+          Has propuesto: {i.medida} Falta que lo acepte{' '}
+          {(['cliente', 'proveedor'] as const)
+            .filter((x) => !i.acepta[x])
+            .map((x) => p[x].nombre)
+            .join(' y ')}
+          .
         </p>
-        <ol className="charla">
-          {p.mensajes
-            .filter((m) => m.incidenciaId === i.id)
-            .map((m) => (
-              <li key={m.id} className={m.de === 'landu' ? 'mio' : ''}>
-                <span>
-                  {m.persona}, {PARTE[m.de].toLowerCase()}. {fechaHora(m.at)}
-                </span>
-                <p>{m.texto}</p>
-              </li>
-            ))}
-        </ol>
-        {cerrando ? (
-          <>
-            <div className="campo">
-              <label htmlFor={`r${i.id}`}>A quién se le cuenta en su reputación</label>
-              <select
-                id={`r${i.id}`}
-                value={responsable}
-                onChange={(e) => setResponsable(e.target.value as Parte | '')}
-              >
-                <option value="">A ninguno de los dos</option>
-                <option value="proveedor">Al proveedor</option>
-                <option value="cliente">Al cliente</option>
-              </select>
-            </div>
-            <EnviarTexto
-              etiqueta="Por qué se cierra (lo leen los dos)"
-              boton="Cerrar sin solución"
-              ocupado={ocupado}
-              enviar={(motivo) =>
-                hacer({ tipo: 'cerrar_sin_acuerdo', incidenciaId: i.id, motivo, responsable: responsable || null })
-              }
-            />
-          </>
-        ) : (
+      ) : null}
+      {cerrando ? (
+        <>
+          <div className="campo">
+            <label htmlFor={`r${i.id}`}>A quién se le cuenta en su reputación</label>
+            <select id={`r${i.id}`} value={responsable} onChange={(e) => setResponsable(e.target.value as Parte | '')}>
+              <option value="">A ninguno de los dos</option>
+              <option value="proveedor">Al proveedor</option>
+              <option value="cliente">Al cliente</option>
+            </select>
+          </div>
           <EnviarTexto
-            etiqueta="Salida que propones (tienen que aceptarla los dos)"
-            boton="Proponer"
-            maximo={1000}
+            etiqueta="Por qué se cierra (lo leen los dos)"
+            boton="Cerrar sin solución"
             ocupado={ocupado}
-            enviar={(medida) => hacer({ tipo: 'proponer', incidenciaId: i.id, medida })}
+            enviar={(motivo) =>
+              hacer({ tipo: 'cerrar_sin_acuerdo', incidenciaId: i.id, motivo, responsable: responsable || null })
+            }
           />
-        )}
-        <button type="button" className="enlace" onClick={() => setCerrando((v) => !v)}>
-          {cerrando ? 'Volver a proponer una salida' : 'No hay acuerdo posible'}
-        </button>
-      </article>
-    ));
+        </>
+      ) : propuesta ? null : (
+        <EnviarTexto
+          etiqueta="Salida que propones (tienen que aceptarla los dos)"
+          boton="Proponer"
+          maximo={1000}
+          ocupado={ocupado}
+          enviar={(medida) => hacer({ tipo: 'proponer', incidenciaId: i.id, medida })}
+        />
+      )}
+      <button type="button" className="enlace" onClick={() => setCerrando((v) => !v)}>
+        {cerrando ? 'Volver' : 'No hay acuerdo posible'}
+      </button>
+    </article>
+  );
 }
 
 function Acceso({ crear, alFallar }: { crear: (persona: string) => Promise<string>; alFallar: (e: unknown) => void }) {

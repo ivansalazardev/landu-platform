@@ -133,6 +133,28 @@ export const estaAbierta = (i: Incidencia) => i.estado !== 'resuelta' && i.estad
 export const bloqueada = (p: Proyecto, entregaId: string) =>
   p.incidencias.some((i) => i.de === 'cliente' && i.entregaId === entregaId && estaAbierta(i));
 
+/** Las que quedaron abiertas al terminar. Las posteriores no cuentan: si no, abrir una serviría para callar al otro. */
+function pendientesDeCerrar(p: Proyecto): boolean {
+  const fin = p.entregas.at(-1)?.envios.at(-1)?.revisadoAt ?? '';
+  return p.incidencias.some((i) => estaAbierta(i) && i.abiertaAt <= fin);
+}
+
+/**
+ * Día que se le puede exigir al proveedor: el acordado más lo que el cliente se haya pasado revisando.
+ * `null` si cuando pudo empezar ya había vencido.
+ */
+export function fechaExigible(p: Proyecto, e: Entrega): string | null {
+  const previas = p.entregas.slice(0, p.entregas.indexOf(e));
+  const dia = (at: string) => Date.parse(diaMadrid(at));
+  const retraso = previas
+    .flatMap((x) => x.envios)
+    .reduce((s, v) => s + (v.revisadoAt ? Math.max(0, dia(v.revisadoAt) - dia(v.revisarAntes)) : 0), 0);
+  const limite = new Date(Date.parse(e.vence) + retraso).toISOString().slice(0, 10);
+  const firmas = [p.firmas.cliente?.at ?? '', p.firmas.proveedor?.at ?? ''].sort();
+  const empieza = previas.length ? previas.at(-1)!.envios.at(-1)?.revisadoAt : firmas[1];
+  return empieza && diaMadrid(empieza) > limite ? null : limite;
+}
+
 /** Cuándo se cierran las valoraciones: si uno ya ha valorado, el otro no puede dejarlo en suspenso. */
 export function cierreValoraciones(p: Proyecto): string | null {
   const { cliente, proveedor } = p.valoraciones;
@@ -296,7 +318,7 @@ function aplicar(p: Proyecto, autor: Autor, accion: Accion | AccionLandu, ctx: C
     case 'valorar': {
       exige(autor !== 'landu' && !n.valoraciones[autor], 'Ya has enviado tu valoración.');
       exige(terminado(n), 'Se valora al terminar el proyecto.');
-      exige(!n.incidencias.some(estaAbierta), 'Antes hay que cerrar las incidencias abiertas.');
+      exige(!pendientesDeCerrar(n), 'Antes hay que cerrar las incidencias abiertas.');
       exige(!valoracionesVisibles(n, ctx.ahora), 'El plazo para valorar este proyecto ha terminado.');
       const claves: readonly string[] = CRITERIOS[autor];
       exige(
@@ -394,11 +416,11 @@ export function tareas(p: Proyecto, ahora: Date): Tarea[] {
       for (const x of partes) if (!i.acepta[x]) pon(x, 'contestar_medida', 'incidencias', i.medida ?? '');
   }
   for (const e of p.entregas) {
-    if (e.estado === 'en_curso') pon('proveedor', 'enviar', 'entregas', e.titulo, e.vence);
+    if (e.estado === 'en_curso') pon('proveedor', 'enviar', 'entregas', e.titulo, fechaExigible(p, e));
     if (e.estado === 'cambios') pon('proveedor', 'corregir', 'entregas', e.titulo);
     if (e.estado === 'enviada') pon('cliente', 'revisar', 'entregas', e.titulo, e.envios.at(-1)!.revisarAntes);
   }
-  if (terminado(p) && !p.incidencias.some(estaAbierta) && !valoracionesVisibles(p, ahora))
+  if (terminado(p) && !pendientesDeCerrar(p) && !valoracionesVisibles(p, ahora))
     for (const x of partes) if (!p.valoraciones[x]) pon(x, 'valorar', 'valoracion', '', cierreValoraciones(p));
   return lista;
 }

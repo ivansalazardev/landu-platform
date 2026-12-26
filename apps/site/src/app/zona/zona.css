@@ -1308,6 +1308,10 @@
   padding: 0 12px 0 0;
   font-size: 1rem;
 }
+.linea .quitar {
+  justify-self: start;
+  align-self: end;
+}
 .linea .ancha {
   grid-column: 1 / -1;
 }

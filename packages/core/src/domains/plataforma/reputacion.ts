@@ -2,6 +2,7 @@ import { diaMadrid } from './plazos.js';
 import {
   CRITERIOS,
   estaAbierta,
+  fechaExigible,
   firmado,
   otraParte,
   terminado,
@@ -96,7 +97,7 @@ interface Cumplimiento {
   at: number;
   bien: boolean;
 }
-/** Del proveedor, si la primera versión llegó el día acordado. Del cliente, si revisó en plazo. */
+/** Del proveedor, si la primera versión llegó en su fecha. Del cliente, si revisó en plazo. */
 function cumplimientos(proyectos: Proyecto[], parte: Parte, ahora: Date): Cumplimiento[] {
   const hoy = diaMadrid(ahora);
   const lista = proyectos.flatMap((p) =>
@@ -108,9 +109,11 @@ function cumplimientos(proyectos: Proyecto[], parte: Parte, ahora: Date): Cumpli
           return limite < ahora.getTime() ? [{ at: limite, bien: false }] : [];
         });
       }
+      const limite = fechaExigible(p, e);
+      if (limite === null) return [];
       const primero = e.envios[0];
-      if (primero) return [{ at: Date.parse(primero.enviadoAt), bien: diaMadrid(primero.enviadoAt) <= e.vence }];
-      return e.estado === 'en_curso' && e.vence < hoy ? [{ at: ahora.getTime(), bien: false }] : [];
+      if (primero) return [{ at: Date.parse(primero.enviadoAt), bien: diaMadrid(primero.enviadoAt) <= limite }];
+      return e.estado === 'en_curso' && limite < hoy ? [{ at: ahora.getTime(), bien: false }] : [];
     }),
   );
   return lista.sort((a, b) => a.at - b.at);

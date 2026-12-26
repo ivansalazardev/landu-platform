@@ -114,7 +114,17 @@ export function Panel({ api = panelApi, sesionInicial = '' }: { api?: PanelApi; 
       <header className="panel-cabecera">
         <LanduLogo size="sm" tone="dark" />
         <h1>{retos ? (porRevisar === 1 ? '1 reto por revisar' : `${porRevisar} retos por revisar`) : 'Retos'}</h1>
-        <a href="/panel/plataforma">Plataforma</a>
+        <a
+          href="/panel/plataforma"
+          onClick={async (e) => {
+            // Lo que esté a medias se guarda antes de salir.
+            if (!ficha.current) return;
+            e.preventDefault();
+            if (await ficha.current.guardarSiHaceFalta()) location.assign('/panel/plataforma');
+          }}
+        >
+          Plataforma
+        </a>
         <button type="button" className="enlace" onClick={() => void cargar()}>
           Actualizar
         </button>

@@ -116,16 +116,21 @@ export class ProyectosRepo {
 
   private async transaccion<T>(hacer: (c: Conexion) => Promise<T>): Promise<T> {
     const c = await this.db.pool.connect();
+    // Mientras está reservada, un corte de la base de datos avisa aquí; sin esto, tiraría el servicio.
+    let corte: Error | undefined;
+    const alCortarse = (e: Error) => (corte = e);
+    c.on('error', alCortarse);
     try {
       await c.query('BEGIN');
       const r = await hacer(c);
       await c.query('COMMIT');
       return r;
     } catch (e) {
-      await c.query('ROLLBACK');
+      await c.query('ROLLBACK').catch((error: Error) => (corte = error));
       throw e;
     } finally {
-      c.release();
+      c.off('error', alCortarse);
+      c.release(corte);
     }
   }
 

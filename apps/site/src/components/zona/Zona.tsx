@@ -56,6 +56,7 @@ export function Zona({
 }) {
   const [datos, setDatos] = useState<InicioZona | null>(null);
   const [estado, setEstado] = useState<'cargando' | 'fuera' | 'error' | 'bien'>('cargando');
+  const [noSale, setNoSale] = useState(false);
   const [subida, setSubida] = useState(false);
   const cabeza = useRef<HTMLElement>(null);
   const primera = useRef(true);
@@ -105,7 +106,13 @@ export function Zona({
 
   const { yo, tareas } = datos;
   const salir = async () => {
-    await api.salir().catch(() => undefined);
+    try {
+      await api.salir();
+    } catch {
+      setNoSale(true);
+      return;
+    }
+    setNoSale(false);
     setDatos(null);
     setEstado('fuera');
   };
@@ -143,6 +150,11 @@ export function Zona({
           </div>
         </header>
         <main id="contenido" ref={cabeza} tabIndex={-1}>
+          {noSale ? (
+            <p className="aviso mal" role="alert">
+              No se ha podido cerrar la sesión y sigues dentro. Vuelve a pulsar «Salir».
+            </p>
+          ) : null}
           {subida ? (
             <div className="subida" role="status">
               <b>¡Has subido de nivel!</b>
