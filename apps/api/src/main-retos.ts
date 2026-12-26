@@ -11,12 +11,15 @@ import { HojasController, PanelController } from './retos/panel.controller';
 import { PanelService, PANEL_CLAVE } from './retos/panel.service';
 import { RetosController } from './retos/retos.controller';
 import { DB, ENVIAR_AVISO, RetosService } from './retos/retos.service';
+import { ProyectosRepo } from './zona/proyectos.repo';
+import { COOKIE_SEGURA, PlataformaController, ZonaController } from './zona/zona.controller';
+import { ZonaService } from './zona/zona.service';
 
 const REINTENTO_MS = 5 * 60_000;
-const esSensible = (url: string) => /^\/(retos|panel\/entrar)\/?(\?|$)/.test(url);
+const esSensible = (url: string) => /^\/(retos|(panel|zona)\/entrar)\/?(\?|$)/.test(url);
 
 /**
- * Servicio que recibe los retos de la web. Arranca aparte de `main.ts` para no
+ * Servicio de la web: recibe los retos y sostiene la zona privada. Arranca aparte de `main.ts` para no
  * publicar en internet las rutas de la demo, que no piden identificación.
  */
 @Module({})
@@ -24,10 +27,20 @@ class RetosAppModule {
   static con(config: RetosConfig, enviar: EnviarAviso | null): DynamicModule {
     return {
       module: RetosAppModule,
-      controllers: [HealthController, RetosController, PanelController, HojasController],
+      controllers: [
+        HealthController,
+        RetosController,
+        PanelController,
+        HojasController,
+        PlataformaController,
+        ZonaController,
+      ],
       providers: [
         RetosService,
         PanelService,
+        ProyectosRepo,
+        ZonaService,
+        { provide: COOKIE_SEGURA, useValue: config.NODE_ENV === 'production' },
         { provide: PANEL_CLAVE, useValue: config.PANEL_CLAVE ?? null },
         { provide: DB, useFactory: () => createDbConnection(config.DATABASE_URL) },
         { provide: ENVIAR_AVISO, useValue: enviar },
@@ -44,7 +57,11 @@ export async function crearRetosApp(
   const app = await NestFactory.create<NestFastifyApplication>(RetosAppModule.con(config, enviar), adaptador, {
     logger: config.NODE_ENV === 'test' ? false : ['error', 'warn', 'log'],
   });
-  app.enableCors({ origin: config.CORS_ORIGIN.split(',').map((o) => o.trim()), methods: ['GET', 'POST', 'PUT'] });
+  app.enableCors({
+    origin: config.CORS_ORIGIN.split(',').map((o) => o.trim()),
+    methods: ['GET', 'POST', 'PUT'],
+    credentials: true,
+  });
   await app.register(rateLimit as unknown as Parameters<typeof app.register>[0], {
     // Enviar retos y probar claves va muy limitado; leer y guardar en el panel, menos.
     max: (req: { url: string }) => (esSensible(req.url) ? 10 : 300),
