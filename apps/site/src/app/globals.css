@@ -154,7 +154,7 @@ a { color: inherit; text-underline-offset: 3px; }
 @keyframes pulsar { 50% { transform: scale(0.94); } }
 @keyframes ancho { from { transform: scaleX(0); } }
 @keyframes entrar { from { opacity: 0; transform: translateY(10px); } }
-.solo-lector { position: absolute; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .hoja { background: var(--blanco); color: var(--tinta); padding: clamp(20px, 3vw, 32px); border-radius: 3px; box-shadow: 0 1px 2px rgb(17 19 21 / 0.1), 0 14px 36px rgb(17 19 21 / 0.09); }
 .hoja > header { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 2px solid var(--tinta); font-size: 0.9rem; font-weight: 600; }
@@ -286,7 +286,7 @@ legend { font-size: 1.35rem; padding: 0; margin-bottom: 16px; }
   .portada p { max-width: 42ch; }
   .portada video { height: min(74vw, 440px); }
   .portada::before { background: linear-gradient(rgb(6 24 28 / 0) min(40vw, 220px), var(--noche) min(74vw, 438px)); }
-  .soluciones, .relato > li, .relato > li:nth-child(even) { grid-template-columns: minmax(0, 1fr); }
+  .exigencia ul, .constructor, .ejemplo > div, .dudas, .proveedores > div, .soluciones, .relato > li, .relato > li:nth-child(even) { grid-template-columns: minmax(0, 1fr); }
   .relato > li:nth-child(even) .pantalla { order: 0; }
   .coste-movil { display: block; }
 }
@@ -304,7 +304,8 @@ legend { font-size: 1.35rem; padding: 0; margin-bottom: 16px; }
   .clausulas li { grid-template-columns: minmax(0, 1fr); }
   .pantalla table { font-size: 0.85rem; }
   .pantalla td:not(:last-child) { white-space: nowrap; }
-  .pantalla :is(th, td) { padding-inline: 5px; }
+  .pantalla :is(th, td) { padding-inline: 4px; }
+  .pantalla { padding-inline: 12px; }
   .dos, .cifras, .puertas { grid-template-columns: minmax(0, 1fr); }
   .cabecera nav > a:not(.boton) { display: none; }
   form > .boton { width: 100%; }

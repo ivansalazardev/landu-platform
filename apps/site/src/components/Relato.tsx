@@ -12,7 +12,7 @@ const PASOS: { titulo: string; texto: string; pantalla: ReactNode }[] = [
             <th scope="col">Propuesta</th>
             <th scope="col">A tres años</th>
             <th scope="col">Plazo</th>
-            <th scope="col">Se compromete a</th>
+            <th scope="col">Promete</th>
           </tr>
         </thead>
         <tbody>
