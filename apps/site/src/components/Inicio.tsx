@@ -93,7 +93,8 @@ export function Inicio() {
           <h2>¿Tienes una solución para la industria?</h2>
           <p>
             De momento hablamos con cada proveedor uno a uno y solo le llamamos cuando hay un reto que
-            encaja, con tres candidatos como máximo. Sin cuota y sin preparar propuestas a ciegas.
+            encaja, con tres candidatos como máximo. Sin cuota y sin preparar propuestas a ciegas.{' '}
+            <a href={RUTAS.oportunidades}>Ver retos y licitaciones públicas</a>
           </p>
         </div>
       </section>

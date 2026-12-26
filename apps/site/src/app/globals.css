@@ -237,3 +237,21 @@ legend { font-size: 1.35rem; padding: 0; margin-bottom: 16px; }
   .ficha { padding: 20px 16px 40px; }
   .datos div { grid-template-columns: 110px minmax(0, 1fr); }
 }
+
+.oportunidades h1 { max-width: 16ch; }
+.oportunidades section { margin-top: 56px; }
+.oportunidades .consejo { margin-top: 20px; }
+.filtro { max-width: 280px; margin-top: 28px; }
+.cuantas { margin-top: 18px; color: var(--tinta-2); }
+.licitaciones { list-style: none; margin: 12px 0 0; padding: 0; }
+.licitaciones > li { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px 48px; padding-block: 26px; border-top: 1px solid var(--linea); }
+.licitaciones h3 { font-size: 1.25rem; line-height: 1.25; }
+.licitaciones .organismo { margin: 6px 0 10px; color: var(--tinta-2); }
+.licitaciones dl { margin: 0; display: grid; gap: 6px; align-content: start; }
+.licitaciones dl div { display: grid; grid-template-columns: 130px minmax(0, 1fr); }
+.licitaciones dt { color: var(--tinta-2); font-size: 0.93rem; }
+.licitaciones dd { margin: 0; font-weight: 600; }
+.fuentes { max-width: 75ch; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--linea); color: var(--tinta-2); font-size: 0.9rem; }
+@media (max-width: 760px) {
+  .licitaciones > li { grid-template-columns: minmax(0, 1fr); }
+}

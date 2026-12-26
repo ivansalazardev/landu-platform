@@ -15,6 +15,7 @@ export function Marco({ children }: { children: ReactNode }) {
           </a>
           <nav aria-label="Principal">
             <a href={RUTAS.ejemplo}>Hoja de ejemplo</a>
+            <a href={RUTAS.oportunidades}>Para proveedores</a>
             <a className="boton claro" href={RUTAS.calcular}>
               Calcular el coste
             </a>

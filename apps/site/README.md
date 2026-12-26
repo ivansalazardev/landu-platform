@@ -4,6 +4,8 @@ Web pública para empresas industriales. No depende de `apps/web`.
 
 - `/`: elegir un problema de planta, calcular su coste anual y enviar el reto.
 - `/hoja-ejemplo`: hoja completa de una empresa inventada, para enseñar.
+- `/oportunidades`: para proveedores. Retos de Landu y licitaciones públicas, siempre separados. Las
+  licitaciones se eligen a mano en `src/lib/licitaciones.ts` y desaparecen al vencer su plazo.
 - `/panel`: uso interno. Revisar cada reto, añadir ayudas y preparar la hoja del cliente.
 - `/hoja#<token>`: la hoja que abre el cliente. Quien tenga el enlace puede verla.
 
