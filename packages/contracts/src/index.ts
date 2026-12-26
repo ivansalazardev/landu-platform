@@ -4,3 +4,4 @@ export * from './supply.contracts.js';
 export * from './proposals.contracts.js';
 export * from './scoring.contracts.js';
 export * from './ledger.contracts.js';
+export * from './retos.contracts.js';
