@@ -4,7 +4,8 @@
 
 ## Cómo comprobarlo
 
-<!-- Pasos o prueba que lo demuestran. Capturas en móvil y ordenador si se ve. -->
+<!-- Pasos o prueba que lo demuestran. Capturas en móvil y ordenador si se ve.
+Si hay una página pública nueva: qué pregunta responde. -->
 
 ## Riesgo
 
