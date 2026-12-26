@@ -53,8 +53,8 @@ export function Inicio() {
       <section className="ancho bloque" id="tu-reto">
         <h2>Empieza por ponerle cifra</h2>
         <p className="entrada">
-          Tu hoja se va rellenando mientras escribes. Puedes quedarte ahí. Si la envías, una persona la revisa y te la devuelve
-          en 3 días laborables, con las ayudas públicas que podrían encajar.
+          Tu hoja se va rellenando mientras escribes. Puedes quedarte ahí. Si la envías, una persona la revisa y te la
+          devuelve en 3 días laborables, con las ayudas públicas que podrían encajar.
         </p>
         <Constructor />
       </section>

@@ -27,7 +27,8 @@ export const PROBLEMAS: Record<TipoReto, ContenidoProblema> = {
   tareas: {
     nombre: NOMBRE_TIPO.tareas,
     pregunta: '¿Qué se sigue copiando, revisando o pasando a mano?',
-    ayudaDescripcion: 'Por ejemplo: los pedidos llegan por correo y alguien los copia uno a uno al programa de gestión.',
+    ayudaDescripcion:
+      'Por ejemplo: los pedidos llegan por correo y alguien los copia uno a uno al programa de gestión.',
     campos: HORAS_PERSONAS,
     calculo: 'Personas × horas × coste por hora × 46 semanas',
     soluciones: [
@@ -124,7 +125,8 @@ export const PROBLEMAS: Record<TipoReto, ContenidoProblema> = {
   otro: {
     nombre: NOMBRE_TIPO.otro,
     pregunta: 'Una aplicación nueva, inteligencia artificial, seguridad o cualquier otra cosa.',
-    ayudaDescripcion: 'Por ejemplo: queremos que los clientes hagan sus gestiones en línea y no sabemos por dónde empezar.',
+    ayudaDescripcion:
+      'Por ejemplo: queremos que los clientes hagan sus gestiones en línea y no sabemos por dónde empezar.',
     campos: [
       { clave: 'horasMes', etiqueta: 'Horas al mes que os quita', unidad: 'h' },
       { clave: 'costeHoraPersona', etiqueta: 'Coste de la hora', unidad: '€/h' },

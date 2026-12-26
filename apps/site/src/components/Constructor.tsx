@@ -1,13 +1,7 @@
 'use client';
 
 import { RetoEntranteSchema } from '@landu/contracts';
-import {
-  calcularCosteAnual,
-  leerNumero,
-  TIPOS_RETO,
-  requisitosPendientes,
-  type TipoReto,
-} from '@landu/core';
+import { calcularCosteAnual, leerNumero, TIPOS_RETO, requisitosPendientes, type TipoReto } from '@landu/core';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { enviarReto, type ResultadoEnvio } from '@/lib/enviar-reto';
 import { FECHAS, PLANTILLAS, PRESUPUESTOS, PROBLEMAS, PROVINCIAS, SECTORES } from '@/lib/problemas';
@@ -176,8 +170,8 @@ export function Constructor() {
         <div className="aviso bien" role="status">
           <h3>Lo tenemos, {contacto.nombre}</h3>
           <p>
-            Te escribimos a {contacto.email} con la hoja revisada en 3 días laborables. Nadie más verá
-            tus datos sin que tú lo autorices.
+            Te escribimos a {contacto.email} con la hoja revisada en 3 días laborables. Nadie más verá tus datos sin que
+            tú lo autorices.
           </p>
         </div>
       ) : (
@@ -238,7 +232,11 @@ export function Constructor() {
             </div>
             {coste !== null ? (
               <p className="coste-movil">
-                Os cuesta unos <strong><Cifra valor={coste} /></strong> al año.
+                Os cuesta unos{' '}
+                <strong>
+                  <Cifra valor={coste} />
+                </strong>{' '}
+                al año.
               </p>
             ) : null}
           </fieldset>
@@ -305,11 +303,7 @@ export function Constructor() {
                 </select>
               </Campo>
               <Campo id="yaComprometido" etiqueta="¿Habéis firmado o empezado algo ya?">
-                <select
-                  id="yaComprometido"
-                  value={reto.yaComprometido}
-                  onChange={cambiarReto('yaComprometido')}
-                >
+                <select id="yaComprometido" value={reto.yaComprometido} onChange={cambiarReto('yaComprometido')}>
                   <option value="">Elige</option>
                   <option value="no">No, nada todavía</option>
                   <option value="si">Sí</option>
@@ -318,8 +312,8 @@ export function Constructor() {
             </div>
             {reto.yaComprometido === 'no' ? (
               <p className="consejo">
-                Bien. Antes de firmar con nadie, comprobad las ayudas: algunas se pierden si el proyecto
-                empieza antes de solicitarlas.
+                Bien. Antes de firmar con nadie, comprobad las ayudas: algunas se pierden si el proyecto empieza antes
+                de solicitarlas.
               </p>
             ) : null}
             <Campo id="intentos" etiqueta="¿Qué habéis probado y qué falló?">
@@ -383,8 +377,8 @@ export function Constructor() {
                 }}
               />
               <span>
-                Podéis usar estos datos para responderme sobre este reto. No se enseñan a ningún
-                proveedor sin que yo lo autorice.
+                Podéis usar estos datos para responderme sobre este reto. No se enseñan a ningún proveedor sin que yo lo
+                autorice.
               </span>
             </label>
             {errores.aceptaContacto ? (
@@ -400,14 +394,12 @@ export function Constructor() {
           <div aria-live="polite">
             {envio === 'sin_conexion' ? (
               <p className="aviso">
-                Esta es una versión de prueba: el formulario está bien relleno, pero no se ha enviado y Landu
-                no ha recibido nada.
+                Esta es una versión de prueba: el formulario está bien relleno, pero no se ha enviado y Landu no ha
+                recibido nada.
               </p>
             ) : null}
             {envio === 'error' ? (
-              <p className="aviso mal">
-                No ha llegado. Lo que has escrito sigue aquí; prueba otra vez en un momento.
-              </p>
+              <p className="aviso mal">No ha llegado. Lo que has escrito sigue aquí; prueba otra vez en un momento.</p>
             ) : null}
           </div>
         </form>

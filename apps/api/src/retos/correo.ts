@@ -45,7 +45,12 @@ export function redactarAviso(reto: RetoEntrante, recibido: Date): Aviso {
   const lineas: [string, string][] = [
     ['Tipo de reto', NOMBRE_TIPO[reto.problema]],
     ['Coste', coste],
-    ['Cifras', Object.entries(reto.cifras).map(([k, v]) => `${k}: ${v}`).join(', ')],
+    [
+      'Cifras',
+      Object.entries(reto.cifras)
+        .map(([k, v]) => `${k}: ${v}`)
+        .join(', '),
+    ],
     ['Qué han probado', reto.intentos],
     ['Quién decide', reto.quienDecide],
     ['Presupuesto', enPalabras(reto.presupuesto)],

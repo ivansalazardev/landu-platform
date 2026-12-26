@@ -43,12 +43,12 @@ export function HojaCliente() {
             <>
               <p>
                 Revisada por Landu el{' '}
-                {new Intl.DateTimeFormat('es-ES', { dateStyle: 'long' }).format(new Date(hoja.entregadaAt))}.
-                Es vuestra: podéis usarla con cualquier proveedor.
+                {new Intl.DateTimeFormat('es-ES', { dateStyle: 'long' }).format(new Date(hoja.entregadaAt))}. Es
+                vuestra: podéis usarla con cualquier proveedor.
               </p>
               <p>
-                Si queréis que busquemos opciones, responded al correo en el que os llegó este enlace.
-                Quien tenga el enlace puede abrirla.
+                Si queréis que busquemos opciones, responded al correo en el que os llegó este enlace. Quien tenga el
+                enlace puede abrirla.
               </p>
             </>
           ) : (

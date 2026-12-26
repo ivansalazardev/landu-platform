@@ -30,8 +30,8 @@ export function Portada() {
       <div className="ancho">
         <h1>Los mejores especialistas para tus retos más complejos</h1>
         <p>
-          En inteligencia artificial, datos, software, ciberseguridad o lo que haga falta. Te presentamos a dos
-          o tres equipos, eliges y seguimos contigo cuando ya está en marcha.
+          En inteligencia artificial, datos, software, ciberseguridad o lo que haga falta. Te presentamos a dos o tres
+          equipos, eliges y seguimos contigo cuando ya está en marcha.
         </p>
         <div className="acciones">
           <a className="boton claro" href={RUTAS.calcular}>

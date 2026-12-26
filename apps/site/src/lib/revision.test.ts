@@ -36,7 +36,10 @@ test('primero lo que hay que responder y al final lo archivado', () => {
 });
 
 test('las ayudas autonómicas solo salen en su territorio y mientras estén abiertas', () => {
-  const nombres = (p: string, hoy = '2026-12-26') => ayudasPara(p, 'industria', hoy).map((a) => a.nombre).join();
+  const nombres = (p: string, hoy = '2026-12-26') =>
+    ayudasPara(p, 'industria', hoy)
+      .map((a) => a.nombre)
+      .join();
   assert.match(nombres('Bizkaia'), /BidaIA/);
   assert.doesNotMatch(nombres('Zaragoza'), /BidaIA/);
   assert.match(nombres('Zaragoza', '2027-01-15'), /PAIP/);
@@ -45,7 +48,10 @@ test('las ayudas autonómicas solo salen en su territorio y mientras estén abie
 });
 
 test('las ayudas solo para industria no se sugieren a otros sectores', () => {
-  const nombres = (sector: string) => ayudasPara('Bizkaia', sector, '2026-12-26').map((a) => a.nombre).join();
+  const nombres = (sector: string) =>
+    ayudasPara('Bizkaia', sector, '2026-12-26')
+      .map((a) => a.nombre)
+      .join();
   assert.doesNotMatch(nombres('comercio'), /BidaIA/);
   assert.match(nombres('comercio'), /Bono IA/);
   assert.match(nombres(''), /BidaIA/);

@@ -68,8 +68,7 @@ export const AYUDAS: Ayuda[] = [
     nombre: 'IA360 (IGAPE, Galicia)',
     provincias: ['A Coruña', 'Lugo', 'Ourense', 'Pontevedra'],
     nota: `Inteligencia artificial para pymes: el 50 %, de 30.000 a 100.000 €. No está claro que haya convocatoria en 2027. ${FIRMA_DESPUES}`,
-    enlace:
-      'https://www.obz.es/subvencion/ia360-ig408m-2027-galicia-igape-inteligencia-artificial-ayuda-subvencion',
+    enlace: 'https://www.obz.es/subvencion/ia360-ig408m-2027-galicia-igape-inteligencia-artificial-ayuda-subvencion',
     confirmada: false,
   },
   {
@@ -115,8 +114,7 @@ export const AYUDAS: Ayuda[] = [
     nombre: 'Bono IA (Estado)',
     provincias: [],
     nota: 'Anunciado para 2027, con un piloto en el primer semestre. Todavía sin convocatoria, importe por empresa ni requisitos.',
-    enlace:
-      'https://www.lamoncloa.gob.es/presidente/actividades/Documents/2026/20260920%20Plan%20IA360.pdf',
+    enlace: 'https://www.lamoncloa.gob.es/presidente/actividades/Documents/2026/20260920%20Plan%20IA360.pdf',
     confirmada: true,
   },
   {

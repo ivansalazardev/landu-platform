@@ -30,7 +30,8 @@ export const LICITACIONES: Licitacion[] = [
     importe: 97000,
     duracion: '12 meses',
     cierra: '2027-01-15T13:00:00+01:00',
-    detalle: 'Asistencia técnica para acelerar proyectos digitales. El precio pesa 30 puntos y la experiencia del equipo, 20.',
+    detalle:
+      'Asistencia técnica para acelerar proyectos digitales. El precio pesa 30 puntos y la experiencia del equipo, 20.',
     encaja: 'consultoras',
     enlace: estado('ql6K8WhIBoxSYrkJkLlFdw'),
   },
@@ -52,7 +53,8 @@ export const LICITACIONES: Licitacion[] = [
     importe: 760550,
     duracion: '24 meses',
     cierra: '2027-01-21T23:59:00+01:00',
-    detalle: 'Implementación y operación del sistema que conecta a la comunidad portuaria. Precio y técnica pesan lo mismo.',
+    detalle:
+      'Implementación y operación del sistema que conecta a la comunidad portuaria. Precio y técnica pesan lo mismo.',
     encaja: 'integradores',
     enlace: estado('VLzN1E8L7mweC9GJQOEBkQ'),
   },
@@ -107,7 +109,8 @@ export const LICITACIONES: Licitacion[] = [
     importe: 1548523,
     duracion: '30 meses',
     cierra: '2027-02-01T23:59:00+01:00',
-    detalle: 'Captura con LiDAR, digitalización y modelo de la infraestructura. El coste pesa 49 puntos y la calidad, 51.',
+    detalle:
+      'Captura con LiDAR, digitalización y modelo de la infraestructura. El coste pesa 49 puntos y la calidad, 51.',
     encaja: 'datos geográficos y gemelos digitales',
     enlace: 'https://ted.europa.eu/es/notice/-/detail/894328-2026',
   },
@@ -137,9 +140,7 @@ export const LICITACIONES: Licitacion[] = [
 
 /** Las que siguen admitiendo ofertas; primero la que antes cierra. */
 export function abiertas(ahora: Date, lista = LICITACIONES): Licitacion[] {
-  return lista
-    .filter((l) => new Date(l.cierra) > ahora)
-    .sort((a, b) => Date.parse(a.cierra) - Date.parse(b.cierra));
+  return lista.filter((l) => new Date(l.cierra) > ahora).sort((a, b) => Date.parse(a.cierra) - Date.parse(b.cierra));
 }
 
 export function plazo(cierra: string): string {

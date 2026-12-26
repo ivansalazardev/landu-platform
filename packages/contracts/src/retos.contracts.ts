@@ -26,17 +26,7 @@ export const RetoEntranteSchema = z.object({
   presupuesto: PresupuestoSchema,
   fechaDecision: FechaDecisionSchema,
   provincia: opcional(60),
-  sector: z.enum([
-    '',
-    'industria',
-    'servicios',
-    'comercio',
-    'logistica',
-    'construccion',
-    'salud',
-    'turismo',
-    'otro',
-  ]),
+  sector: z.enum(['', 'industria', 'servicios', 'comercio', 'logistica', 'construccion', 'salud', 'turismo', 'otro']),
   plantilla: z.enum(['', '1_19', '20_49', '50_249', '250_mas']),
   /** Firmar o empezar antes de solicitar puede hacer perder algunas ayudas públicas. */
   yaComprometido: z.enum(['', 'no', 'si']),

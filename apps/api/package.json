@@ -7,7 +7,7 @@
     "dev": "tsx watch src/main.ts",
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "eslint src test",
+    "lint": "eslint .",
     "test": "tsx --test test/**/*.test.ts",
     "dev:retos": "tsx watch src/main-retos.ts",
     "start:retos": "node dist/main-retos.js"

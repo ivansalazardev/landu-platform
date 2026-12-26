@@ -39,10 +39,7 @@ test('el servicio no arranca sin base de datos ni con el correo a medias', () =>
   const base = { DATABASE_URL: 'postgresql://x', CORS_ORIGIN: 'https://web.test' };
   assert.equal(RetosConfigSchema.safeParse(base).success, true);
   assert.equal(RetosConfigSchema.safeParse({ CORS_ORIGIN: 'https://web.test' }).success, false);
-  assert.equal(
-    RetosConfigSchema.safeParse({ ...base, SMTP_URL: 'smtp://correo.test' }).success,
-    false,
-  );
+  assert.equal(RetosConfigSchema.safeParse({ ...base, SMTP_URL: 'smtp://correo.test' }).success, false);
 });
 
 test('el aviso lleva el plazo de 3 días laborables y lo que falta', () => {

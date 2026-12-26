@@ -1,11 +1,6 @@
 'use client';
 
-import {
-  RevisionRetoSchema,
-  type AyudaHoja,
-  type RetoPanel,
-  type RevisionReto,
-} from '@landu/contracts';
+import { RevisionRetoSchema, type AyudaHoja, type RetoPanel, type RevisionReto } from '@landu/contracts';
 import { leerNumero } from '@landu/core';
 import { useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import { ayudasPara } from '@/lib/ayudas';
@@ -137,7 +132,9 @@ export function FichaReto({
     }
   }
 
-  const enlace = fila.hojaToken ? `${typeof location === 'undefined' ? '' : location.origin}${RUTAS.hoja}${fila.hojaToken}` : '';
+  const enlace = fila.hojaToken
+    ? `${typeof location === 'undefined' ? '' : location.origin}${RUTAS.hoja}${fila.hojaToken}`
+    : '';
   const mensaje = `Hola, ${reto.nombre}:
 
 Aquí tienes la hoja con el reto que nos contaste, lo que cuesta, qué solución suele encajar y qué preguntar a un proveedor:
@@ -157,7 +154,9 @@ Un saludo.`;
     }
   }
 
-  const sugeridas = ayudasPara(reto.provincia, reto.sector, hoy()).filter((a) => !rev.ayudas.some((x) => x.nombre === a.nombre));
+  const sugeridas = ayudasPara(reto.provincia, reto.sector, hoy()).filter(
+    (a) => !rev.ayudas.some((x) => x.nombre === a.nombre),
+  );
 
   return (
     <main className="ficha">
@@ -195,7 +194,12 @@ Un saludo.`;
           <legend>El reto</legend>
           <div className="campo">
             <label htmlFor="p-descripcion">Descripción</label>
-            <textarea id="p-descripcion" rows={4} value={rev.descripcion} onChange={(e) => poner({ descripcion: e.target.value })} />
+            <textarea
+              id="p-descripcion"
+              rows={4}
+              value={rev.descripcion}
+              onChange={(e) => poner({ descripcion: e.target.value })}
+            />
           </div>
           <div className="cifras">
             {problema.campos.map((c) => (
@@ -225,7 +229,12 @@ Un saludo.`;
           <div className="dos">
             <div className="campo">
               <label htmlFor="p-decide">Quién decide</label>
-              <input id="p-decide" maxLength={120} value={rev.quienDecide} onChange={(e) => poner({ quienDecide: e.target.value })} />
+              <input
+                id="p-decide"
+                maxLength={120}
+                value={rev.quienDecide}
+                onChange={(e) => poner({ quienDecide: e.target.value })}
+              />
             </div>
             <div className="campo">
               <label htmlFor="p-presupuesto">Presupuesto posible</label>
@@ -301,23 +310,38 @@ Un saludo.`;
         <fieldset>
           <legend>Ayudas que podrían encajar</legend>
           <p className="pista">
-            Se sugieren por provincia, y por sector si es solo para industria, sin mirar tamaño. Confirma cada una en su web oficial antes
-            de entregarla.
+            Se sugieren por provincia, y por sector si es solo para industria, sin mirar tamaño. Confirma cada una en su
+            web oficial antes de entregarla.
           </p>
           {rev.ayudas.map((a, i) => (
             <div className="ayuda" key={i}>
               <div className="campo">
                 <label htmlFor={`p-ayuda-${i}`}>Ayuda</label>
-                <input id={`p-ayuda-${i}`} value={a.nombre} onChange={(e) => ponerAyuda(i, { nombre: e.target.value })} />
+                <input
+                  id={`p-ayuda-${i}`}
+                  value={a.nombre}
+                  onChange={(e) => ponerAyuda(i, { nombre: e.target.value })}
+                />
               </div>
               <div className="campo">
                 <label htmlFor={`p-ayuda-nota-${i}`}>Qué ofrece y qué falta por comprobar</label>
-                <textarea id={`p-ayuda-nota-${i}`} rows={3} maxLength={600} value={a.nota} onChange={(e) => ponerAyuda(i, { nota: e.target.value })} />
+                <textarea
+                  id={`p-ayuda-nota-${i}`}
+                  rows={3}
+                  maxLength={600}
+                  value={a.nota}
+                  onChange={(e) => ponerAyuda(i, { nota: e.target.value })}
+                />
               </div>
               <div className="dos">
                 <div className="campo">
                   <label htmlFor={`p-ayuda-enlace-${i}`}>Enlace</label>
-                  <input id={`p-ayuda-enlace-${i}`} type="url" value={a.enlace} onChange={(e) => ponerAyuda(i, { enlace: e.target.value.trim() })} />
+                  <input
+                    id={`p-ayuda-enlace-${i}`}
+                    type="url"
+                    value={a.enlace}
+                    onChange={(e) => ponerAyuda(i, { enlace: e.target.value.trim() })}
+                  />
                 </div>
                 <div className="campo">
                   <label htmlFor={`p-ayuda-fecha-${i}`}>Comprobada el</label>
@@ -330,7 +354,11 @@ Un saludo.`;
                   />
                 </div>
               </div>
-              <button type="button" className="enlace" onClick={() => poner({ ayudas: rev.ayudas.filter((_, j) => j !== i) })}>
+              <button
+                type="button"
+                className="enlace"
+                onClick={() => poner({ ayudas: rev.ayudas.filter((_, j) => j !== i) })}
+              >
                 Quitar esta ayuda
               </button>
             </div>
@@ -346,7 +374,9 @@ Un saludo.`;
               ))}
               <button
                 type="button"
-                onClick={() => poner({ ayudas: [...rev.ayudas, { nombre: '', nota: '', enlace: '', comprobada: hoy() }] })}
+                onClick={() =>
+                  poner({ ayudas: [...rev.ayudas, { nombre: '', nota: '', enlace: '', comprobada: hoy() }] })
+                }
               >
                 Añadir otra
               </button>
@@ -359,7 +389,9 @@ Un saludo.`;
             type="button"
             className="boton"
             disabled={ocupado}
-            onClick={() => void mandar((r) => api.entregar(sesion, fila.id, r), 'Hoja lista. Envía el mensaje de abajo.')}
+            onClick={() =>
+              void mandar((r) => api.entregar(sesion, fila.id, r), 'Hoja lista. Envía el mensaje de abajo.')
+            }
           >
             {fila.hojaToken ? 'Actualizar la hoja del cliente' : 'Preparar la hoja del cliente'}
           </button>
@@ -369,7 +401,9 @@ Un saludo.`;
           <button type="button" className="enlace" disabled={ocupado} onClick={() => void archivar()}>
             {fila.archivado ? 'Recuperar' : 'Archivar'}
           </button>
-          <p role="status">{error ? <span className="error">{error}</span> : estado || (cambios ? 'Cambios sin guardar.' : '')}</p>
+          <p role="status">
+            {error ? <span className="error">{error}</span> : estado || (cambios ? 'Cambios sin guardar.' : '')}
+          </p>
         </div>
 
         {fila.hojaToken ? (

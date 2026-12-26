@@ -47,9 +47,7 @@ export function calcularCosteAnual(problema: TipoReto, cifras: Cifras): number |
     case 'paradas':
       return Math.round(v.paradasMes! * v.horasPorParada! * v.costeHora! * MESES_ACTIVOS);
     case 'errores':
-      return Math.round(
-        (v.erroresMes! * v.costeError! + v.horasMes! * v.costeHoraPersona!) * MESES_ACTIVOS,
-      );
+      return Math.round((v.erroresMes! * v.costeError! + v.horasMes! * v.costeHoraPersona!) * MESES_ACTIVOS);
     case 'otro':
       return Math.round((v.horasMes! * v.costeHoraPersona! + v.otrosGastosMes!) * MESES_ACTIVOS);
   }

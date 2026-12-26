@@ -46,7 +46,7 @@ export function Hoja({
 }: Props) {
   const p = PROBLEMAS[problema];
   return (
-    <article className="hoja" aria-label={titulo}>
+    <article className="hoja" aria-label={titulo} tabIndex={0}>
       <header>
         <span>{titulo}</span>
         <span>{p.nombre}</span>

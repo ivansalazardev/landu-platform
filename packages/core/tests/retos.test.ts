@@ -13,7 +13,10 @@ test('calcula el coste anual de cada tipo de reto con las cifras de la empresa',
     ['otro', { horasMes: 40, costeHoraPersona: 25, otrosGastosMes: 500 }, 16500],
   ] as const;
   for (const [tipo, cifras, esperado] of casos) assert.equal(calcularCosteAnual(tipo, cifras), esperado, tipo);
-  assert.deepEqual(casos.map(([t]) => t), [...TIPOS_RETO]);
+  assert.deepEqual(
+    casos.map(([t]) => t),
+    [...TIPOS_RETO],
+  );
 });
 
 test('no inventa un coste si falta una cifra o no es válida', () => {

@@ -8,3 +8,6 @@ dist/
 coverage/
 *.log
 .DS_Store
+e2e/site/resultados/
+test-results/
+playwright-report/

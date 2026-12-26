@@ -20,10 +20,7 @@ export function revisionInicial({ reto, revision }: RetoPanel): RevisionReto {
 
 export function cifrasComoTexto(problema: TipoReto, cifras: Record<string, number>) {
   return Object.fromEntries(
-    CIFRAS_POR_TIPO[problema].map((c) => [
-      c,
-      cifras[c] === undefined ? '' : String(cifras[c]).replace('.', ','),
-    ]),
+    CIFRAS_POR_TIPO[problema].map((c) => [c, cifras[c] === undefined ? '' : String(cifras[c]).replace('.', ',')]),
   );
 }
 
@@ -50,8 +47,6 @@ export function ordenar(retos: RetoPanel[], ahora = new Date()): RetoPanel[] {
     const sa = ORDEN.indexOf(situacion(a, ahora));
     const sb = ORDEN.indexOf(situacion(b, ahora));
     if (sa !== sb) return sa - sb;
-    return sa < 2
-      ? a.responderAntes.localeCompare(b.responderAntes)
-      : b.recibidoAt.localeCompare(a.recibidoAt);
+    return sa < 2 ? a.responderAntes.localeCompare(b.responderAntes) : b.recibidoAt.localeCompare(a.recibidoAt);
   });
 }

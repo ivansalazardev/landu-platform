@@ -40,11 +40,7 @@ export class PanelController {
   }
 
   @Put('retos/:id/revision')
-  revisar(
-    @Headers('authorization') sesion: string,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() cuerpo: unknown,
-  ) {
+  revisar(@Headers('authorization') sesion: string, @Param('id', ParseUUIDPipe) id: string, @Body() cuerpo: unknown) {
     this.panel.comprobarSesion(sesion);
     return this.panel.revisar(id, leerRevision(cuerpo));
   }
@@ -62,11 +58,7 @@ export class PanelController {
 
   @Post('retos/:id/hoja')
   @HttpCode(200)
-  entregar(
-    @Headers('authorization') sesion: string,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() cuerpo: unknown,
-  ) {
+  entregar(@Headers('authorization') sesion: string, @Param('id', ParseUUIDPipe) id: string, @Body() cuerpo: unknown) {
     this.panel.comprobarSesion(sesion);
     return this.panel.entregar(id, leerRevision(cuerpo));
   }

@@ -107,9 +107,7 @@ export function Panel({ api = panelApi, sesionInicial = '' }: { api?: PanelApi; 
   const visibles = ordenar(retos ?? []).filter((r) => verArchivados || !r.archivado);
   const archivados = (retos ?? []).filter((r) => r.archivado).length;
   const actual = retos?.find((r) => r.id === elegido);
-  const porRevisar = (retos ?? []).filter((r) =>
-    ['pendiente', 'fuera_de_plazo'].includes(situacion(r)),
-  ).length;
+  const porRevisar = (retos ?? []).filter((r) => ['pendiente', 'fuera_de_plazo'].includes(situacion(r))).length;
 
   return (
     <div className="panel">
@@ -162,10 +160,17 @@ export function Panel({ api = panelApi, sesionInicial = '' }: { api?: PanelApi; 
           ) : null}
         </nav>
         {actual ? (
-          <FichaReto key={actual.id} ref={ficha} fila={actual} api={api} sesion={sesion} cambiar={cambiar} fallo={fallo} />
+          <FichaReto
+            key={actual.id}
+            ref={ficha}
+            fila={actual}
+            api={api}
+            sesion={sesion}
+            cambiar={cambiar}
+            fallo={fallo}
+          />
         ) : null}
       </div>
     </div>
   );
 }
-

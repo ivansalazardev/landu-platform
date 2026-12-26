@@ -20,9 +20,7 @@ export class RetosService {
   async guardar(entrada: RetoEntrante): Promise<void> {
     const { envioId, ...reto } = entrada;
     const claves: readonly string[] = CIFRAS_POR_TIPO[reto.problema];
-    const cifras = Object.fromEntries(
-      Object.entries(reto.cifras).filter(([clave]) => claves.includes(clave)),
-    );
+    const cifras = Object.fromEntries(Object.entries(reto.cifras).filter(([clave]) => claves.includes(clave)));
     // El coste se vuelve a calcular aquí: el que manda el navegador no se da por bueno.
     const datos = { ...reto, cifras, costeAnualEur: calcularCosteAnual(reto.problema, cifras) };
     await this.db.pool.query(

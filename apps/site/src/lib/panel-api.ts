@@ -31,13 +31,11 @@ async function pedir<T>(metodo: string, ruta: string, sesion?: string, cuerpo?: 
 }
 
 export const panelApi: PanelApi = {
-  entrar: async (clave) =>
-    (await pedir<{ sesion: string }>('POST', '/panel/entrar', undefined, { clave })).sesion,
+  entrar: async (clave) => (await pedir<{ sesion: string }>('POST', '/panel/entrar', undefined, { clave })).sesion,
   listar: (s) => pedir('GET', '/panel/retos', s),
   revisar: (s, id, r) => pedir('PUT', `/panel/retos/${id}/revision`, s, r),
   archivar: (s, id, archivado) => pedir('PUT', `/panel/retos/${id}/archivado`, s, { archivado }),
   entregar: (s, id, r) => pedir('POST', `/panel/retos/${id}/hoja`, s, r),
 };
 
-export const leerHoja = (token: string) =>
-  pedir<HojaEntregada>('GET', `/hojas/${encodeURIComponent(token)}`);
+export const leerHoja = (token: string) => pedir<HojaEntregada>('GET', `/hojas/${encodeURIComponent(token)}`);

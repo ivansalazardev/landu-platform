@@ -41,11 +41,9 @@ export async function crearRetosApp(
   enviar: EnviarAviso | null = crearEnvio(config),
 ): Promise<NestFastifyApplication> {
   const adaptador = new FastifyAdapter({ logger: false, bodyLimit: 64 * 1024 });
-  const app = await NestFactory.create<NestFastifyApplication>(
-    RetosAppModule.con(config, enviar),
-    adaptador,
-    { logger: config.NODE_ENV === 'test' ? false : ['error', 'warn', 'log'] },
-  );
+  const app = await NestFactory.create<NestFastifyApplication>(RetosAppModule.con(config, enviar), adaptador, {
+    logger: config.NODE_ENV === 'test' ? false : ['error', 'warn', 'log'],
+  });
   app.enableCors({ origin: config.CORS_ORIGIN.split(',').map((o) => o.trim()), methods: ['GET', 'POST', 'PUT'] });
   await app.register(rateLimit as unknown as Parameters<typeof app.register>[0], {
     // Enviar retos y probar claves va muy limitado; leer y guardar en el panel, menos.
