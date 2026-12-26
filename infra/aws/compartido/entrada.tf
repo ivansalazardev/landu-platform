@@ -32,8 +32,8 @@ resource "aws_lb" "entrada" {
 resource "aws_acm_certificate" "plataforma" {
   for_each = var.dominios
 
-  domain_name               = each.value[0]
-  subject_alternative_names = slice(each.value, 1, length(each.value))
+  domain_name               = each.value.direcciones[0]
+  subject_alternative_names = slice(each.value.direcciones, 1, length(each.value.direcciones))
   validation_method         = "DNS"
 
   lifecycle {
@@ -45,6 +45,8 @@ resource "aws_acm_certificate_validation" "plataforma" {
   for_each = var.dominios
 
   certificate_arn = aws_acm_certificate.plataforma[each.key].arn
+
+  depends_on = [aws_route53_record.validacion]
 }
 
 resource "aws_lb_listener" "http" {
@@ -86,7 +88,7 @@ locals {
 }
 
 resource "aws_lb_listener_certificate" "resto" {
-  for_each = { for nombre, lista in var.dominios : nombre => lista if nombre != local.principal }
+  for_each = { for nombre, d in var.dominios : nombre => d if nombre != local.principal }
 
   listener_arn    = aws_lb_listener.https.arn
   certificate_arn = aws_acm_certificate_validation.plataforma[each.key].certificate_arn

@@ -26,22 +26,18 @@ output "balanceador_sufijo" {
   value = aws_lb.entrada.arn_suffix
 }
 
-output "balanceador_dns" {
-  value = aws_lb.entrada.dns_name
-}
-
 output "alertas_arn" {
   value = aws_sns_topic.alertas.arn
 }
 
-output "validacion_certificados" {
+output "servidores_de_nombres" {
+  value = { for nombre, zona in aws_route53_zone.plataforma : nombre => zona.name_servers }
+}
+
+output "registros" {
+  description = "Lo que comprueban las pruebas."
   value = {
-    for nombre, certificado in aws_acm_certificate.plataforma : nombre => [
-      for r in certificado.domain_validation_options : {
-        nombre = r.resource_record_name
-        tipo   = r.resource_record_type
-        valor  = r.resource_record_value
-      }
-    ]
+    validacion  = { for direccion, r in aws_route53_record.validacion : direccion => r.name }
+    direcciones = [for r in aws_route53_record.direccion : r.name]
   }
 }

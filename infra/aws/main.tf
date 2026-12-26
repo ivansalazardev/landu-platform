@@ -6,7 +6,10 @@ module "compartido" {
   limite_mensual_usd = var.limite_mensual_usd
 
   dominios = {
-    landu = [var.landu.dominio, var.landu.dominio_api]
+    landu = {
+      zona        = var.landu.dominio
+      direcciones = [var.landu.dominio, var.landu.dominio_api]
+    }
   }
 }
 

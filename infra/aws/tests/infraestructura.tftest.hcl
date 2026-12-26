@@ -20,7 +20,13 @@ mock_provider "aws" {
   }
 
   mock_resource "aws_acm_certificate" {
-    defaults = { arn = "arn:aws:acm:eu-south-2:123456789012:certificate/prueba" }
+    defaults = {
+      arn = "arn:aws:acm:eu-south-2:123456789012:certificate/prueba"
+      domain_validation_options = [
+        { domain_name = "ejemplo.es", resource_record_name = "_a.ejemplo.es", resource_record_type = "CNAME", resource_record_value = "a.aws" },
+        { domain_name = "api.ejemplo.es", resource_record_name = "_b.api.ejemplo.es", resource_record_type = "CNAME", resource_record_value = "b.aws" },
+      ]
+    }
   }
 
   mock_resource "aws_acm_certificate_validation" {
@@ -113,6 +119,20 @@ run "cada_servicio_recibe_solo_sus_secretos" {
   assert {
     condition     = keys(module.landu.revision.secretos.api) == ["DATABASE_URL", "PANEL_CLAVE"]
     error_message = "Sin correo configurado, el servicio no pide SMTP_URL o no arrancaría."
+  }
+}
+
+run "cada_direccion_se_valida_y_apunta_al_balanceador" {
+  command = apply
+
+  assert {
+    condition     = module.compartido.registros.validacion == { "ejemplo.es" = "_a.ejemplo.es", "api.ejemplo.es" = "_b.api.ejemplo.es" }
+    error_message = "Cada dirección necesita su propio registro de validación."
+  }
+
+  assert {
+    condition     = toset(module.compartido.registros.direcciones) == toset(["ejemplo.es", "api.ejemplo.es"])
+    error_message = "Falta alguna dirección por apuntar."
   }
 }
 

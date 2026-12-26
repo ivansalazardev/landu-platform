@@ -14,7 +14,8 @@ permisos ni contenedores, y ninguna puede entrar en la base de datos de otra.
 - Una cuenta de AWS con la región de España (`eu-south-2`) activada y un usuario con permisos de administración.
 - Terraform 1.11 o posterior.
 - Un cubo de S3 privado y con versiones para guardar el estado. Se crea a mano una sola vez.
-- El dominio, con acceso a sus registros DNS.
+- El dominio, con acceso a la empresa donde se compró. Sus registros pasan a gestionarse aquí: si ya tiene web o
+  correo, antes hay que copiarlos.
 - En la imagen del servicio, el certificado de las bases de datos de AWS en `/app/rds.pem`.
 
 ## Primera vez
@@ -28,11 +29,10 @@ Crear recursos cuesta dinero desde el primer día. `ejemplo.tfvars` se copia a `
      -backend-config="region=eu-south-2" -backend-config="use_lockfile=true"
    ```
 
-2. Pedir los certificados con
-   `terraform apply -var-file=landu.tfvars -target=module.compartido.aws_acm_certificate.plataforma` y crear en el
-   dominio los registros que salen en `dns`.
-3. `terraform apply -var-file=landu.tfvars`. Crea todo, sin arrancar nada: aún no hay imágenes. Apuntar los dominios a
-   `destino_de_la_web` y confirmar el correo de alertas.
+2. `terraform apply -var-file=landu.tfvars -target=module.compartido.aws_route53_zone.plataforma` y poner los
+   `servidores_de_nombres` que salen en la empresa donde se compró el dominio. El cambio puede tardar horas.
+3. `terraform apply -var-file=landu.tfvars`. Crea todo, certificados incluidos, sin arrancar nada: aún no hay
+   imágenes. Confirmar el correo de alertas.
 4. Construir las imágenes para ARM (`--platform linux/arm64`), con una etiqueta nueva en cada versión, y subirlas a
    las direcciones de `imagenes_landu`.
 5. Poner esa etiqueta en `version` y volver a aplicar.

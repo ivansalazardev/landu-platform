@@ -1,9 +1,6 @@
-output "dns" {
-  description = "Registros que hay que crear en el dominio."
-  value = {
-    validacion_certificado = module.compartido.validacion_certificados
-    destino_de_la_web      = module.compartido.balanceador_dns
-  }
+output "servidores_de_nombres" {
+  description = "Se ponen en la empresa donde se compró cada dominio."
+  value       = module.compartido.servidores_de_nombres
 }
 
 output "imagenes_landu" {

@@ -11,6 +11,9 @@ variable "limite_mensual_usd" {
 }
 
 variable "dominios" {
-  description = "Direcciones de cada plataforma. Cada una tiene su certificado."
-  type        = map(list(string))
+  description = "Dominio de cada plataforma y las direcciones que usa. Cada una tiene su certificado."
+  type = map(object({
+    zona        = string
+    direcciones = list(string)
+  }))
 }
