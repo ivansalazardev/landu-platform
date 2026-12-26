@@ -1,39 +1,151 @@
 import type { AyudaHoja } from '@landu/contracts';
 
+interface Ayuda {
+  nombre: string;
+  /** Vacío significa toda España. */
+  provincias: string[];
+  nota: string;
+  enlace: string;
+  /** Falso si lo que se sabe viene de webs que no son del organismo que da la ayuda. */
+  confirmada: boolean;
+  /** Último día para solicitarla, AAAA-MM-DD. Después deja de sugerirse. */
+  cierra?: string;
+}
+
+/** Día en el que se revisó toda la lista. Conviene hacerlo cada semana. */
+const COMPROBADA = '2026-12-26';
+const EUSKADI = ['Álava', 'Bizkaia', 'Gipuzkoa'];
+const FIRMA_DESPUES = 'No se puede firmar con el proveedor antes de solicitarla.';
+
 /**
- * Ayudas revisadas a mano. Al cambiar una, actualiza también `comprobada`.
- * `provincias` vacío significa toda España.
+ * Ayudas revisadas a mano: abiertas, con fecha o previstas. Las cerradas no se incluyen.
+ * Sin revisar: Andalucía, Asturias, Canarias, Castilla y León, Extremadura y Murcia.
  */
-export const AYUDAS: (AyudaHoja & { provincias: string[] })[] = [
+export const AYUDAS: Ayuda[] = [
   {
-    nombre: 'BidaIA (SPRI)',
-    nota: 'Diagnóstico y sesiones de inteligencia artificial para pymes industriales vascas. No es dinero.',
+    nombre: 'Digitalización de pymes industriales (Madrid)',
+    provincias: ['Madrid'],
+    nota: `Del 10 al 35 % de la inversión, con un mínimo de 60.000 €. Abre el 1 de enero de 2027 y cierra al agotarse los fondos o, como máximo, el 15 de septiembre. ${FIRMA_DESPUES}`,
+    enlace: 'https://www.comunidad.madrid/industria/ayudas-pymes-digitalizacion-industrial',
+    confirmada: true,
+    cierra: '2027-09-15',
+  },
+  {
+    nombre: 'Adelante Digitalización, industria (Castilla-La Mancha)',
+    provincias: ['Albacete', 'Ciudad Real', 'Cuenca', 'Guadalajara', 'Toledo'],
+    nota: `El 50 % en pequeñas y el 40 % en medianas, hasta 120.000 € y desde 15.000 € de inversión. Cierra el 20 de enero de 2027. ${FIRMA_DESPUES}`,
+    enlace:
+      'https://deducible.es/actualidad/adelante-digitaliza-2026-en-castilla-la-mancha-ayudas-de-hasta-120-000-e-para-impulsar-tu-pyme/',
+    confirmada: false,
+    cierra: '2027-01-20',
+  },
+  {
+    nombre: 'PAIP, línea TDI-FEDER (Aragón)',
+    provincias: ['Huesca', 'Teruel', 'Zaragoza'],
+    nota: 'Para industria digital. Cierra el 15 de enero de 2027. Falta por confirmar cuánto cubre y si se puede firmar antes de solicitarla.',
+    enlace:
+      'https://www.aragon.es/tramitador/-/tramite/ayudas-industria-digital-integradora-sostenible-marco-programa-ayudas-industria-pyme-aragon-paip/convocatoria-2027-linea-tdi-feder',
+    confirmada: true,
+    cierra: '2027-01-15',
+  },
+  {
+    nombre: 'Modernización industrial (Illes Balears)',
+    provincias: ['Illes Balears'],
+    nota: 'Del 18 de enero al 18 de febrero de 2027. Falta por confirmar cuánto cubre y si se puede firmar antes de solicitarla.',
+    enlace: 'https://millennialsconsulting.es/calendario-ayudas-digitalizacion-2027/',
+    confirmada: false,
+    cierra: '2027-02-18',
+  },
+  {
+    nombre: 'IA360 (IGAPE, Galicia)',
+    provincias: ['A Coruña', 'Lugo', 'Ourense', 'Pontevedra'],
+    nota: `Inteligencia artificial para pymes: el 50 %, de 30.000 a 100.000 €. No está claro que haya convocatoria en 2027. ${FIRMA_DESPUES}`,
+    enlace:
+      'https://www.obz.es/subvencion/ia360-ig408m-2027-galicia-igape-inteligencia-artificial-ayuda-subvencion',
+    confirmada: false,
+  },
+  {
+    nombre: 'Álava Innova, Descarboniza 2027',
+    provincias: ['Álava'],
+    nota: 'Incluye digitalización: del 20 al 40 %, hasta 50.000 €. Del 1 de enero al 19 de marzo de 2027. Falta por confirmar si se puede firmar antes de solicitarla.',
+    enlace: 'https://fandit.es/blog/subvenciones-semana-2026-12-22/',
+    confirmada: false,
+    cierra: '2027-03-19',
+  },
+  {
+    nombre: 'BidaIA (SPRI, Euskadi)',
+    provincias: EUSKADI,
+    nota: 'Diagnóstico y formación en inteligencia artificial para pymes industriales vascas. No es dinero. Talleres el 22 y el 29 de enero y el 5 de febrero de 2027.',
     enlace: 'https://www.spri.eus/es/ayudas/bidaia/',
-    comprobada: '2026-12-26',
-    provincias: ['Álava', 'Bizkaia', 'Gipuzkoa'],
+    confirmada: true,
   },
   {
     nombre: 'Hazitek (Gobierno Vasco)',
-    nota: 'I+D, para proyectos de al menos 100.000 € al año. La convocatoria de 2026 está cerrada y la de 2027, sin publicar. La anterior exigía solicitarla antes de empezar.',
+    provincias: EUSKADI,
+    nota: 'I+D, para proyectos de al menos 100.000 € al año. La convocatoria de 2027 no está publicada; en la de 2026 no se podía firmar antes de solicitarla.',
     enlace: 'https://www.spri.eus/es/ayudas/hazitek/',
-    comprobada: '2026-12-26',
-    provincias: ['Álava', 'Bizkaia', 'Gipuzkoa'],
+    confirmada: true,
+  },
+  {
+    nombre: 'Inteligencia artificial en pymes industriales (SPRI, Euskadi)',
+    provincias: EUSKADI,
+    nota: 'En 2026 cubrió el 60 %, hasta 100.000 €. La convocatoria de 2027 no está publicada.',
+    enlace: 'https://www.hiberusbooster.com/guias/ayudas-spri-inteligencia-artificial-2026/',
+    confirmada: false,
+  },
+  {
+    nombre: 'Fomento de la empresa digital (Navarra)',
+    provincias: ['Navarra'],
+    nota: 'Hasta 15.000 o 30.000 €, según la modalidad. Prevista, sin fecha. En 2026 el proyecto debía estar terminado y pagado al solicitarla.',
+    enlace:
+      'https://industrytalks.es/navarra-invierte-415-millones-de-euros-en-una-nueva-convocatoria-para-impulsar-la-digitalizacion-de-las-pymes/',
+    confirmada: false,
   },
   {
     nombre: 'Bono IA (Estado)',
-    nota: 'Anunciado para 2027, todavía sin convocatoria ni requisitos publicados.',
-    enlace: '',
-    comprobada: '2026-12-26',
     provincias: [],
+    nota: 'Anunciado para 2027, con un piloto en el primer semestre. Todavía sin convocatoria, importe por empresa ni requisitos.',
+    enlace:
+      'https://www.lamoncloa.gob.es/presidente/actividades/Documents/2026/20260920%20Plan%20IA360.pdf',
+    confirmada: true,
   },
   {
-    nombre: 'Proyectos de I+D (CDTI)',
-    nota: 'Sobre todo préstamo, para proyectos con desarrollo propio de al menos 175.000 €. Hay que solicitarla antes de firmar con ningún proveedor. Importes de la ficha oficial de 2025.',
-    enlace: 'https://www.cdti.es/sites/default/files/2025-03/proyectos_de_id.pdf',
-    comprobada: '2026-12-26',
+    nombre: 'Mi primer proyecto CDTI (Estado)',
     provincias: [],
+    nota: `I+D de 175.000 a 350.000 €, para quien solicita por primera vez. Sobre todo préstamo. Abre a mediados de enero y cierra el 30 de junio de 2027 o al llegar a 100 solicitudes. ${FIRMA_DESPUES}`,
+    enlace:
+      'https://elreferente.es/actualidad/el-cdti-innovacion-simplifica-el-acceso-a-la-financiacion-de-la-id-para-las-pymes-que-solicitan-apoyo-por-primera-vez/',
+    confirmada: false,
+    cierra: '2027-06-30',
+  },
+  {
+    nombre: 'Proyectos de I+D (CDTI, Estado)',
+    provincias: [],
+    nota: `Desarrollo propio desde 175.000 €. Sobre todo préstamo. Importes de la ficha oficial de 2025. ${FIRMA_DESPUES}`,
+    enlace: 'https://www.cdti.es/sites/default/files/2025-03/proyectos_de_id.pdf',
+    confirmada: true,
+  },
+  {
+    nombre: 'Línea directa de innovación (CDTI, Estado)',
+    provincias: [],
+    nota: `Préstamo de hasta el 75 %, para proyectos desde 175.000 €. No se devuelve entre el 7 y el 10 %. ${FIRMA_DESPUES}`,
+    enlace: 'https://www.cdti.es/sites/default/files/2026-09/3._lic_2026_07.pdf',
+    confirmada: true,
   },
 ];
 
-export const ayudasPara = (provincia: string) =>
-  AYUDAS.filter((a) => a.provincias.length === 0 || a.provincias.includes(provincia));
+export const SIN_CONFIRMAR = 'Sin confirmar en fuente oficial.';
+
+/** Las que podrían encajar por zona y no han cerrado; primero las del territorio. `hoy`: AAAA-MM-DD. */
+export function ayudasPara(provincia: string, hoy: string): (AyudaHoja & { confirmada: boolean })[] {
+  return AYUDAS.filter((a) => a.provincias.length === 0 || a.provincias.includes(provincia))
+    .filter((a) => !a.cierra || a.cierra >= hoy)
+    .map((a) => ({
+      nombre: a.nombre,
+      // La marca va en el texto para que también la vea el cliente.
+      nota: a.confirmada ? a.nota : `${a.nota} ${SIN_CONFIRMAR}`,
+      enlace: a.enlace,
+      comprobada: COMPROBADA,
+      confirmada: a.confirmada,
+    }));
+}

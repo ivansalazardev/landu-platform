@@ -157,7 +157,7 @@ Un saludo.`;
     }
   }
 
-  const sugeridas = ayudasPara(reto.provincia).filter((a) => !rev.ayudas.some((x) => x.nombre === a.nombre));
+  const sugeridas = ayudasPara(reto.provincia, hoy()).filter((a) => !rev.ayudas.some((x) => x.nombre === a.nombre));
 
   return (
     <main className="ficha">
@@ -296,6 +296,10 @@ Un saludo.`;
 
         <fieldset>
           <legend>Ayudas que podrían encajar</legend>
+          <p className="pista">
+            Se sugieren por provincia, sin mirar tamaño ni sector. Confirma cada una en su web oficial antes
+            de entregarla.
+          </p>
           {rev.ayudas.map((a, i) => (
             <div className="ayuda" key={i}>
               <div className="campo">
@@ -308,7 +312,7 @@ Un saludo.`;
               </div>
               <div className="dos">
                 <div className="campo">
-                  <label htmlFor={`p-ayuda-enlace-${i}`}>Enlace oficial</label>
+                  <label htmlFor={`p-ayuda-enlace-${i}`}>Enlace</label>
                   <input id={`p-ayuda-enlace-${i}`} type="url" value={a.enlace} onChange={(e) => ponerAyuda(i, { enlace: e.target.value.trim() })} />
                 </div>
                 <div className="campo">
@@ -329,9 +333,10 @@ Un saludo.`;
           ))}
           {rev.ayudas.length < 10 ? (
             <div className="sugeridas">
-              {sugeridas.map(({ provincias: _provincias, ...a }) => (
+              {sugeridas.map(({ confirmada, ...a }) => (
                 <button type="button" key={a.nombre} onClick={() => poner({ ayudas: [...rev.ayudas, a] })}>
                   Añadir {a.nombre}
+                  {confirmada ? '' : ' (sin confirmar)'}
                 </button>
               ))}
               <button
