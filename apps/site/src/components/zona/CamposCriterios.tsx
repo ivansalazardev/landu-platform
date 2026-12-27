@@ -23,7 +23,7 @@ export function CamposCriterios({
 }) {
   const id = useId();
   return (
-    <div className="criterios">
+    <div className="a-quien">
       <Opciones
         titulo="Qué esperáis contratar"
         opciones={CRITERIOS.solucion}
