@@ -5,6 +5,7 @@ import type { ZonaApi } from '@/lib/zona-api';
 import { cuantos, fecha, SITUACION } from '@/lib/zona-textos';
 import { RUTAS } from '@/lib/rutas';
 import { Ir } from './contexto';
+import { MiPerfil } from './MiPerfil';
 import { Marca, Vacio } from './Piezas';
 
 /** Las que todavía piden algo a quien mira o están en juego. */
@@ -45,7 +46,7 @@ const Rejilla = ({ retos }: { retos: ResumenReto[] }) => (
   </div>
 );
 
-export function Retos({ datos, api }: { datos: InicioZona; api: ZonaApi }) {
+export function Retos({ datos, api, alCambiar }: { datos: InicioZona; api: ZonaApi; alCambiar: () => void }) {
   const en = (...s: ResumenReto['situacion'][]) => datos.retos.filter((r) => s.includes(r.situacion));
   if (datos.yo.parte === 'cliente') {
     const vivos = en('por_publicar', 'esperando', 'por_elegir');
@@ -84,6 +85,7 @@ export function Retos({ datos, api }: { datos: InicioZona; api: ZonaApi }) {
         Los publican empresas que buscan proveedor. Landu evalúa cada propuesta antes de pasársela al cliente. Si elige
         la tuya, sabrás qué empresa es.
       </p>
+      <MiPerfil key={JSON.stringify(datos.yo.perfil)} perfil={datos.yo.perfil} api={api} alGuardar={alCambiar} />
       <section aria-label="Abiertos">
         <h2>Abiertos</h2>
         {abiertos.length ? (

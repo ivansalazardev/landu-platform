@@ -1,8 +1,12 @@
 import type { AltaReto, EmpresaPanel, PeticionRetoLandu, PlataformaPanel, RetoEntranteResumen } from '@landu/contracts';
 import {
+  CUALQUIERA,
+  encaja,
   pistas,
   seIdentifica,
+  type Archivo,
   type Candidatura,
+  type Criterios,
   type Evaluacion,
   type FichaReto,
   type Pista,
@@ -10,8 +14,9 @@ import {
 } from '@landu/core';
 import { useState } from 'react';
 import { PRESUPUESTOS, SECTORES } from '@/lib/problemas';
-import { cuantos, fecha, fechaHora, QUE_RETO } from '@/lib/zona-textos';
+import { condiciones, cuantos, fecha, fechaHora, peso, QUE_RETO, resumenPerfil } from '@/lib/zona-textos';
 import { zonaAmplia } from '@/lib/zonas';
+import { CamposCriterios } from './CamposCriterios';
 import { CharlaReto } from './CharlaReto';
 import { EnviarTexto } from './EnviarTexto';
 import { Marca, Vacio } from './Piezas';
@@ -26,11 +31,20 @@ const ESTADO = {
   cerrado: 'Cerrado',
 } as const;
 
-const VACIA: FichaReto = { titulo: '', descripcion: '', alcance: '', sector: '', zona: '', presupuesto: '' };
+const VACIA: FichaReto = {
+  titulo: '',
+  descripcion: '',
+  alcance: '',
+  sector: '',
+  zona: '',
+  presupuesto: '',
+  requisitos: '',
+};
 const CAMPOS: [keyof FichaReto, string, number, number][] = [
   ['titulo', 'Título', 1, 160],
   ['descripcion', 'Qué se quiere resolver', 5, 4000],
   ['alcance', 'Lo que conviene saber: herramientas, volúmenes, límites', 4, 4000],
+  ['requisitos', 'Qué tiene que cumplir el proveedor', 2, 1000],
   ['sector', 'Sector', 1, 80],
   ['zona', 'Zona amplia, sin municipio ni provincia', 1, 80],
   ['presupuesto', 'Presupuesto', 1, 80],
@@ -52,20 +66,93 @@ function CamposFicha({ id, ficha, cambiar }: { id: string; ficha: FichaReto; cam
     );
   });
 }
-const ParaTodos = ({ si, cambiar }: { si: boolean; cambiar: (v: boolean) => void }) => (
-  <label className="acepto">
-    <input type="checkbox" checked={si} onChange={(e) => cambiar(e.target.checked)} />
-    <span>Lo ven todos los proveedores dados de alta. Si no, solo los que invites.</span>
-  </label>
-);
+const queSeBusca = (c: Criterios) =>
+  condiciones(c)
+    .map(([k, v]) => `${k}: ${v.toLowerCase()}`)
+    .join('. ') || 'Sin condiciones';
+
+/** Lo que ha adjuntado el cliente. Landu lo abre y decide si lo ven los proveedores. */
+export interface DeArchivos {
+  abrir: (a: Archivo) => Promise<unknown>;
+  compartir: (id: string, nombre: string | null) => Promise<boolean>;
+}
+/** Sin formulario propio: puede ir dentro del de la ficha. */
+function Compartir({
+  a,
+  ocupado,
+  compartir,
+}: {
+  a: Archivo;
+  ocupado: boolean;
+  compartir: (nombre: string) => Promise<boolean>;
+}) {
+  const [nombre, setNombre] = useState('');
+  const vale = !ocupado && nombre.trim().length > 1;
+  return (
+    <div className="acceso">
+      <input
+        aria-label={`Con qué nombre ven los proveedores ${a.nombre}`}
+        placeholder="Nombre neutro, sin extensión"
+        maxLength={80}
+        value={nombre}
+        onChange={(e) => setNombre(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter') return;
+          // Si no, enviaría la ficha entera al cliente.
+          e.preventDefault();
+          if (vale) void compartir(nombre.trim());
+        }}
+      />
+      <button type="button" className="enlace" disabled={!vale} onClick={() => void compartir(nombre.trim())}>
+        Compartir
+      </button>
+    </div>
+  );
+}
+function Archivos({ lista, abrir, compartir, ocupado }: DeArchivos & { lista: Archivo[]; ocupado: boolean }) {
+  if (!lista.length) return null;
+  return (
+    <>
+      <h3>Archivos del cliente</h3>
+      <p className="nota-pie">
+        Ábrelos antes de compartirlos. Pueden decir qué empresa es en un logotipo, en el texto o en las propiedades del
+        documento.
+      </p>
+      <ul className="archivos">
+        {lista.map((a) => (
+          <li key={a.id}>
+            <span>
+              <button type="button" className="enlace" disabled={ocupado} onClick={() => void abrir(a)}>
+                {a.nombre}
+              </button>
+              <span>
+                {peso(a.bytes)}. {a.persona}.{' '}
+                {a.compartido ? `Lo ven como «${a.compartido}»` : 'No lo ven los proveedores'}
+              </span>
+            </span>
+            {a.compartido ? (
+              <button type="button" className="enlace" disabled={ocupado} onClick={() => void compartir(a.id, null)}>
+                Dejar de compartirlo
+              </button>
+            ) : (
+              <Compartir a={a} ocupado={ocupado} compartir={(nombre) => compartir(a.id, nombre)} />
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
 
 export function PanelRetos({
   datos,
   ocupado,
   crear,
   actuar,
+  archivos,
 }: {
   datos: PlataformaPanel;
+  archivos: DeArchivos;
   ocupado: boolean;
   crear: (a: AltaReto) => Promise<boolean>;
   actuar: (id: string, a: PeticionRetoLandu) => Promise<boolean>;
@@ -98,7 +185,14 @@ export function PanelRetos({
           key={abre.de?.id ?? ''}
           de={abre.de}
           hayCorreo={datos.hayCorreo}
-          clientes={datos.empresas.filter((e) => e.parte === 'cliente')}
+          empresas={datos.empresas}
+          archivos={
+            <Archivos
+              {...archivos}
+              lista={datos.archivos.filter((a) => a.entranteId === abre.de?.id)}
+              ocupado={ocupado}
+            />
+          }
           ocupado={ocupado}
           cerrar={() => setAbre(null)}
           crear={crear}
@@ -116,6 +210,9 @@ export function PanelRetos({
           proveedores={datos.empresas.filter((e) => e.parte === 'proveedor')}
           ocupado={ocupado}
           hacer={(a) => actuar(r.id, a)}
+          archivos={
+            <Archivos {...archivos} lista={datos.archivos.filter((a) => a.retoId === r.id)} ocupado={ocupado} />
+          }
         />
       ))}
       {vivos.length ? null : <Vacio>No hay ningún reto en marcha.</Vacio>}
@@ -149,14 +246,16 @@ const enDosSemanas = () => new Date(Date.now() + 14 * 86_400_000).toISOString().
 function AbrirReto({
   de,
   hayCorreo,
-  clientes,
+  empresas,
+  archivos,
   crear,
   cerrar,
   ocupado,
 }: {
   de: RetoEntranteResumen | null;
   hayCorreo: boolean;
-  clientes: EmpresaPanel[];
+  empresas: EmpresaPanel[];
+  archivos: React.ReactNode;
   crear: (a: AltaReto) => Promise<boolean>;
   cerrar: () => void;
   ocupado: boolean;
@@ -171,20 +270,32 @@ function AbrirReto({
           sector: nombreDe(SECTORES, de.sector),
           zona: zonaAmplia(de.provincia),
           presupuesto: nombreDe(PRESUPUESTOS, de.presupuesto),
+          requisitos: de.busqueda?.requisitos ?? '',
         }
       : VACIA,
   );
-  const [paraTodos, setParaTodos] = useState(true);
+  const pedido = de?.busqueda;
+  const clientes = empresas.filter((e) => e.parte === 'cliente');
+  const invitados = empresas.filter((e) => pedido?.invitados.includes(e.id));
+  const [criterios, setCriterios] = useState(pedido?.criterios ?? CUALQUIERA);
+  const [paraTodos, setParaTodos] = useState(pedido?.paraTodos ?? true);
   const [clienteId, setClienteId] = useState(de?.clienteId ?? '');
   const [clienteNuevo, setClienteNuevo] = useState(de?.empresa ?? '');
-  const [proponerAntes, setProponerAntes] = useState(enDosSemanas);
+  const [proponerAntes, setProponerAntes] = useState(() => pedido?.proponerAntes ?? enDosSemanas());
   return (
     <form
       className="caso"
       aria-label="Ficha del reto"
       onSubmit={async (e) => {
         e.preventDefault();
-        const alta = { ficha, paraTodos, proponerAntes, entranteId: de?.id ?? null, clienteId: clienteId || null };
+        const alta = {
+          ficha,
+          criterios,
+          paraTodos,
+          proponerAntes,
+          entranteId: de?.id ?? null,
+          clienteId: clienteId || null,
+        };
         if (await crear({ ...alta, clienteNuevo: clienteId ? '' : clienteNuevo })) cerrar();
       }}
     >
@@ -230,7 +341,15 @@ function AbrirReto({
         </div>
       </div>
       <CamposFicha id="r-" ficha={ficha} cambiar={setFicha} />
-      <ParaTodos si={paraTodos} cambiar={setParaTodos} />
+      {archivos}
+      <h3>A quién le llega</h3>
+      {invitados.length ? (
+        <p className="consejo">
+          El cliente quiere que lo reciba también {new Intl.ListFormat('es').format(invitados.map((e) => e.nombre))}. Se
+          le invita solo.
+        </p>
+      ) : null}
+      <CamposCriterios c={criterios} cambiar={setCriterios} paraTodos={paraTodos} cambiarParaTodos={setParaTodos} />
       {clienteId ? null : (
         <p className="nota-pie">
           {de && hayCorreo
@@ -256,8 +375,10 @@ function UnReto({
   proveedores,
   hacer,
   ocupado,
+  archivos,
 }: {
   r: RetoZona;
+  archivos: React.ReactNode;
   pendiente: string[];
   proveedores: EmpresaPanel[];
   hacer: HacerPanel;
@@ -278,12 +399,20 @@ function UnReto({
         </span>
         <span>
           {r.cliente.nombre}. Propuestas hasta el {fecha(r.proponerAntes)}.{' '}
-          {r.paraTodos ? 'Lo ven todos' : 'Solo con invitación'}.
+          {r.paraTodos ? 'Lo ven los que encajan' : 'Solo con invitación'}. {queSeBusca(r.criterios)}.
         </span>
       </summary>
       {r.estado === 'borrador' ? <EditarFicha key={r.version} r={r} hacer={hacer} ocupado={ocupado} /> : null}
+      {archivos}
       {r.candidaturas.map((c) => (
-        <UnaCandidatura key={c.id} c={c} r={r} hacer={hacer} ocupado={ocupado} />
+        <UnaCandidatura
+          key={c.id}
+          perfil={proveedores.find((p) => p.id === c.proveedor.id)?.perfil ?? null}
+          c={c}
+          r={r}
+          hacer={hacer}
+          ocupado={ocupado}
+        />
       ))}
       <div className="par alta">
         <form
@@ -300,6 +429,8 @@ function UnReto({
               {libres.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.nombre}
+                  {p.perfil && !encaja(r.criterios, p.perfil) ? ' (no cumple lo que pide)' : ''}
+                  {p.perfil ? '' : ' (sin perfil)'}
                 </option>
               ))}
             </select>
@@ -355,6 +486,7 @@ function EditarFicha({ r, hacer, ocupado }: { r: RetoZona; hacer: HacerPanel; oc
   const [ficha, setFicha] = useState<FichaReto>(
     () => Object.fromEntries(CAMPOS.map(([k]) => [k, r[k]])) as unknown as FichaReto,
   );
+  const [criterios, setCriterios] = useState(r.criterios);
   const [paraTodos, setParaTodos] = useState(r.paraTodos);
   return (
     <details>
@@ -363,11 +495,11 @@ function EditarFicha({ r, hacer, ocupado }: { r: RetoZona; hacer: HacerPanel; oc
         className="enviar-texto"
         onSubmit={(e) => {
           e.preventDefault();
-          void hacer({ tipo: 'editar', version: r.version, ficha, paraTodos });
+          void hacer({ tipo: 'editar', version: r.version, ficha, criterios, paraTodos });
         }}
       >
         <CamposFicha id={r.id} ficha={ficha} cambiar={setFicha} />
-        <ParaTodos si={paraTodos} cambiar={setParaTodos} />
+        <CamposCriterios c={criterios} cambiar={setCriterios} paraTodos={paraTodos} cambiarParaTodos={setParaTodos} />
         <button type="submit" className="boton suave" disabled={ocupado}>
           Guardar la ficha
         </button>
@@ -397,11 +529,13 @@ function SeIdentifica({ halladas }: { halladas: Pista[] }) {
 
 function UnaCandidatura({
   c,
+  perfil,
   r,
   hacer,
   ocupado,
 }: {
   c: Candidatura;
+  perfil: EmpresaPanel['perfil'];
   r: RetoZona;
   hacer: HacerPanel;
   ocupado: boolean;
@@ -424,6 +558,7 @@ function UnaCandidatura({
         <b>{c.proveedor.nombre}</b>
         <span>{estado}</span>
       </span>
+      {perfil ? <p className="nota-pie">{resumenPerfil(perfil)}.</p> : null}
       {p ? (
         <details open={porEvaluar}>
           <summary>

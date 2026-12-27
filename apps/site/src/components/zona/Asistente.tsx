@@ -53,6 +53,7 @@ export function Asistente({
   oculto,
   mostrar,
   alCambiar,
+  abrirIdea,
   usarPropuesta,
   encargo,
   alEncargar,
@@ -63,6 +64,8 @@ export function Asistente({
   oculto: boolean;
   mostrar: (si: boolean) => void;
   alCambiar: () => void;
+  /** Lleva a una idea recién aceptada, para elegir cómo se resuelve. */
+  abrirIdea: (id: string) => void;
   usarPropuesta: (b: Extract<Borrador, { tipo: 'propuesta' }>) => void;
   /** Algo que se le pide desde otra parte de la pantalla. */
   encargo: string | null;
@@ -194,9 +197,10 @@ export function Asistente({
                     api={api}
                     manda={yo.papel === 'responsable'}
                     escribir={(texto) => enBorradores((l) => l.map((x) => (x.id === b.id ? { ...x, ...texto } : x)))}
-                    alEnviar={(hecho) => {
+                    alEnviar={(hecho, abrir) => {
                       enBorradores((l) => l.map((x) => (x.id === b.id ? { ...x, enviado: true, hecho } : x)));
                       alCambiar();
+                      if (abrir) abrirIdea(abrir);
                     }}
                     descartar={() => enBorradores((l) => l.filter((x) => x.id !== b.id))}
                   />

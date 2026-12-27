@@ -1,6 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { AltaReto } from '@landu/contracts';
-import type { Autor, Candidatura, FichaReto, MensajeReto, Propuesta, PropuestaEnviada, RetoZona } from '@landu/core';
+import type {
+  Autor,
+  Candidatura,
+  Criterios,
+  FichaReto,
+  MensajeReto,
+  Propuesta,
+  PropuestaEnviada,
+  RetoZona,
+} from '@landu/core';
 import type { Conexion, DbConnection } from '@landu/db';
 import { DB } from '../retos/retos.service';
 import { agrupar, transaccion } from './transaccion';
@@ -13,6 +22,7 @@ interface FilaReto {
   cliente: string;
   ficha: FichaReto;
   para_todos: boolean;
+  criterios: Criterios;
   proponer_antes: string;
   estado: RetoZona['estado'];
   elegida_id: string | null;
@@ -56,6 +66,7 @@ const fichaDe = (r: RetoZona): FichaReto => ({
   sector: r.sector,
   zona: r.zona,
   presupuesto: r.presupuesto,
+  requisitos: r.requisitos,
 });
 
 /** Lee y guarda retos completos, con todo. Qué puede ver cada uno lo deciden las vistas de `@landu/core`. */
@@ -69,7 +80,7 @@ export class RetosRepo {
   deCliente(id: string): Promise<RetoZona[]> {
     return this.leer(this.db.pool, 'r.cliente_id = $1', [id]);
   }
-  /** Los que puede llegar a ver: los abiertos a todos y aquellos en los que ya está. */
+  /** Los que puede llegar a ver: aquellos en los que ya está y los abiertos, que aún hay que mirar si le encajan. */
   deProveedor(id: string): Promise<RetoZona[]> {
     return this.leer(
       this.db.pool,
@@ -82,11 +93,17 @@ export class RetosRepo {
     return (await this.leer(c, 'r.id = $1', [id]))[0] ?? null;
   }
 
-  async insertar(c: Consulta, a: AltaReto, clienteId: string): Promise<string> {
+  async insertar(c: Consulta, a: AltaReto, clienteId: string, invitados: string[] = []): Promise<string> {
     const { rows } = await c.query<{ id: string }>(
-      `INSERT INTO retos (entrante_id, cliente_id, ficha, para_todos, proponer_antes)
-       VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-      [a.entranteId, clienteId, a.ficha, a.paraTodos, a.proponerAntes],
+      `INSERT INTO retos (entrante_id, cliente_id, ficha, para_todos, proponer_antes, criterios)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+      [a.entranteId, clienteId, a.ficha, a.paraTodos, a.proponerAntes, a.criterios],
+    );
+    // Los que ha elegido el cliente entre los que ya conoce.
+    await c.query(
+      `INSERT INTO candidaturas (id, reto_id, proveedor_id, invitada, desde)
+       SELECT gen_random_uuid(), $1, id, TRUE, now() FROM empresas WHERE id = ANY($2) AND parte = 'proveedor'`,
+      [rows[0]!.id, invitados],
     );
     return rows[0]!.id;
   }
@@ -144,6 +161,7 @@ export class RetosRepo {
       creadoAt: r.creado_at.toISOString(),
       estado: r.estado,
       paraTodos: r.para_todos,
+      criterios: r.criterios,
       proponerAntes: r.proponer_antes,
       candidaturas: suyas(r.id).map((x) => ({
         id: x.id,
@@ -194,8 +212,19 @@ export class RetosRepo {
     }
     await c.query(
       `UPDATE retos SET version = $2, ficha = $3, para_todos = $4, proponer_antes = $5, estado = $6, elegida_id = $7,
-         proyecto_id = $8, motivo_cierre = $9 WHERE id = $1`,
-      [r.id, r.version, fichaDe(r), r.paraTodos, r.proponerAntes, r.estado, r.elegidaId, r.proyectoId, r.motivoCierre],
+         proyecto_id = $8, motivo_cierre = $9, criterios = $10 WHERE id = $1`,
+      [
+        r.id,
+        r.version,
+        fichaDe(r),
+        r.paraTodos,
+        r.proponerAntes,
+        r.estado,
+        r.elegidaId,
+        r.proyectoId,
+        r.motivoCierre,
+        r.criterios,
+      ],
     );
     const previos = new Map(antes.mensajes.map((m) => [m.id, m.paso]));
     for (const m of r.mensajes.filter((x) => previos.get(x.id) !== x.paso)) {

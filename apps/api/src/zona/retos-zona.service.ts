@@ -1,9 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { AltaReto, PeticionRetoLandu, RetoAbierto, RetoEntrante, RetoEntranteResumen, Yo } from '@landu/contracts';
+import {
+  extension,
+  NombreArchivoSchema,
+  type AltaReto,
+  type PeticionRetoLandu,
+  type RetoAbierto,
+  type RetoEntrante,
+  type RetoEntranteResumen,
+  type Yo,
+} from '@landu/contracts';
 import {
   actuarReto,
   acuerdoDe,
+  revisarCriterios,
   puedeProponer,
   reabrir,
   ReglaError,
@@ -24,6 +34,7 @@ import type { Conexion, DbConnection } from '@landu/db';
 import { DB, type DeCliente } from '../retos/retos.service';
 import { BIENVENIDA } from './altas.service';
 import { avisosDeProyecto, avisosDeReto } from './avisos';
+import { ArchivosService, type Abierto } from './archivos.service';
 import { AvisosService } from './avisos.service';
 import { FamaService } from './fama.service';
 import { ProyectosRepo } from './proyectos.repo';
@@ -40,6 +51,7 @@ export class RetosZonaService {
     @Inject(ProyectosRepo) private readonly proyectos: ProyectosRepo,
     @Inject(AvisosService) private readonly avisos: AvisosService,
     @Inject(FamaService) private readonly fama: FamaService,
+    @Inject(ArchivosService) private readonly archivos: ArchivosService,
   ) {}
 
   // ---------- Cliente y proveedor ----------
@@ -76,7 +88,9 @@ export class RetosZonaService {
   }
 
   async actuar(yo: Yo, id: string, accion: AccionReto): Promise<RetoAbierto> {
-    const quien: Quien = { parte: yo.parte, empresa: { id: yo.empresaId, nombre: yo.empresa } };
+    const empresa = { id: yo.empresaId, nombre: yo.empresa };
+    const quien: Quien =
+      yo.parte === 'proveedor' ? { parte: 'proveedor', empresa, perfil: yo.perfil } : { parte: 'cliente', empresa };
     const r = await this.cambiar(id, async (actual, c) => {
       // Que exista un reto que no puede ver tampoco se dice.
       if (!this.ver(yo, actual)) throw new NotFoundException();
@@ -88,17 +102,19 @@ export class RetosZonaService {
   }
 
   private ver(yo: Yo, r: RetoZona): RetoZona | null {
-    if (yo.parte === 'proveedor') return vistaProveedor(r, yo.empresaId);
+    if (yo.parte === 'proveedor') return vistaProveedor(r, yo.empresaId, yo.perfil);
     return r.cliente.id === yo.empresaId ? vistaCliente(r) : null;
   }
 
   private async paraZona(yo: Yo, r: RetoZona | null): Promise<RetoAbierto> {
     const reto = r && this.ver(yo, r);
     if (!r || !reto) throw new NotFoundException();
+    const archivos = await this.archivos.compartidos(r.id);
     if (yo.parte === 'proveedor') {
       const clienteTop = (await this.fama.publicas([r.cliente.id], 'cliente'))(r.cliente.id).top;
       return {
         reto,
+        archivos,
         clienteTop,
         proveedoresTop: [],
         puedeProponer: puedeProponer(reto, reto.candidaturas[0], new Date()),
@@ -112,10 +128,19 @@ export class RetosZonaService {
     );
     return {
       reto,
+      archivos,
       clienteTop: false,
       puedeProponer: false,
       proveedoresTop: suyos.filter((c) => publicas(c.proveedor.id).top).map((c) => c.id),
     };
+  }
+
+  /** Un proveedor solo abre lo que Landu ha dejado ver de un reto que le llega, y con el nombre que le ha puesto. */
+  async abrirArchivo(yo: Yo, id: string): Promise<Abierto> {
+    const a = await this.archivos.dondeEsta(id);
+    const r = a?.compartido && a.retoId ? await this.repo.uno(a.retoId) : null;
+    if (!a?.compartido || !r || !this.ver(yo, r)) throw new NotFoundException();
+    return this.archivos.abrir({ ...a, nombre: a.compartido });
   }
 
   /** El acuerdo sale de la propuesta elegida, en la misma transacción: no puede quedar un reto elegido sin proyecto. */
@@ -144,12 +169,14 @@ export class RetosZonaService {
     );
     return {
       retos,
+      archivos: await this.archivos.deLandu(),
       tareasRetos: retos.flatMap((r) => tareasReto(r, ahora)).filter((t) => t.para === 'landu'),
       entrantes: rows.map(({ id, datos: d }): RetoEntranteResumen => ({
         id,
         clienteId: d.clienteId ?? null,
         titulo: d.titulo ?? '',
         alcance: d.alcance ?? '',
+        busqueda: d.busqueda ?? null,
         empresa: d.empresa,
         nombre: d.nombre,
         email: d.email,
@@ -162,8 +189,10 @@ export class RetosZonaService {
   }
 
   /** Si el cliente es nuevo y escribió desde la web, se le da acceso: si no, nadie podría publicar la ficha. */
-  async crear(a: AltaReto): Promise<{ id: string }> {
+  async crear(alta: AltaReto): Promise<{ id: string }> {
+    const a = { ...alta, criterios: this.regla(() => revisarCriterios(alta.criterios)) };
     let correo: string | null = null;
+    let invitados: string[] = [];
     const id = await this.repo.transaccion(async (c) => {
       const cliente = a.clienteId
         ? await this.empresa(c, a.clienteId, 'cliente')
@@ -183,6 +212,7 @@ export class RetosZonaService {
           [a.entranteId],
         );
         if (!rows[0]) throw new ConflictException('Ese reto ya está abierto en la plataforma.');
+        invitados = rows[0].datos.busqueda?.invitados ?? [];
         const suyo = rows[0].datos.clienteId;
         if (suyo && suyo !== a.clienteId)
           throw new ConflictException(
@@ -208,7 +238,7 @@ export class RetosZonaService {
           }
         }
       }
-      const nuevo = await this.repo.insertar(c, a, cliente.id);
+      const nuevo = await this.repo.insertar(c, a, cliente.id, invitados);
       await this.avisos.apuntar(c, avisosDeReto(null, (await this.repo.uno(nuevo, c))!, new Date()));
       return nuevo;
     });
@@ -226,7 +256,42 @@ export class RetosZonaService {
     return this.cambiar(id, hacer, true);
   }
 
+  /** Landu decide qué archivos ven los proveedores, después de abrirlos, y les cambia el nombre. */
+  async compartir(id: string, nombre: string | null): Promise<void> {
+    const a = await this.archivos.dondeEsta(id);
+    const { rows } = await this.db.pool.query<{ cliente: string }>(
+      `SELECT e.nombre AS cliente FROM ideas i JOIN empresas e ON e.id = i.empresa_id
+       WHERE i.id = $1 AND i.entrante_id IS NOT NULL`,
+      [a?.ideaId ?? null],
+    );
+    if (!a || !rows[0]) throw new NotFoundException();
+    if (nombre && pistas(nombre, [rows[0].cliente]).length)
+      throw new ConflictException('Ese nombre dice quién es el cliente. Ponle otro.');
+    const completo = nombre && NombreArchivoSchema.safeParse(`${nombre}.${extension(a.nombre)}`);
+    if (completo && !completo.success) throw new BadRequestException(completo.error.issues[0]!.message);
+    await this.db.pool.query('UPDATE idea_archivos SET compartido = $2 WHERE id = $1', [
+      id,
+      completo ? completo.data : null,
+    ]);
+  }
+
+  /** Landu abre cualquiera de una idea que se le ha mandado. */
+  async abrirParaLandu(id: string): Promise<Abierto> {
+    const a = (await this.archivos.deLandu()).find((x) => x.id === id);
+    if (!a) throw new NotFoundException();
+    return this.archivos.abrir(a);
+  }
+
   // ---------- Común ----------
+
+  private regla<T>(hacer: () => T): T {
+    try {
+      return hacer();
+    } catch (e) {
+      if (e instanceof ReglaError) throw new ConflictException(e.message);
+      throw e;
+    }
+  }
 
   private async empresa(c: Conexion, id: string, parte: Parte): Promise<EmpresaRef> {
     const { rows } = await c.query<EmpresaRef>('SELECT id, nombre FROM empresas WHERE id = $1 AND parte = $2', [

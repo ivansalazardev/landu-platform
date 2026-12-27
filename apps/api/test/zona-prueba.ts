@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import type { Readable } from 'node:stream';
 import type { PlataformaPanel } from '@landu/contracts';
 import { createDbConnection } from '@landu/db';
 import { crearRetosApp } from '../src/main-retos';
@@ -10,7 +11,7 @@ import type { Aviso } from '../src/retos/correo';
 import { AvisosService } from '../src/zona/avisos.service';
 
 const CLAVE = 'clave-de-prueba-larga';
-export type Metodo = 'GET' | 'POST' | 'PUT';
+export type Metodo = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
 /** El servicio entero en un esquema propio de PostgreSQL, con un buzón que se puede leer. */
 export async function abrirZona(url: string, nombre: string, variables: Record<string, string> = {}) {
@@ -38,7 +39,7 @@ export async function abrirZona(url: string, nombre: string, variables: Record<s
     method: Metodo,
     ruta: string,
     headers: Record<string, string> = {},
-    payload?: object | string,
+    payload?: object | string | Buffer | Readable,
   ) => {
     const r = await app.inject({ method, url: ruta, payload, headers: { 'x-ip-prueba': randomUUID(), ...headers } });
     const json = String(r.headers['content-type']).includes('json');
@@ -59,7 +60,8 @@ export async function abrirZona(url: string, nombre: string, variables: Record<s
     const r = await pide('POST', '/zona/entrar', {}, { enlace });
     assert.equal(r.estado, 204);
     const cookie = String(r.cabeceras['set-cookie']).split(';')[0]!;
-    return (method: Metodo, ruta: string, payload?: object) => pide(method, `/zona${ruta}`, { cookie }, payload);
+    return (method: Metodo, ruta: string, payload?: object, mas: Record<string, string> = {}) =>
+      pide(method, `/zona${ruta}`, { cookie, ...mas }, payload);
   };
   return {
     db,

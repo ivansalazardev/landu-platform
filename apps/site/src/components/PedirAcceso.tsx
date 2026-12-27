@@ -3,6 +3,7 @@
 import { SolicitudAltaSchema } from '@landu/contracts';
 import { useRef, useState, type FormEvent } from 'react';
 import { ErrorZona, pedirAlta } from '@/lib/zona-api';
+import { CamposPerfil, leerPerfil, PERFIL_VACIO } from './zona/CamposPerfil';
 
 const CAMPOS = [
   ['empresa', 'Empresa', { maxLength: 160, autoComplete: 'organization' }],
@@ -10,7 +11,7 @@ const CAMPOS = [
   ['correo', 'Correo de trabajo', { maxLength: 200, type: 'email', autoComplete: 'email' }],
   ['web', 'Web (opcional)', { maxLength: 200, autoComplete: 'url' }],
 ] as const;
-const VACIO = { empresa: '', persona: '', correo: '', web: '', ofrece: 'proyectos', especialidad: '' };
+const VACIO = { empresa: '', persona: '', correo: '', web: '', especialidad: '', ...PERFIL_VACIO };
 
 /** Un proveedor pide entrar. No abre nada por sí solo: lo revisa una persona de Landu. */
 export function PedirAcceso() {
@@ -20,11 +21,12 @@ export function PedirAcceso() {
   const [estado, setEstado] = useState<'inicial' | 'enviando' | 'enviado' | 'error' | 'sin_conexion'>('inicial');
   // El mismo identificador en los reintentos: repetir no duplica la solicitud.
   const envio = useRef('');
-  const cambiar = (clave: string) => (e: { target: { value: string } }) => {
-    setF({ ...f, [clave]: e.target.value });
+  const poner = (clave: string, valor: string) => {
+    setF({ ...f, [clave]: valor });
     setErrores({ ...errores, [clave]: '' });
     envio.current = '';
   };
+  const cambiar = (clave: string) => (e: { target: { value: string } }) => poner(clave, e.target.value);
   const marca = (clave: string) =>
     errores[clave] ? { 'aria-invalid': true, 'aria-describedby': `alta-${clave}-error` } : {};
   const error = (clave: string) =>
@@ -37,11 +39,18 @@ export function PedirAcceso() {
   async function enviar(e: FormEvent) {
     e.preventDefault();
     envio.current ||= crypto.randomUUID();
-    const datos = SolicitudAltaSchema.safeParse({ ...f, envioId: envio.current, aceptaContacto: acepta });
+    const datos = SolicitudAltaSchema.safeParse({
+      ...f,
+      ...leerPerfil(f),
+      envioId: envio.current,
+      aceptaContacto: acepta,
+    });
     if (!datos.success) {
       const nuevos = Object.fromEntries(datos.error.issues.map((i) => [String(i.path[0]), i.message]));
       setErrores(nuevos);
-      const primero = [...CAMPOS.map(([c]) => c as string), 'especialidad', 'aceptaContacto'].find((c) => nuevos[c]);
+      const primero = [...CAMPOS.map(([c]) => c as string), 'provincia', 'anos', 'especialidad', 'aceptaContacto'].find(
+        (c) => nuevos[c],
+      );
       if (primero) document.getElementById(`alta-${primero}`)?.focus();
       return;
     }
@@ -73,14 +82,7 @@ export function PedirAcceso() {
           </div>
         ))}
       </div>
-      <div className="campo">
-        <label htmlFor="alta-ofrece">Qué ofrecéis</label>
-        <select id="alta-ofrece" value={f.ofrece} onChange={cambiar('ofrece')}>
-          <option value="proyectos">Proyectos y desarrollo a medida</option>
-          <option value="software">Software propio</option>
-          <option value="ambos">Las dos cosas</option>
-        </select>
-      </div>
+      <CamposPerfil id="alta" p={f} cambiar={poner} errores={errores} />
       <div className="campo">
         <label htmlFor="alta-especialidad">Qué problemas resolvéis mejor que nadie</label>
         <textarea

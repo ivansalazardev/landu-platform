@@ -1,8 +1,9 @@
 import type { AccionIdea, Idea, Papel } from '@landu/core';
 import { z } from 'zod';
+import { BusquedaSchema } from './busqueda.contracts.js';
 
 const id = z.string().uuid();
-export const TOPES_IDEA = { titulo: 160, descripcion: 2000, alcance: 2000, nota: 1000 } as const;
+export const TOPES_IDEA = { titulo: 160, descripcion: 2000, alcance: 4000, nota: 1000 } as const;
 export const TextoIdeaSchema = z.object({
   titulo: z.string().trim().min(3, 'Ponle un título.').max(TOPES_IDEA.titulo),
   descripcion: z
@@ -10,22 +11,23 @@ export const TextoIdeaSchema = z.object({
     .trim()
     .min(20, 'Cuéntalo en una o dos frases para que se pueda entender.')
     .max(TOPES_IDEA.descripcion, 'Resúmelo en menos de 2.000 caracteres.'),
-  alcance: z.string().trim().max(TOPES_IDEA.alcance, 'Resúmelo en menos de 2.000 caracteres.'),
+  alcance: z.string().trim().max(TOPES_IDEA.alcance, 'Resúmelo en menos de 4.000 caracteres.'),
 });
 
 export const NuevaIdeaSchema = TextoIdeaSchema.extend({
   /** Lo crea el navegador; repetir un envío con el mismo id no la duplica. */
   envioId: id,
   origen: z.enum(['zona', 'asistente']),
-  /** Un responsable puede mandarla a Landu en el mismo paso. */
-  aprobar: z.boolean(),
+  /** Un responsable puede darla por aceptada en el mismo paso y pasar a decidir cómo se resuelve. */
+  aceptar: z.boolean(),
 });
 export type NuevaIdea = z.infer<typeof NuevaIdeaSchema>;
 
 const nota = z.string().trim().max(TOPES_IDEA.nota);
 export const AccionIdeaSchema = z.discriminatedUnion('tipo', [
   TextoIdeaSchema.extend({ tipo: z.literal('mejorar') }),
-  z.object({ tipo: z.literal('aprobar') }),
+  z.object({ tipo: z.literal('aceptar') }),
+  z.object({ tipo: z.literal('buscar'), busqueda: BusquedaSchema }),
   z.object({ tipo: z.literal('interna'), nota }),
   z.object({ tipo: z.literal('resolver'), nota }),
   z.object({ tipo: z.literal('descartar'), motivo: nota.min(1, 'Cuenta por qué: lo lee quien la propuso.') }),
@@ -35,6 +37,11 @@ export const AccionIdeaSchema = z.discriminatedUnion('tipo', [
 /** La versión que la persona tenía delante al decidir. */
 export const PeticionIdeaSchema = z.object({ version: z.number().int().nonnegative(), accion: AccionIdeaSchema });
 export type PeticionIdea = z.infer<typeof PeticionIdeaSchema>;
+
+/** Una pregunta o una respuesta. No cambia la versión: conversar no pisa lo que otro esté decidiendo. */
+export const MensajeIdeaSchema = z.object({
+  texto: z.string().trim().min(1, 'Escribe algo antes de enviarlo.').max(2000),
+});
 
 export interface IdeasZona {
   ideas: Idea[];

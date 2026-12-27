@@ -40,12 +40,14 @@ import {
   type Contexto,
   type EmpresaRef,
   type Parte,
+  type PerfilProveedor,
   type Proyecto,
 } from '@landu/core';
 import type { DbConnection } from '@landu/db';
 import { DB } from '../retos/retos.service';
 import { CONEXION, HAY_ASISTENTE } from './marcas';
 import { AltasService } from './altas.service';
+import { ArchivosService } from './archivos.service';
 import { avisosDeProyecto } from './avisos';
 import { AvisosService, huella, secreto } from './avisos.service';
 import { FamaService } from './fama.service';
@@ -65,6 +67,7 @@ export class ZonaService {
     @Inject(AltasService) private readonly altas: AltasService,
     @Inject(AvisosService) private readonly avisos: AvisosService,
     @Inject(FamaService) private readonly fama: FamaService,
+    @Inject(ArchivosService) private readonly archivos: ArchivosService,
     @Inject(HAY_ASISTENTE) private readonly hayAsistente: boolean,
     @Inject(CONEXION) private readonly conexion: string | null,
   ) {}
@@ -113,7 +116,7 @@ export class ZonaService {
     if (!sesion) throw new UnauthorizedException();
     const { rows } = await this.db.pool.query<Yo>(
       `SELECT e.id AS "empresaId", e.nombre AS empresa, e.parte, coalesce(p.nombre, s.persona) AS persona,
-         p.id AS "personaId", coalesce(p.papel, 'responsable') AS papel
+         p.id AS "personaId", coalesce(p.papel, 'responsable') AS papel, e.perfil
        FROM sesiones s JOIN empresas e ON e.id = s.empresa_id LEFT JOIN personas p ON p.id = s.persona_id
        WHERE s.sesion_hash = $1 AND s.caduca_at > now() AND p.baja_at IS NULL`,
       [huella(sesion)],
@@ -143,6 +146,7 @@ export class ZonaService {
       ...(manda ? await this.retos.inicio(yo) : { retos: [], tareasRetos: [] }),
       avisarRetos: await this.avisarRetos(yo),
       asistente: this.hayAsistente,
+      archivos: this.archivos.encendido,
       ideasPorDecidir: manda ? await this.porDecidir(yo) : 0,
       conexion: yo.parte === 'cliente' && yo.personaId ? this.conexion : null,
     };
@@ -167,7 +171,7 @@ export class ZonaService {
 
   private async porDecidir(yo: Yo): Promise<number> {
     const { rows } = await this.db.pool.query<{ n: number }>(
-      "SELECT count(*)::int AS n FROM ideas WHERE empresa_id = $1 AND estado = 'recibida'",
+      "SELECT count(*)::int AS n FROM ideas WHERE empresa_id = $1 AND estado IN ('recibida', 'aceptada')",
       [yo.empresaId],
     );
     return rows[0]!.n;
@@ -190,6 +194,12 @@ export class ZonaService {
       'UPDATE personas SET avisar_retos = coalesce($2, avisar_retos), nombre = coalesce($3, nombre) WHERE id = $1',
       [yo.personaId, avisarRetos ?? null, nombre ?? null],
     );
+  }
+
+  /** Lo que un proveedor cuenta de sí mismo: con ello se decide qué retos le llegan. */
+  async cambiarPerfil(yo: Yo, perfil: PerfilProveedor): Promise<void> {
+    if (yo.parte !== 'proveedor') throw new NotFoundException();
+    await this.db.pool.query('UPDATE empresas SET perfil = $2 WHERE id = $1', [yo.empresaId, perfil]);
   }
 
   async pagos(yo: Yo) {
@@ -252,8 +262,9 @@ export class ZonaService {
       parte: Parte;
       personas: string[];
       correos: string[];
+      perfil: PerfilProveedor | null;
     }>(
-      `SELECT e.id, e.nombre, e.parte,
+      `SELECT e.id, e.nombre, e.parte, e.perfil,
          ARRAY(SELECT DISTINCT a.persona FROM accesos a WHERE a.empresa_id = e.id AND a.usado_at IS NOT NULL ORDER BY 1) AS personas,
          ARRAY(SELECT x.correo FROM personas x WHERE x.empresa_id = e.id AND x.papel = 'responsable' AND x.baja_at IS NULL ORDER BY 1) AS correos
        FROM empresas e ORDER BY e.nombre, e.id`,

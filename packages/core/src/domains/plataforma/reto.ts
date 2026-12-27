@@ -1,3 +1,4 @@
+import { encaja, revisarCriterios, type Criterios, type PerfilProveedor } from './busqueda.js';
 import { pistas, type Pista } from './contacto.js';
 import { diaMadrid } from './plazos.js';
 import { exige, type Autor, type Contexto, type EmpresaRef, type Entrega, type Parte } from './proyecto.js';
@@ -56,6 +57,8 @@ export interface FichaReto {
   /** Zona amplia, nunca el municipio. */
   zona: string;
   presupuesto: string;
+  /** Lo que tiene que cumplir quien se presente. */
+  requisitos: string;
 }
 export interface RetoZona extends FichaReto {
   id: string;
@@ -63,8 +66,9 @@ export interface RetoZona extends FichaReto {
   cliente: EmpresaRef;
   creadoAt: string;
   estado: EstadoReto;
-  /** Si lo ven todos los proveedores dados de alta o solo los invitados. */
+  /** Si lo ven todos los que cumplen los criterios o solo los invitados. */
   paraTodos: boolean;
+  criterios: Criterios;
   /** Último día para proponer, AAAA-MM-DD. */
   proponerAntes: string;
   candidaturas: Candidatura[];
@@ -77,13 +81,15 @@ export interface RetoZona extends FichaReto {
 export type AccionReto =
   /** La versión que se tenía delante: no se publica un texto que Landu acaba de cambiar. */
   | { tipo: 'publicar'; version: number }
+  /** A quién le llega. También después de publicar, por ejemplo para abrirlo a más. */
+  | { tipo: 'configurar'; criterios: Criterios; paraTodos: boolean }
   | { tipo: 'elegir'; candidaturaId: string; vuelta: number }
   | { tipo: 'cerrar'; motivo: string }
   | { tipo: 'proponer'; propuesta: Propuesta }
   | { tipo: 'rechazar'; motivo: string }
   | { tipo: 'mensaje'; candidaturaId: string | null; texto: string };
 export type AccionRetoLandu =
-  | { tipo: 'editar'; version: number; ficha: FichaReto; paraTodos: boolean }
+  | { tipo: 'editar'; version: number; ficha: FichaReto; criterios: Criterios; paraTodos: boolean }
   | { tipo: 'plazo'; proponerAntes: string }
   | { tipo: 'invitar'; proveedor: EmpresaRef }
   | { tipo: 'evaluar'; candidaturaId: string; vuelta: number; resultado: Evaluacion; motivo: string }
@@ -92,7 +98,10 @@ export type AccionRetoLandu =
   | { tipo: 'mensaje'; texto: string };
 
 /** Quién actúa. Cada proveedor solo toca su candidatura. */
-export type Quien = { parte: Parte; empresa: EmpresaRef } | { parte: 'landu' };
+export type Quien =
+  | { parte: 'cliente'; empresa: EmpresaRef }
+  | { parte: 'proveedor'; empresa: EmpresaRef; perfil: PerfilProveedor | null }
+  | { parte: 'landu' };
 
 const enPlazo = (r: RetoZona, ahora: Date) => diaMadrid(ahora) <= r.proponerAntes;
 /** La que puede ver y elegir el cliente: la última que Landu le ha presentado, si el proveedor sigue dentro. */
@@ -127,7 +136,15 @@ export const seIdentifica = (p: Propuesta, proveedor: string): Pista[] =>
   pistas([p.solucion, p.parecido, p.condiciones, ...p.entregas.flatMap((e) => [e.titulo, ...e.criterios])].join('\n'), [
     proveedor,
   ]);
-export const textosFicha = (f: FichaReto) => [f.titulo, f.descripcion, f.alcance, f.sector, f.zona, f.presupuesto];
+export const textosFicha = (f: FichaReto) => [
+  f.titulo,
+  f.descripcion,
+  f.alcance,
+  f.sector,
+  f.zona,
+  f.presupuesto,
+  f.requisitos,
+];
 
 const CAMBIADO = 'Ha cambiado mientras lo mirabas. Revísalo y vuelve a intentarlo.';
 
@@ -146,7 +163,7 @@ export function actuarReto(r: RetoZona, quien: Quien, accion: AccionReto | Accio
     exige(quien.parte === 'proveedor' && n.estado !== 'borrador', 'Este reto no te ha llegado.');
     const ya = n.candidaturas.find((x) => x.proveedor.id === quien.empresa.id);
     if (ya) return ya;
-    exige(n.paraTodos, 'Este reto no te ha llegado.');
+    exige(n.paraTodos && encaja(n.criterios, quien.perfil), 'Este reto no te ha llegado.');
     const nueva: Candidatura = {
       id: ctx.nuevoId(),
       proveedor: quien.empresa,
@@ -167,6 +184,13 @@ export function actuarReto(r: RetoZona, quien: Quien, accion: AccionReto | Accio
       exige(accion.version === r.version, CAMBIADO);
       sinPistas(textosFicha(accion.ficha), [n.cliente.nombre]);
       Object.assign(n, accion.ficha);
+      n.criterios = revisarCriterios(accion.criterios);
+      n.paraTodos = accion.paraTodos;
+      return n;
+
+    case 'configurar':
+      exige(quien.parte === 'cliente' && vivo, 'Este reto ya no se puede cambiar.');
+      n.criterios = revisarCriterios(accion.criterios);
       n.paraTodos = accion.paraTodos;
       return n;
 
@@ -343,9 +367,10 @@ const mensajesPara = (r: RetoZona, parte: Parte, tapa: (hilo: string) => boolean
  * Lo que sale del servicio hacia un proveedor: la ficha y lo suyo. De los demás, nada, ni cuántos son. Quién es
  * el cliente solo se dice al elegido. `null` si no puede verlo.
  */
-export function vistaProveedor(r: RetoZona, empresaId: string): RetoZona | null {
+export function vistaProveedor(r: RetoZona, empresaId: string, perfil: PerfilProveedor | null): RetoZona | null {
   const c = r.candidaturas.find((x) => x.proveedor.id === empresaId);
-  if (r.estado === 'borrador' || (!c && !(r.paraTodos && r.estado === 'abierto'))) return null;
+  if (r.estado === 'borrador' || (!c && !(r.paraTodos && r.estado === 'abierto' && encaja(r.criterios, perfil))))
+    return null;
   const elegido = c !== undefined && r.elegidaId === c.id;
   return {
     ...r,
@@ -357,6 +382,8 @@ export function vistaProveedor(r: RetoZona, empresaId: string): RetoZona | null 
     elegidaId: elegido ? r.elegidaId : null,
     proyectoId: elegido ? r.proyectoId : null,
     motivoCierre: null,
+    // Dirían dónde está el cliente.
+    criterios: { ...r.criterios, provincias: [] },
   };
 }
 

@@ -31,6 +31,8 @@ COPY --from=servicio-listo /listo ./
 COPY supabase/migrations ./supabase/migrations
 # Certificados públicos de las bases de datos de AWS. Solo se usan si `DATABASE_URL` lleva `sslrootcert=/app/rds.pem`.
 ADD --chmod=444 https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem ./rds.pem
+# Los volúmenes nuevos toman el dueño de esta carpeta. Se usa si `ARCHIVOS_DIR` es `/archivos`.
+RUN mkdir /archivos && chown node:node /archivos
 USER node
 EXPOSE 4000
 HEALTHCHECK --interval=10s --timeout=5s --start-period=60s CMD wget -qO /dev/null http://127.0.0.1:4000/health

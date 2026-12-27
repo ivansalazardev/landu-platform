@@ -18,14 +18,16 @@ import {
   type Propuesta,
   type Quien,
   type RetoZona,
+  CUALQUIERA,
+  type PerfilProveedor,
 } from '../src/index.js';
 
 let contador = 0;
 const id = () => `id-${(contador += 1)}`;
 const CLIENTE: Quien = { parte: 'cliente', empresa: { id: 'c1', nombre: 'Conservas Ñora, S.L.' } };
-const UNO: Quien = { parte: 'proveedor', empresa: { id: 'p1', nombre: 'Equipo Uno SL' } };
-const DOS: Quien = { parte: 'proveedor', empresa: { id: 'p2', nombre: 'Equipo Dos' } };
-const TRES: Quien = { parte: 'proveedor', empresa: { id: 'p3', nombre: 'Equipo Tres' } };
+const UNO: Quien = { parte: 'proveedor', empresa: { id: 'p1', nombre: 'Equipo Uno SL' }, perfil: null };
+const DOS: Quien = { parte: 'proveedor', empresa: { id: 'p2', nombre: 'Equipo Dos' }, perfil: null };
+const TRES: Quien = { parte: 'proveedor', empresa: { id: 'p3', nombre: 'Equipo Tres' }, perfil: null };
 const LANDU: Quien = { parte: 'landu' };
 const FICHA = {
   titulo: 'Leer pedidos',
@@ -34,6 +36,7 @@ const FICHA = {
   sector: 'Alimentación',
   zona: 'Norte',
   presupuesto: 'Entre 15.000 y 40.000 €',
+  requisitos: '',
 };
 
 const nuevo = (cambios: Partial<RetoZona> = {}): RetoZona => ({
@@ -44,6 +47,7 @@ const nuevo = (cambios: Partial<RetoZona> = {}): RetoZona => ({
   creadoAt: '2027-01-11T09:00:00.000Z',
   estado: 'borrador',
   paraTodos: true,
+  criterios: CUALQUIERA,
   proponerAntes: '2027-01-20',
   candidaturas: [],
   mensajes: [],
@@ -91,7 +95,7 @@ function guion(r = nuevo()) {
       g.hace(LANDU, { tipo: 'evaluar', candidaturaId: c.id, vuelta: c.propuestas.length, resultado, motivo });
       return c.id;
     },
-    ve: (q: Quien) => (q.parte === 'proveedor' ? vistaProveedor(g.r, q.empresa.id) : vistaCliente(g.r)),
+    ve: (q: Quien) => (q.parte === 'proveedor' ? vistaProveedor(g.r, q.empresa.id, q.perfil) : vistaCliente(g.r)),
   };
   return g;
 }
@@ -112,10 +116,16 @@ test('Landu prepara la ficha sin delatar al cliente, y publica el cliente', () =
   const g = guion();
   assert.equal(g.ve(UNO), null, 'un borrador no le llega a nadie');
   const ficha = { ...FICHA, descripcion: 'En Conservas Ñora copiamos a mano' };
-  g.no(LANDU, { tipo: 'editar', version: 0, ficha, paraTodos: true }, /nombre de la empresa/);
+  g.no(LANDU, { tipo: 'editar', version: 0, criterios: CUALQUIERA, ficha, paraTodos: true }, /nombre de la empresa/);
   g.no(UNO, { tipo: 'proponer', propuesta: propuesta() }, /no te ha llegado/);
   g.no(LANDU, { tipo: 'publicar', version: 0 }, /ya está publicado/);
-  g.hace(LANDU, { tipo: 'editar', version: 0, ficha: { ...FICHA, zona: 'Cantábrico' }, paraTodos: false });
+  g.hace(LANDU, {
+    tipo: 'editar',
+    version: 0,
+    criterios: CUALQUIERA,
+    ficha: { ...FICHA, zona: 'Cantábrico' },
+    paraTodos: false,
+  });
   g.hace(LANDU, { tipo: 'invitar', proveedor: { id: 'p1', nombre: 'Equipo Uno SL' } });
   g.no(LANDU, { tipo: 'invitar', proveedor: { id: 'p1', nombre: 'Equipo Uno SL' } }, /ya está invitado/);
   assert.deepEqual(
@@ -131,7 +141,11 @@ test('Landu prepara la ficha sin delatar al cliente, y publica el cliente', () =
     tareasReto(g.r, g.ahora).map((t) => [t.que, t.empresaId]),
     [['proponer', 'p1']],
   );
-  g.no(LANDU, { tipo: 'editar', version: 0, ficha: FICHA, paraTodos: true }, /ya está publicado/);
+  g.no(
+    LANDU,
+    { tipo: 'editar', version: 0, criterios: CUALQUIERA, ficha: FICHA, paraTodos: true },
+    /ya está publicado/,
+  );
   g.no(LANDU, { tipo: 'plazo', proponerAntes: '2027-01-15' }, /no recortar/);
   g.no(LANDU, { tipo: 'plazo', proponerAntes: '2027-01-02' }, /ya ha pasado/);
 });
@@ -257,4 +271,38 @@ test('de la propuesta elegida sale el acuerdo, y si no se acepta se puede elegir
   assert.deepEqual(tareasReto(g.r, g.ahora), []);
   const vacio = abierto().en('2027-02-01T10:00:00Z');
   assert.equal(tareasReto(vacio.r, vacio.ahora)[0]!.que, 'ampliar');
+});
+
+test('solo llega a quien encaja en lo que busca el cliente, salvo que esté invitado', () => {
+  const perfil: PerfilProveedor = {
+    ofrece: 'software',
+    tipo: 'empresa',
+    provincia: 'Bizkaia',
+    trabajo: 'ambos',
+    anos: 10,
+  };
+  const cerca: Quien = { ...(UNO as Extract<Quien, { parte: 'proveedor' }>), perfil };
+  const lejos: Quien = {
+    ...(DOS as Extract<Quien, { parte: 'proveedor' }>),
+    perfil: { ...perfil, provincia: 'Cádiz' },
+  };
+  const g = guion();
+  const criterios = { ...CUALQUIERA, ambito: 'zona' as const, provincias: ['Bizkaia', 'Bizkaia'] };
+  g.no(CLIENTE, { tipo: 'configurar', criterios: { ...criterios, provincias: [] }, paraTodos: true }, /provincia/);
+  g.no(cerca, { tipo: 'configurar', criterios: CUALQUIERA, paraTodos: true }, /ya no se puede/);
+  g.hace(CLIENTE, { tipo: 'configurar', criterios, paraTodos: true });
+  assert.deepEqual(g.r.criterios.provincias, ['Bizkaia']);
+  g.hace(CLIENTE, { tipo: 'publicar', version: g.r.version });
+  assert.deepEqual(g.ve(cerca)!.criterios.provincias, [], 'la provincia diría dónde está el cliente');
+  for (const q of [lejos, DOS, TRES]) {
+    assert.equal(g.ve(q), null);
+    g.no(q, { tipo: 'proponer', propuesta: propuesta() }, /no te ha llegado/);
+  }
+  g.hace(LANDU, { tipo: 'invitar', proveedor: { id: 'p2', nombre: 'Equipo Dos' } });
+  assert.ok(g.ve(lejos));
+  g.hace(lejos, { tipo: 'proponer', propuesta: propuesta() });
+  // Quien ya está dentro sigue, aunque después cambie lo que se busca.
+  g.hace(cerca, { tipo: 'mensaje', candidaturaId: null, texto: '¿Cuántos pedidos?' });
+  g.hace(CLIENTE, { tipo: 'configurar', criterios: { ...CUALQUIERA, tipo: 'freelance' }, paraTodos: true });
+  assert.ok(g.ve(cerca));
 });

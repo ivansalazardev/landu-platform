@@ -7,7 +7,7 @@ import type {
   PlataformaPanel,
 } from '@landu/contracts';
 import type { AccionLandu } from '@landu/core';
-import { panelApi, pedir } from './panel-api';
+import { ErrorApi, panelApi, pedir } from './panel-api';
 
 export interface PlataformaApi {
   entrar(clave: string): Promise<string>;
@@ -19,6 +19,10 @@ export interface PlataformaApi {
   resolverAlta(sesion: string, id: string, acepta: boolean): Promise<unknown>;
   crearReto(sesion: string, alta: AltaReto): Promise<unknown>;
   actuarReto(sesion: string, id: string, accion: PeticionRetoLandu): Promise<unknown>;
+  /** El contenido de un archivo de un cliente. */
+  abrirArchivo(sesion: string, id: string): Promise<Blob>;
+  /** Con qué nombre lo ven los proveedores. `null`: no lo ven. */
+  compartir(sesion: string, id: string, nombre: string | null): Promise<unknown>;
   actuar(sesion: string, id: string, version: number, accion: AccionLandu): Promise<unknown>;
 }
 
@@ -33,5 +37,14 @@ export const plataformaApi: PlataformaApi = {
   resolverAlta: (s, id, acepta) => pedir('POST', `${BASE}/altas/${id}`, s, { acepta }),
   crearReto: (s, alta) => pedir('POST', `${BASE}/retos`, s, alta),
   actuarReto: (s, id, accion) => pedir('POST', `${BASE}/retos/${id}/acciones`, s, accion),
+  abrirArchivo: async (s, id) => {
+    // La sesión del panel no va en una cookie: un enlace normal no podría abrirlo.
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '')}${BASE}/archivos/${id}`, {
+      headers: { Authorization: `Bearer ${s}` },
+    });
+    if (!res.ok) throw new ErrorApi(res.status);
+    return res.blob();
+  },
+  compartir: (s, id, nombre) => pedir('POST', `${BASE}/archivos/${id}/compartir`, s, { nombre }),
   actuar: (s, id, version, accion) => pedir('POST', `${BASE}/proyectos/${id}/acciones`, s, { version, accion }),
 };

@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { expect, test, type Page } from '@playwright/test';
-import { accesible, ANCHOS, defectos, landu, vigilar } from './comun';
+import { accesible, ANCHOS, defectos, entrarEnZona, landu, mesaDeLandu, vigilar } from './comun';
 
 /** El enlace que ha llegado al buzón de esa persona. */
 async function enlaceDe(correo: string): Promise<string> {
@@ -29,8 +29,8 @@ const repasa = async (page: Page) => {
 };
 
 test('un empleado propone, también desde Claude, y un responsable decide', async ({ browser }) => {
-  test.setTimeout(90_000);
-  const { pide } = await landu();
+  test.setTimeout(180_000);
+  const { pide, sesion } = await landu();
   const dominio = `cajas${Date.now()}.example`;
   const nombre = `Cajas ${dominio}`;
   const { empresas } = await pide('/empresas', { nombre, parte: 'cliente' });
@@ -123,7 +123,7 @@ test('un empleado propone, también desde Claude, y un responsable decide', asyn
     await luis.getByRole('button', { name: 'Escribir el reto por mí' }).click();
     const panel = luis.getByRole('complementary', { name: 'Asistente de Landu' });
     await expect(panel.getByLabel('El problema, en una línea')).toHaveValue('Las cajas se cuentan a mano');
-    await expect(panel.getByRole('button', { name: 'Enviar a Landu' })).toHaveCount(0);
+    await expect(panel.getByRole('button', { name: 'Elegir cómo se resuelve' })).toHaveCount(0);
     await panel.getByRole('button', { name: 'Proponer a mi empresa' }).click();
     await expect(panel.getByText(/Un responsable de tu empresa la revisa/)).toBeVisible();
     await expect(luis.getByRole('region', { name: 'Pendientes de revisar' }).getByRole('listitem')).toHaveCount(2);
@@ -136,14 +136,60 @@ test('un empleado propone, también desde Claude, y un responsable decide', asyn
     await expect(luis.getByRole('button', { name: 'Quitar Claude de prueba' })).toBeVisible();
     await repasa(luis);
 
-    // La responsable: una la resuelven ellos y queda registrado; la otra la mejora y la aprueba.
+    // Desarrolla la suya: contesta una pregunta y enseña el problema.
+    await luis.goto('/zona');
+    await luis.getByRole('link', { name: 'Avisos que se olvidan' }).click();
+    const preguntas = luis.getByRole('region', { name: 'Para desarrollarla' });
+    const pregunta = await preguntas.locator('label').innerText();
+    await preguntas.getByRole('textbox').fill('Unas tres veces al mes.');
+    await preguntas.getByRole('button', { name: 'Guardar la respuesta' }).click();
+    await expect(luis.getByLabel(/^Lo que conviene saber/)).toHaveValue(/Unas tres veces al mes\./);
+    await expect(preguntas.locator('label')).not.toHaveText(pregunta);
+    const adjuntos = luis.getByRole('region', { name: 'Archivos' });
+    const foto = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      'base64',
+    );
+    const elegir = adjuntos.locator('input[type=file]');
+    await elegir.setInputFiles({ name: 'programa.exe', mimeType: 'application/octet-stream', buffer: foto });
+    await expect(adjuntos.getByRole('alert')).toContainText('no se puede adjuntar');
+    await elegir.setInputFiles([
+      { name: 'pizarra.png', mimeType: 'image/png', buffer: foto },
+      { name: 'avisos de marzo.csv', mimeType: 'text/csv', buffer: Buffer.from('fecha;aviso') },
+    ]);
+    await expect(adjuntos.getByRole('listitem')).toHaveCount(2);
+    await expect
+      .poll(() =>
+        adjuntos
+          .getByRole('listitem')
+          .locator('img')
+          .evaluate((i: HTMLImageElement) => i.naturalWidth),
+      )
+      .toBe(1);
+    await repasa(luis);
+
+    // La responsable le pregunta lo que falta, la acepta y la resuelven ellos: queda registrado.
     await ana.getByRole('navigation', { name: 'Tu zona' }).getByRole('link', { name: 'Inicio' }).click();
     await ana.getByRole('link', { name: /2 ideas de tu equipo esperan una decisión/ }).click();
     await repasa(ana);
-    const avisos = ana.getByRole('listitem').filter({ hasText: 'Avisos que se olvidan' });
-    await avisos.getByRole('button', { name: 'Lo resolvemos nosotros' }).click();
-    await avisos.getByLabel(/Quién se encarga/).fill('Lo lleva Informática');
-    await avisos.getByRole('button', { name: 'Guardar' }).click();
+    await ana.getByRole('link', { name: 'Avisos que se olvidan' }).click();
+    await ana.getByRole('button', { name: /^Preguntárselo a Luis Gil/ }).click();
+    const charla = ana.getByRole('region', { name: 'Conversación' });
+    await expect(charla.getByRole('listitem')).toHaveCount(1);
+    await luis.reload();
+    await luis.getByLabel('Escribe a los responsables de tu empresa').fill('Los lleva Mantenimiento.');
+    await luis.getByRole('button', { name: 'Enviar', exact: true }).click();
+    await expect(luis.getByRole('region', { name: 'Conversación' }).getByRole('listitem')).toHaveCount(2);
+    await ana.reload();
+    await expect(charla).toContainText('Los lleva Mantenimiento.');
+    await repasa(ana);
+    await ana.getByRole('button', { name: 'Aceptar la idea' }).click();
+    await expect(ana.getByRole('heading', { name: '¿Cómo lo vais a resolver?' })).toBeVisible();
+    await ana.getByRole('button', { name: /^Con nuestro equipo/ }).click();
+    await ana.getByLabel(/Quién se encarga/).fill('Lo lleva Informática');
+    await ana.getByRole('button', { name: 'Lo resolvemos nosotros' }).click();
+    await expect(ana.getByRole('region', { name: 'Qué ha pasado' })).toContainText('Lo lleva Informática');
+    await ana.getByRole('link', { name: 'Todas las ideas' }).click();
     const nuestras = ana.getByRole('region', { name: 'Las resolvéis vosotros' });
     await expect(nuestras.getByText('Lo lleva Informática')).toBeVisible();
     await nuestras.getByRole('button', { name: 'Ya está resuelta' }).click();
@@ -161,20 +207,92 @@ test('un empleado propone, también desde Claude, y un responsable decide', asyn
     await expect(ana.getByText(/Lleva .*el nombre de la empresa/)).toBeVisible();
     await repasa(ana);
     await ana.getByLabel(/^Lo que conviene saber/).fill('Usamos Excel.');
-    await expect(ana.getByRole('button', { name: 'Aprobar y enviar a Landu' })).toBeDisabled();
+    await expect(ana.getByRole('button', { name: 'Aceptar la idea' })).toBeDisabled();
     await ana.getByRole('button', { name: 'Guardar los cambios' }).click();
-    await ana.getByRole('button', { name: 'Aprobar y enviar a Landu' }).click();
-    await expect(ana.getByText('Aprobada, Landu prepara la ficha')).toBeVisible();
-    await expect(ana.getByRole('region', { name: 'Qué ha pasado' }).getByRole('listitem')).toHaveCount(3);
+    await ana.locator('input[type=file]').setInputFiles({
+      name: `${nombre}.csv`,
+      mimeType: 'text/csv',
+      buffer: Buffer.from('fecha;cajas'),
+    });
+    await expect(ana.getByRole('region', { name: 'Archivos' }).getByRole('listitem')).toHaveCount(1);
+    await ana.getByRole('button', { name: 'Aceptar la idea' }).click();
+
+    // La otra, con alguien de fuera: de su zona, sénior y con un certificado.
+    await ana.getByRole('button', { name: /^Con alguien de fuera/ }).click();
+    const busca = ana.getByRole('form', { name: 'A quién buscáis' });
+    await busca.getByRole('radio', { name: 'De unas provincias' }).check();
+    await busca.getByLabel(/^Provincias desde/).selectOption('Bizkaia');
+    await busca.getByLabel(/^Provincias desde/).selectOption('Gipuzkoa');
+    await busca.getByRole('button', { name: /Gipuzkoa/ }).click();
+    await busca.getByRole('radio', { name: 'Sénior, 8 años o más' }).check();
+    await busca.getByLabel(/^Qué tiene que cumplir/).fill('Certificado ISO 27001.');
+    await repasa(ana);
+    await busca.getByRole('button', { name: 'Enviar a Landu' }).click();
+    await expect(ana.getByText('Buscando fuera, Landu prepara la ficha')).toBeVisible();
+    await expect(ana.getByRole('region', { name: 'Qué ha pasado' }).getByRole('listitem')).toHaveCount(4);
     await luis.goto('/zona');
-    await expect(luis.getByText('Aprobada, Landu prepara la ficha')).toBeVisible();
+    await expect(luis.getByText('Buscando fuera, Landu prepara la ficha')).toBeVisible();
+
+    // Landu recibe lo pedido ya puesto, abre el archivo y lo comparte con otro nombre.
+    const mesa = await mesaDeLandu(browser, sesion);
+    await mesa.getByRole('button', { name: `Preparar la ficha de ${nombre}` }).click();
+    const ficha = mesa.getByRole('form', { name: 'Ficha del reto' });
+    await expect(ficha.getByLabel(/^Qué tiene que cumplir/)).toHaveValue('Certificado ISO 27001.');
+    await expect(ficha.getByRole('radio', { name: 'Sénior, 8 años o más' })).toBeChecked();
+    await expect(ficha.getByRole('button', { name: /Bizkaia/ })).toBeVisible();
+    const descarga = mesa.waitForEvent('download');
+    await ficha.getByRole('button', { name: `${nombre}.csv` }).click();
+    expect((await descarga).suggestedFilename()).toContain('.csv');
+    await ficha.getByLabel(/^Con qué nombre/).fill('Cajas de un mes');
+    await ficha.getByRole('button', { name: 'Compartir', exact: true }).click();
+    await expect(ficha.getByText(/Lo ven como «Cajas de un mes/)).toBeVisible();
+    await repasa(mesa);
+    await ficha.getByRole('button', { name: /Enviar al cliente/ }).click();
+    await expect(ficha).toBeHidden();
+    await ana.goto('/zona');
+    await ana.getByRole('link', { name: /Revisar la ficha de tu reto/ }).click();
+    await repasa(ana);
+    await ana.getByRole('button', { name: /Publicar sin el nombre/ }).click();
+    await expect(ana.getByText(/Todavía no hay propuestas/)).toBeVisible();
+
+    // Solo le llega a quien encaja, y ninguno ve la provincia.
+    const provincia = { fuera: 'Sevilla', dentro: 'Bizkaia' };
+    for (const [cual, donde] of Object.entries(provincia)) {
+      const equipo = `Equipo de ${donde} ${dominio}`;
+      const alta = await pide('/empresas', { nombre: equipo, parte: 'proveedor' });
+      const id = alta.empresas.find((e: { nombre: string }) => e.nombre === equipo).id as string;
+      const p = await entrarEnZona(browser, pide, id, 'Marta Prueba');
+      await p.getByRole('link', { name: 'Retos', exact: true }).click();
+      await expect(p.getByRole('heading', { name: /Completa tu perfil/ })).toBeVisible();
+      await expect(p.getByRole('link', { name: /Las cajas se cuentan a mano/ })).toHaveCount(0);
+      await p.getByRole('button', { name: 'Guardar mi perfil' }).click();
+      await expect(p.getByText('Escribe cuántos años.')).toBeVisible();
+      await repasa(p);
+      await p.getByLabel('Dónde estás').selectOption(donde);
+      await p.getByLabel('Años de experiencia').fill('12');
+      await p.getByRole('button', { name: 'Guardar mi perfil' }).click();
+      await expect(p.getByText(/12 años de experiencia/)).toBeVisible();
+      const reto = p.getByRole('link', { name: /Las cajas se cuentan a mano/ });
+      if (cual === 'fuera') {
+        await expect(reto).toHaveCount(0);
+        continue;
+      }
+      await reto.click();
+      const suya = p.getByRole('region', { name: 'La ficha' });
+      await expect(suya).toContainText('Certificado ISO 27001.');
+      await expect(suya.getByRole('link', { name: /Cajas de un mes/ })).toBeVisible();
+      expect(await suya.innerText()).not.toMatch(/Bizkaia|Cajas cajas/);
+      await repasa(p);
+    }
     // Lo escrito a mano aparece en la lista sin volver a cargar la página.
-    await ana.getByRole('link', { name: 'Todas las ideas' }).click();
+    await ana.getByRole('navigation', { name: 'Tu zona' }).getByRole('link', { name: 'Ideas' }).click();
     await ana.getByRole('link', { name: 'Escribirla a mano' }).click();
     await ana.getByLabel('El problema, en una línea').fill('Turnos en papel');
     await ana.getByLabel(/^Qué pasa/).fill('Los turnos se apuntan en papel y se pierden.');
-    await ana.getByRole('button', { name: 'Guardar en Ideas' }).click();
-    await expect(ana.getByRole('region', { name: 'Por decidir' }).getByText('Turnos en papel')).toBeVisible();
+    await ana.getByRole('button', { name: 'Guardar para madurarla' }).click();
+    await expect(ana.getByRole('region', { name: 'Archivos' })).toBeVisible();
+    await ana.getByRole('link', { name: 'Todas las ideas' }).click();
+    await expect(ana.getByRole('region', { name: 'Madurando' }).getByText('Turnos en papel')).toBeVisible();
     expect(errores).toEqual([]);
   } finally {
     await new Promise((listo) => claude.close(listo));

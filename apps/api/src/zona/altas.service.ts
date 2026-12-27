@@ -1,5 +1,5 @@
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { AltaAcceso, SolicitudAlta } from '@landu/contracts';
+import { PerfilSchema, type AltaAcceso, type SolicitudAlta } from '@landu/contracts';
 import type { DbConnection } from '@landu/db';
 import { DB } from '../retos/retos.service';
 import { AvisosService, ENLACE_MS, huella, secreto } from './avisos.service';
@@ -53,8 +53,8 @@ export class AltasService {
       let empresaId: string | null = null;
       if (acepta) {
         const nueva = await c.query<{ id: string }>(
-          "INSERT INTO empresas (nombre, parte) VALUES ($1, 'proveedor') RETURNING id",
-          [s.empresa],
+          "INSERT INTO empresas (nombre, parte, perfil) VALUES ($1, 'proveedor', $2) RETURNING id",
+          [s.empresa, PerfilSchema.safeParse(s).data ?? null],
         );
         empresaId = nueva.rows[0]!.id;
         const { rowCount } = await c.query(

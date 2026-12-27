@@ -1,12 +1,16 @@
 import {
+  CUALQUIERA,
   TIPOS_INCIDENCIA,
   type Accion,
   type AccionLandu,
   type AccionReto,
   type AccionRetoLandu,
+  type Archivo,
+  type Busqueda,
   type Pago,
   type Papel,
   type Parte,
+  type PerfilProveedor,
   type Proyecto,
   type Relacion,
   type Reputacion,
@@ -18,6 +22,7 @@ import {
   type TareaReto,
 } from '@landu/core';
 import { z } from 'zod';
+import { CriteriosSchema, Fecha, PerfilSchema, requisitosSchema } from './busqueda.contracts.js';
 import type { RetoEntrante } from './retos.contracts.js';
 
 const texto = (max: number) => z.string().trim().min(1, 'Escribe algo antes de enviarlo.').max(max);
@@ -94,13 +99,6 @@ export const AltaAccesoSchema = z.object({
 });
 export type AltaAcceso = z.infer<typeof AltaAccesoSchema>;
 
-const Fecha = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .refine((f) => {
-    const d = new Date(`${f}T00:00:00Z`);
-    return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(f);
-  }, 'Esa fecha no existe.');
 const EntregasSchema = z
   .array(
     z.object({
@@ -132,11 +130,13 @@ const FichaSchema = z.object({
   sector: z.string().trim().max(80),
   zona: z.string().trim().max(80),
   presupuesto: z.string().trim().max(80),
+  requisitos: requisitosSchema.default(''),
 });
 const candidaturaId = id;
 const vuelta = z.number().int().positive();
 export const AccionRetoSchema = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('publicar'), version }),
+  z.object({ tipo: z.literal('configurar'), criterios: CriteriosSchema, paraTodos: z.boolean() }),
   z.object({ tipo: z.literal('elegir'), candidaturaId, vuelta }),
   z.object({ tipo: z.literal('cerrar'), motivo: texto(1000) }),
   z.object({
@@ -157,7 +157,13 @@ export const AccionRetoSchema = z.discriminatedUnion('tipo', [
 export type PeticionRetoLandu =
   Exclude<AccionRetoLandu, { tipo: 'invitar' }> | { tipo: 'invitar'; proveedorId: string };
 export const PeticionRetoLanduSchema = z.discriminatedUnion('tipo', [
-  z.object({ tipo: z.literal('editar'), version, ficha: FichaSchema, paraTodos: z.boolean() }),
+  z.object({
+    tipo: z.literal('editar'),
+    version,
+    ficha: FichaSchema,
+    criterios: CriteriosSchema,
+    paraTodos: z.boolean(),
+  }),
   z.object({ tipo: z.literal('plazo'), proponerAntes: Fecha }),
   z.object({ tipo: z.literal('invitar'), proveedorId: id }),
   z.object({
@@ -181,6 +187,8 @@ export const AltaRetoSchema = z
     clienteNuevo: z.string().trim().max(160),
     ficha: FichaSchema,
     paraTodos: z.boolean(),
+    /** Sin ellos, lo ve cualquier proveedor. */
+    criterios: CriteriosSchema.default(CUALQUIERA),
     proponerAntes: Fecha,
   })
   .refine((a) => a.clienteId || a.clienteNuevo.length > 1, 'Elige el cliente o escribe su nombre.');
@@ -191,7 +199,7 @@ export const SolicitudAltaSchema = z.object({
   /** Lo crea el navegador; repetir un envío con el mismo id no lo duplica. */
   envioId: id,
   empresa: z.string().trim().min(2, 'Escribe el nombre de la empresa.').max(160),
-  ofrece: z.enum(['proyectos', 'software', 'ambos']),
+  ...PerfilSchema.shape,
   especialidad: z.string().trim().min(20, 'Cuéntanos en una o dos frases qué sabéis hacer.').max(2000),
   web: z.string().trim().max(200),
   persona: z.string().trim().min(2, 'Escribe tu nombre.').max(120),
@@ -213,6 +221,8 @@ export interface RetoAbierto {
    * no se dan: quien ya conoce a esa empresa la reconocería.
    */
   proveedoresTop: string[];
+  /** Lo que se puede descargar de la ficha. */
+  archivos: Pick<Archivo, 'id' | 'nombre' | 'bytes'>[];
   /** Si el cliente es Top Landu. Solo para el proveedor. */
   clienteTop: boolean;
 }
@@ -225,6 +235,8 @@ export interface Yo {
   /** Vacío si Landu dio el acceso sin correo. */
   personaId: string | null;
   papel: Papel;
+  /** Lo que ha contado de sí mismo un proveedor: decide qué retos ve. `null` si falta por rellenar. */
+  perfil: PerfilProveedor | null;
 }
 export interface InicioZona {
   yo: Yo;
@@ -233,6 +245,8 @@ export interface InicioZona {
   reputacion: Reputacion;
   tareasRetos: TareaReto[];
   retos: ResumenReto[];
+  /** Si se pueden adjuntar archivos. */
+  archivos: boolean;
   /** `null` si la persona no tiene correo dado de alta. */
   avisarRetos: boolean | null;
   /** Si el asistente está encendido. */
@@ -267,6 +281,8 @@ export interface EmpresaPanel {
   personas: string[];
   /** Correos que pueden pedir su enlace para entrar. */
   correos: string[];
+  /** De un proveedor, lo que ha contado de sí mismo. */
+  perfil: PerfilProveedor | null;
   reputacion: ReputacionPublica;
 }
 export interface PlataformaPanel {
@@ -279,6 +295,8 @@ export interface PlataformaPanel {
   retos: RetoZona[];
   /** Lo que le toca a Landu en los retos. */
   tareasRetos: TareaReto[];
+  /** Los que han adjuntado los clientes, con el reto o el envío al que pertenecen. */
+  archivos: (Archivo & { entranteId: string; retoId: string | null })[];
   /** Retos llegados de la web que todavía no se han abierto en la plataforma. */
   entrantes: RetoEntranteResumen[];
   solicitudes: (Omit<SolicitudAlta, 'envioId' | 'aceptaContacto'> & { id: string; recibidaAt: string })[];
@@ -293,4 +311,6 @@ export type RetoEntranteResumen = {
   /** Si sale de una idea ya trabajada por el cliente. */
   titulo: string;
   alcance: string;
+  /** Lo que ha pedido el cliente al decidir que se busque fuera. */
+  busqueda: Busqueda | null;
 } & Pick<RetoEntrante, 'empresa' | 'nombre' | 'email' | 'descripcion' | 'sector' | 'provincia' | 'presupuesto'>;

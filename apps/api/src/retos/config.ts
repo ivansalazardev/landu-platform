@@ -34,6 +34,10 @@ export const RetosConfigSchema = z
       vacioEsAusente,
       z.string().default('https://claude.ai,https://claude.com,https://chatgpt.com'),
     ),
+    /** Carpeta en la que se guardan los archivos de los clientes. Tiene que sobrevivir a los despliegues. Sin ella no se adjuntan. */
+    ARCHIVOS_DIR: z.preprocess(vacioEsAusente, z.string().optional()),
+    /** Lo que puede ocupar cada empresa, en MB. */
+    ARCHIVOS_TOPE_MB: z.preprocess(vacioEsAusente, z.coerce.number().positive().default(5_000)),
     SMTP_URL: z.preprocess(vacioEsAusente, z.string().url().optional()),
     AVISOS_DE: z.preprocess(vacioEsAusente, z.string().email().optional()),
     AVISOS_PARA: z.preprocess(vacioEsAusente, z.string().email().optional()),

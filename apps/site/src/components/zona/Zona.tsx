@@ -239,7 +239,9 @@ export function Zona({
               pedir={datos.asistente ? pedir : null}
             />
           ) : null}
-          {seccion === 'retos' && !proyectoId ? <Retos datos={datos} api={api} /> : null}
+          {seccion === 'retos' && !proyectoId ? (
+            <Retos datos={datos} api={api} alCambiar={() => void cargar()} />
+          ) : null}
           {seccion === 'retos' && proyectoId ? (
             <Reto
               key={proyectoId}
@@ -291,6 +293,10 @@ export function Zona({
             }}
             encargo={encargo}
             alEncargar={() => setEncargo(null)}
+            abrirIdea={(id) => {
+              ir(`ideas/${id}`);
+              if (window.matchMedia('(max-width: 1100px)').matches) setConAsistente(false);
+            }}
             usarPropuesta={(b) => {
               setPropuesta(b);
               ir(`retos/${b.retoId}`);

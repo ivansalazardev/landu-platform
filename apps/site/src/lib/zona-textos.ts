@@ -1,5 +1,6 @@
 import type {
   Autor,
+  Criterios,
   EstadoEntrega,
   EstadoIncidencia,
   Idea,
@@ -12,7 +13,9 @@ import type {
   Tarea,
   TareaReto,
   TipoIncidencia,
+  PerfilProveedor,
 } from '@landu/core';
+import { FUERA_DE_ESPANA } from '@landu/core';
 
 export type Tono = 'bien' | 'ojo' | 'mal' | 'neutro';
 
@@ -124,9 +127,12 @@ export function situacionIdea(i: Idea): [string, Tono] {
     return i.reto.estado === 'cerrado' ? ['Reto cerrado', 'neutro'] : ['Publicada como reto', 'bien'];
   return i.archivada ? ['Landu no la lleva adelante', 'ojo'] : SITUACION_IDEA[i.estado];
 }
+const DESDE = { zona: '', asistente: ', con el asistente', conexion: ', desde Claude o ChatGPT' } as const;
+export const quienYCuando = (i: Idea) => `${i.autor.nombre}, ${fecha(i.at)}${DESDE[i.origen]}`;
 const SITUACION_IDEA: Record<Idea['estado'], [string, Tono]> = {
-  recibida: ['Por decidir', 'ojo'],
-  enviada: ['Aprobada, Landu prepara la ficha', 'bien'],
+  recibida: ['Madurando la idea', 'ojo'],
+  aceptada: ['Aceptada, falta decidir cómo', 'ojo'],
+  enviada: ['Buscando fuera, Landu prepara la ficha', 'bien'],
   interna: ['Se resuelve en la empresa', 'neutro'],
   resuelta: ['Resuelta en la empresa', 'bien'],
   descartada: ['No sigue adelante', 'neutro'],
@@ -134,13 +140,98 @@ const SITUACION_IDEA: Record<Idea['estado'], [string, Tono]> = {
 };
 export const PASO_IDEA: Record<PasoIdea['que'], string> = {
   mejorada: 'Texto mejorado',
-  enviada: 'Aprobada y enviada a Landu',
+  aceptada: 'Idea aceptada',
+  enviada: 'Se busca a alguien de fuera',
   interna: 'Lo resuelve la empresa',
   resuelta: 'Resuelta en la empresa',
   descartada: 'No sigue adelante',
   retirada: 'Retirada por quien la propuso',
-  reabierta: 'Vuelve a estar por decidir',
+  reabierta: 'Vuelve al paso anterior',
 };
+/** Lo que se puede elegir al buscar fuera, con las mismas palabras en todas las pantallas. */
+type Opciones<T extends string> = readonly (readonly [T, string])[];
+export const CRITERIOS = {
+  solucion: [
+    ['cualquiera', 'Lo que mejor encaje'],
+    ['aplicacion', 'Una aplicación ya hecha'],
+    ['proyecto', 'Un proyecto a medida'],
+  ],
+  ambito: [
+    ['zona', 'De unas provincias'],
+    ['nacional', 'De toda España'],
+    ['internacional', 'De cualquier país'],
+  ],
+  trabajo: [
+    ['cualquiera', 'Da igual'],
+    ['remoto', 'En remoto'],
+    ['presencial', 'Presencial'],
+  ],
+  tipo: [
+    ['cualquiera', 'Da igual'],
+    ['empresa', 'Empresa'],
+    ['freelance', 'Freelance'],
+  ],
+  experiencia: [
+    ['cualquiera', 'Abierto a todos'],
+    ['senior', 'Sénior, 8 años o más'],
+  ],
+  inicio: [
+    ['cualquiera', 'Sin prisa'],
+    ['pronto', 'Cuanto antes'],
+    ['trimestre', 'En los próximos 3 meses'],
+  ],
+} as const satisfies { [K in Exclude<keyof Criterios, 'provincias'>]: Opciones<Criterios[K]> };
+const elegido = (k: keyof typeof CRITERIOS, c: Criterios) =>
+  (CRITERIOS[k] as Opciones<string>).find(([v]) => v === c[k])![1];
+/** Lo que se pide a quien se presente, para la ficha. Lo que da igual no se dice. */
+export const condiciones = (c: Criterios): [string, string][] =>
+  (
+    [
+      ['Se busca', 'solucion'],
+      ['Proveedores', 'ambito'],
+      ['Trabajo', 'trabajo'],
+      ['Perfil', 'tipo'],
+      ['Experiencia', 'experiencia'],
+      ['Empezar', 'inicio'],
+    ] as const
+  )
+    .filter(([, k]) => c[k] !== 'cualquiera')
+    .map(([titulo, k]) => [
+      titulo,
+      k === 'ambito' && c.ambito === 'zona' ? c.provincias.join(', ') || 'Cerca del cliente' : elegido(k, c),
+    ]);
+
+/** Lo que un proveedor cuenta de sí mismo. */
+export const PERFIL = {
+  ofrece: [
+    ['proyectos', 'Proyectos y desarrollo a medida'],
+    ['software', 'Software propio'],
+    ['ambos', 'Las dos cosas'],
+  ],
+  tipo: [
+    ['empresa', 'Una empresa'],
+    ['freelance', 'Freelance'],
+  ],
+  trabajo: [
+    ['ambos', 'En remoto y en casa del cliente'],
+    ['remoto', 'Solo en remoto'],
+    ['presencial', 'Solo en casa del cliente'],
+  ],
+} as const;
+export const resumenPerfil = (p: PerfilProveedor) =>
+  [
+    ...(['tipo', 'ofrece', 'trabajo'] as const).map(
+      (k) => (PERFIL[k] as Opciones<string>).find(([v]) => v === p[k])![1],
+    ),
+    p.provincia === FUERA_DE_ESPANA ? 'Fuera de España' : p.provincia,
+    cuantos(p.anos, 'año de experiencia', 'años de experiencia'),
+  ].join('. ');
+
+export function peso(bytes: number): string {
+  const [n, unidad] = bytes < 1_048_576 ? [bytes / 1024, 'KB'] : [bytes / 1_048_576, 'MB'];
+  return `${n < 10 ? n.toFixed(1).replace('.', ',') : Math.round(n)} ${unidad}`;
+}
+
 export const SITUACION: Record<SituacionReto, [string, Tono]> = {
   por_publicar: ['Falta que lo publiques', 'ojo'],
   esperando: ['Buscando propuestas', 'neutro'],

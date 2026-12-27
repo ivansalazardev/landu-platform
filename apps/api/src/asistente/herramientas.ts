@@ -229,6 +229,8 @@ function verReto(z: RetoAbierto, parte: Parte) {
     sector: r.sector,
     zona: r.zona,
     presupuesto: r.presupuesto,
+    requisitos: r.requisitos,
+    aQuienLlega: { ...r.criterios, soloInvitados: !r.paraTodos },
     propuestasHasta: r.proponerAntes,
     ...(parte === 'proveedor' ? { puedeProponer: z.puedeProponer, clienteTopLandu: z.clienteTop } : {}),
     propuestas: r.candidaturas.flatMap((c) => {
@@ -430,6 +432,9 @@ export function caja(yo: Yo, fuentes: Fuentes, tapador: Tapador) {
         ...{ id: i.id, titulo: i.titulo, descripcion: i.descripcion, loQueConvieneSaber: i.alcance, estado: i.estado },
         propuestaPor: i.autor.nombre,
         // Sin las notas: suelen decir quién se encarga, y puede ser alguien que no está dado de alta.
+        archivosAdjuntos: i.archivos.length,
+        // Ni lo que se escriben entre compañeros ni los archivos: solo si hay algo sin contestar.
+        leHanPreguntadoYNoHaContestado: i.mensajes.length > 0 && i.mensajes.at(-1)!.autorId !== yo.personaId,
         decisiones: i.pasos.map(({ que, persona, at }) => ({ que, persona, at })),
       };
     },

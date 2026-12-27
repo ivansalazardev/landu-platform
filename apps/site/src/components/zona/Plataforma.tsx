@@ -5,7 +5,7 @@ import { type AccionLandu, type Incidencia, type Parte, type Proyecto } from '@l
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorApi } from '@/lib/panel-api';
 import { plataformaApi, type PlataformaApi } from '@/lib/plataforma-api';
-import { cuantos, dinero, fecha, fechaHora, PARTE, TIPO } from '@/lib/zona-textos';
+import { cuantos, dinero, fecha, fechaHora, PARTE, resumenPerfil, TIPO } from '@/lib/zona-textos';
 import { LanduLogo } from '../LanduLogo';
 import { Entrada } from '../PanelEntrada';
 import { EnviarTexto } from './EnviarTexto';
@@ -14,12 +14,14 @@ import { PanelRetos } from './PanelRetos';
 import { Fama, Marca, Vacio } from './Piezas';
 
 const enMediacion = (i: Incidencia) => i.estado === 'mediacion' || i.estado === 'propuesta';
-const OFRECE = {
-  proyectos: 'Hace proyectos',
-  software: 'Tiene software propio',
-  ambos: 'Hace proyectos y tiene software propio',
-} as const;
 const SESION = 'landu-panel-sesion';
+
+function descargar(contenido: Blob, nombre: string) {
+  const url = URL.createObjectURL(contenido);
+  Object.assign(document.createElement('a'), { href: url, download: nombre }).click();
+  // Si se suelta en el acto, algún navegador cancela la descarga.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
 
 /** Lo que hace Landu: llevar los retos, mediar y dar de alta empresas, accesos y proyectos. */
 export function Plataforma({
@@ -128,6 +130,10 @@ export function Plataforma({
               ocupado={ocupado}
               crear={(alta) => hacer(() => api.crearReto(sesion, alta))}
               actuar={(id, a) => hacer(() => api.actuarReto(sesion, id, a))}
+              archivos={{
+                abrir: (a) => hacer(async () => descargar(await api.abrirArchivo(sesion, a.id), a.nombre)),
+                compartir: (id, nombre) => hacer(() => api.compartir(sesion, id, nombre)),
+              }}
             />
             {datos.solicitudes.length ? (
               <section aria-label="Proveedores que piden entrar">
@@ -139,8 +145,8 @@ export function Plataforma({
                       <span>{fecha(s.recibidaAt)}</span>
                     </span>
                     <p>
-                      {OFRECE[s.ofrece]}. {s.persona}, {s.correo}
-                      {s.web ? `, ${s.web}` : ''}
+                      {s.persona}, {s.correo}
+                      {s.web ? `, ${s.web}` : ''}. {resumenPerfil(s)}.
                     </p>
                     <p className="con-saltos">{s.especialidad}</p>
                     <div className="botones">
@@ -268,6 +274,7 @@ export function Plataforma({
                           {PARTE[e.parte]}.{' '}
                           {e.personas.length ? `Han entrado: ${e.personas.join(', ')}` : 'Nadie ha entrado aún'}
                           {e.correos.length ? `. Correos: ${e.correos.join(', ')}` : ''}
+                          {e.perfil ? `. ${resumenPerfil(e.perfil)}` : ''}
                         </span>
                       </span>
                       <Fama de={e.reputacion} />

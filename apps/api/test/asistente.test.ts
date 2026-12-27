@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import type { InicioZona, PlataformaPanel, RespuestaAsistente } from '@landu/contracts';
+import { CUALQUIERA } from '@landu/core';
 import { createDbConnection } from '@landu/db';
 import { crearRetosApp } from '../src/main-retos';
 import { RetosConfigSchema } from '../src/retos/config';
@@ -61,6 +62,7 @@ test('el asistente contra PostgreSQL y un modelo de mentira', async (t) => {
     '0007_licitaciones',
     '0008_asistente',
     '0009_ideas_y_conexiones',
+    '0010_de_la_idea_al_reto',
   ])
     await db.pool.query(fs.readFileSync(path.resolve(`../../supabase/migrations/${m}.sql`), 'utf8'));
   const app = await crearRetosApp(config, null);
@@ -132,8 +134,21 @@ test('el asistente contra PostgreSQL y un modelo de mentira', async (t) => {
     const salido = JSON.stringify(modelo.recibidos);
     for (const dato of ['Ana Real', 'Ñora', 'nora.example', '612 345'])
       assert.equal(salido.includes(dato), false, dato);
-    const nuevo = { ...IDEA, envioId: randomUUID(), origen: 'asistente', aprobar: true };
-    assert.equal((await pide('POST', '/zona/ideas', conSesion, nuevo)).estado, 201);
+    const nuevo = { ...IDEA, envioId: randomUUID(), origen: 'asistente', aceptar: true };
+    const { cuerpo: encargada, estado } = await pide('POST', '/zona/ideas', conSesion, nuevo);
+    assert.equal(estado, 201);
+    const busqueda = {
+      criterios: CUALQUIERA,
+      paraTodos: false,
+      invitados: [],
+      sector: '',
+      provincia: '',
+      presupuesto: '',
+      requisitos: '',
+      proponerAntes: '2098-12-01',
+    };
+    const encargo = { version: encargada.version, accion: { tipo: 'buscar', busqueda } };
+    assert.equal((await pide('POST', `/zona/ideas/${encargada.id}/acciones`, conSesion, encargo)).estado, 200);
     const { entrantes } = (await landu('')) as PlataformaPanel;
     assert.deepEqual(
       entrantes.map((e) => [e.clienteId, e.empresa, e.nombre, e.email, e.titulo, e.descripcion, e.alcance]),
@@ -318,7 +333,7 @@ test('el asistente contra PostgreSQL y un modelo de mentira', async (t) => {
       'POST',
       '/zona/ideas',
       { cookie: luis.cookie },
-      { ...IDEA, envioId: randomUUID(), origen: 'zona', aprobar: false },
+      { ...IDEA, envioId: randomUUID(), origen: 'zona', aceptar: false },
     );
     const paso = { que: 'interna', persona: 'Ana Real', at: '2027-01-10T10:00:00Z', nota: 'Lo lleva Zoe Sinalta' };
     await db.pool.query('UPDATE ideas SET estado = $2, pasos = $3 WHERE id = $1', [

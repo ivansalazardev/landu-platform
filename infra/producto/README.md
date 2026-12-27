@@ -23,6 +23,9 @@ Firefox. Para empezar de cero, `docker compose -f infra/producto/compose.yml dow
 - PostgreSQL 16 con las extensiones `pgcrypto` y `vector`, en la Unión Europea y con copias diarias.
 - Una cuenta de correo de envío (SMTP) con el dominio verificado (SPF, DKIM y DMARC). Sin ella todo funciona, pero no
   salen avisos y los enlaces de acceso se copian a mano desde el panel.
+- Un disco para los archivos de los clientes (`ARCHIVOS_DIR`), cifrado y con copias diarias, como la base de datos: una
+  sin la otra no sirve. Los archivos no pasan por ningún antivirus. Si hay un proxy delante, tiene que admitir envíos de
+  300 MB.
 
 ## Variables
 
@@ -40,6 +43,8 @@ Firefox. Para empezar de cero, `docker compose -f infra/producto/compose.yml dow
 | `ANTHROPIC_API_KEY`     | Clave de Anthropic para el asistente de la zona. Tiene coste por uso. Sin ella, el asistente no aparece y lo demás funciona igual                                                                          |
 | `ASISTENTE_TOPE_DIARIO` | Preguntas al asistente por empresa y día. 60 si no se pone                                                                                                                                                 |
 | `SERVICIO_URL`          | Dirección pública de este servicio, `https://api.ejemplo.es`. Permite proponer retos desde Claude o ChatGPT. Necesita salida a `claude.ai`, `claude.com` y `chatgpt.com`. Sin ella, la conexión no aparece |
+| `ARCHIVOS_DIR`          | Carpeta donde se guardan los archivos que adjuntan los clientes, `/archivos`. Tiene que estar en un disco que sobreviva al servicio y entrar en las copias. Sin ella no se puede adjuntar nada             |
+| `ARCHIVOS_TOPE_MB`      | Cuánto pueden ocupar los archivos de cada empresa. 5000 si no se pone                                                                                                                                      |
 | `CONEXION_ORIGENES`     | De qué sitios se acepta una conexión, separados por comas. Claude y ChatGPT si no se pone                                                                                                                  |
 
 Las tres del correo van juntas. Las claves se guardan en el alojamiento, nunca en el repositorio.
@@ -81,9 +86,9 @@ Para servidores ARM se añade `--platform linux/arm64` a las dos construcciones.
 
 ## Cambiar de alojamiento
 
-Todo lo que se despliega son dos imágenes de Docker y un PostgreSQL, y toda la configuración son variables: no se usa
+Todo lo que se despliega son dos imágenes de Docker, un PostgreSQL y una carpeta de archivos, y toda la configuración son variables: no se usa
 nada propio de un proveedor. Para moverse: bajar el tiempo de vida del DNS, parar el servicio, `pg_dump` y `pg_restore`
-en la base nueva, arrancar las mismas imágenes con las mismas variables (revisando `IP_HEADER`), comprobar lo de
+en la base nueva, copiar la carpeta de archivos, arrancar las mismas imágenes con las mismas variables (revisando `IP_HEADER`), comprobar lo de
 arriba y cambiar el DNS. Si no cambia el dominio, la web no hay que volver a construirla.
 
 ## Volver atrás

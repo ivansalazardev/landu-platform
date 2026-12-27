@@ -14,7 +14,7 @@ import type {
   SolicitudAlta,
   SolicitudConexion,
 } from '@landu/contracts';
-import type { Accion, AccionIdea, AccionReto, Idea, Pago, Papel } from '@landu/core';
+import type { Accion, AccionIdea, AccionReto, Idea, Pago, Papel, PerfilProveedor } from '@landu/core';
 
 /** `mensaje` solo viene cuando el servicio explica el motivo a la persona. */
 export class ErrorZona extends Error {
@@ -38,6 +38,13 @@ export interface ZonaApi {
   /** `envioId` lo crea la página: repetir el envío no duplica la idea. */
   crearIdea(i: NuevaIdea): Promise<Idea>;
   actuarIdea(id: string, version: number, accion: AccionIdea): Promise<Idea>;
+  conversar(id: string, texto: string): Promise<Idea>;
+  /** `avance` va de 0 a 1. */
+  adjuntar(id: string, archivo: File, avance: (parte: number) => void): Promise<Idea>;
+  quitarArchivo(id: string, archivoId: string): Promise<Idea>;
+  /** Dónde se abre o se descarga. Vale con la sesión, sin nada más. */
+  urlArchivo(archivoId: string): string;
+  guardarPerfil(p: PerfilProveedor): Promise<void>;
   personas(): Promise<PersonasZona>;
   invitar(p: NuevaPersona): Promise<PersonasZona>;
   /** Sin papel, deja de tener acceso. */
@@ -76,6 +83,32 @@ async function pedir<T>(metodo: string, ruta: string, cuerpo?: unknown, raiz = '
   return (await res.json()) as T;
 }
 
+/** `fetch` no dice cuánto lleva subido, y un vídeo tarda. */
+function subir(ruta: string, archivo: File, avance: (parte: number) => void): Promise<Idea> {
+  return new Promise((bien, mal) => {
+    if (!BASE) return mal(new ErrorZona(0));
+    const x = new XMLHttpRequest();
+    x.open('POST', `${BASE}/zona${ruta}`);
+    x.withCredentials = true;
+    x.setRequestHeader('Content-Type', 'application/octet-stream');
+    x.setRequestHeader('X-Nombre', encodeURIComponent(archivo.name));
+    x.upload.onprogress = (e) => e.lengthComputable && avance(e.loaded / e.total);
+    x.onerror = () => mal(new ErrorZona(0));
+    x.onload = () => {
+      let cuerpo: unknown = null;
+      try {
+        cuerpo = JSON.parse(x.responseText);
+      } catch {
+        // Sin explicación: se cuenta con las palabras de siempre.
+      }
+      if (x.status === 201) return bien(cuerpo as Idea);
+      const { message } = (cuerpo ?? {}) as { message?: unknown };
+      mal(new ErrorZona(x.status, x.status !== 401 && typeof message === 'string' ? message : ''));
+    };
+    x.send(archivo);
+  });
+}
+
 export const zonaApi: ZonaApi = {
   entrar: (enlace) => pedir('POST', '/entrar', { enlace }),
   pedirEnlace: (correo) => pedir('POST', '/pedir-enlace', { correo }),
@@ -86,6 +119,12 @@ export const zonaApi: ZonaApi = {
   idea: (id) => pedir('GET', `/ideas/${encodeURIComponent(id)}`),
   crearIdea: (i) => pedir('POST', '/ideas', i),
   actuarIdea: (id, version, accion) => pedir('POST', `/ideas/${encodeURIComponent(id)}/acciones`, { version, accion }),
+  conversar: (id, texto) => pedir('POST', `/ideas/${encodeURIComponent(id)}/mensajes`, { texto }),
+  adjuntar: (id, archivo, avance) => subir(`/ideas/${encodeURIComponent(id)}/archivos`, archivo, avance),
+  quitarArchivo: (id, archivoId) =>
+    pedir('DELETE', `/ideas/${encodeURIComponent(id)}/archivos/${encodeURIComponent(archivoId)}`),
+  urlArchivo: (archivoId) => `${BASE}/zona/archivos/${encodeURIComponent(archivoId)}`,
+  guardarPerfil: (p) => pedir('PUT', '/perfil', p),
   personas: () => pedir('GET', '/personas'),
   invitar: (p) => pedir('POST', '/personas', p),
   cambiarPersona: (id, papel) => pedir('PUT', `/personas/${encodeURIComponent(id)}`, { papel }),

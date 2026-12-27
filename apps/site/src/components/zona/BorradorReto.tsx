@@ -18,7 +18,8 @@ export function BorradorReto({
   api: ZonaApi;
   manda: boolean;
   escribir: (t: TextoIdea) => void;
-  alEnviar: (hecho: string) => void;
+  /** `abrir`: la idea que hay que enseñar para seguir decidiendo. */
+  alEnviar: (hecho: string, abrir?: string) => void;
   descartar: () => void;
 }) {
   const id = useId();
@@ -31,22 +32,23 @@ export function BorradorReto({
       </p>
     );
   const texto: TextoIdea = { titulo: b.titulo, descripcion: b.descripcion, alcance: b.alcance };
-  const enviar = async (aprobar: boolean) => {
+  const enviar = async (aceptar: boolean) => {
     const falta = faltaEnIdea(texto);
     if (falta) return setFallo(falta);
     setEnviando(true);
     setFallo('');
     try {
       if (b.idea) await api.actuarIdea(b.idea.id, b.idea.version, { tipo: 'mejorar', ...texto });
-      else await api.crearIdea({ ...texto, envioId: b.id, origen: 'asistente', aprobar });
+      const nueva = b.idea ? null : await api.crearIdea({ ...texto, envioId: b.id, origen: 'asistente', aceptar });
       alEnviar(
         b.idea
           ? 'Cambios guardados.'
-          : aprobar
-            ? 'Enviado. Landu prepara la ficha y te avisa para que la publiques.'
+          : aceptar
+            ? 'Guardado. Elige en la pantalla cómo se resuelve.'
             : manda
-              ? 'Guardado en Ideas. Decides cuando quieras.'
+              ? 'Guardado en Ideas. Ahí puedes seguir desarrollándolo.'
               : 'Propuesta. Un responsable de tu empresa la revisa y te avisamos.',
+        aceptar ? nueva?.id : undefined,
       );
     } catch (x) {
       setEnviando(false);
@@ -60,7 +62,7 @@ export function BorradorReto({
       onSubmit={(e) => {
         e.preventDefault();
         const boton = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
-        void enviar(boton?.value === 'aprobar');
+        void enviar(boton?.value === 'aceptar');
       }}
     >
       <CamposIdea id={id} t={texto} cambiar={escribir} />
@@ -80,8 +82,8 @@ export function BorradorReto({
         </p>
       ) : null}
       <div className="botones">
-        <button type="submit" value={manda && !b.idea ? 'aprobar' : ''} className="boton" disabled={enviando}>
-          {b.idea ? 'Guardar los cambios' : manda ? 'Enviar a Landu' : 'Proponer a mi empresa'}
+        <button type="submit" value={manda && !b.idea ? 'aceptar' : ''} className="boton" disabled={enviando}>
+          {b.idea ? 'Guardar los cambios' : manda ? 'Elegir cómo se resuelve' : 'Proponer a mi empresa'}
         </button>
         {manda && !b.idea ? (
           <button type="submit" value="" className="boton suave" disabled={enviando}>

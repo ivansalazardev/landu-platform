@@ -17,7 +17,8 @@ export interface FuentesMcp {
 
 const SITUACION: Record<Idea['estado'], string> = {
   recibida: 'Pendiente de que la revise un responsable',
-  enviada: 'Aprobada: Landu prepara la ficha para publicarla',
+  aceptada: 'Aceptada: un responsable decide cómo se resuelve',
+  enviada: 'Se busca quien la resuelva: Landu prepara la ficha',
   interna: 'La va a resolver la propia empresa',
   resuelta: 'Resuelta por la propia empresa',
   descartada: 'No sigue adelante',
@@ -72,7 +73,7 @@ export function crearConector(f: FuentesMcp) {
               },
               alcance: {
                 type: 'string',
-                maxLength: 2000,
+                maxLength: 4000,
                 description: 'Herramientas, volúmenes y límites que conviene saber. Vacío si no se sabe.',
               },
             },
@@ -88,7 +89,7 @@ export function crearConector(f: FuentesMcp) {
           try {
             const i = await f.proponer(yo, texto.data);
             return contesta(
-              `Propuesta guardada: «${i.titulo}». ${situacion(i)}. Se puede ver y corregir en ${f.web}/zona/ideas/${i.id}`,
+              `Propuesta guardada: «${i.titulo}». ${situacion(i)}. Se puede ver, corregir y añadirle archivos o vídeos en ${f.web}/zona/ideas/${i.id}`,
             );
           } catch (e) {
             return fallo(e);
@@ -119,6 +120,9 @@ export function crearConector(f: FuentesMcp) {
                 situacion: situacion(i),
                 // Solo si hay algo escrito: lo que un compañero ha puesto para él no sale de Landu.
                 hanDejadoUnaNota: i.estado !== 'recibida' && Boolean(i.pasos.at(-1)?.nota),
+                // Qué le preguntan se lee dentro.
+                leHanPreguntado:
+                  i.estado === 'recibida' && (i.mensajes.at(-1)?.autorId ?? yo.personaId) !== yo.personaId,
                 propuesta: i.at,
                 enlace: `${f.web}/zona/ideas/${i.id}`,
               })),

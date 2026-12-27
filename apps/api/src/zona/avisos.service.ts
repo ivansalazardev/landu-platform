@@ -1,10 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { SIN_NOMBRE } from '@landu/core';
+import { encaja, SIN_NOMBRE, type PerfilProveedor } from '@landu/core';
 import type { Conexion, DbConnection } from '@landu/db';
 import type { EnviarAviso } from '../retos/correo';
 import { DB, ENVIAR_AVISO } from '../retos/retos.service';
-import type { Aviso } from './avisos';
+import type { Aviso, Destino } from './avisos';
 import { transaccion } from './transaccion';
 
 export const WEB_URL = Symbol('WEB_URL');
@@ -59,7 +59,7 @@ export class AvisosService {
             ? ["p.empresa_id = $4 AND p.papel = 'responsable'", a.para.empresaId]
             : 'personaId' in a.para
               ? ['p.id = $4', a.para.personaId]
-              : ["e.parte = 'proveedor' AND p.avisar_retos AND p.empresa_id <> ALL($4)", a.para.proveedoresSalvo];
+              : ['p.avisar_retos AND p.empresa_id = ANY($4)', await this.queEncajan(c, a.para)];
         await c.query(
           `INSERT INTO avisos (persona_id, da_acceso, asunto, texto, ruta)
            SELECT p.id, FALSE, $1::text, $2::text, $3::text FROM personas p JOIN empresas e ON e.id = p.empresa_id WHERE ${filtro} AND p.firme
@@ -70,6 +70,17 @@ export class AvisosService {
         );
       }
     }
+  }
+
+  private async queEncajan(
+    c: Pick<Conexion, 'query'>,
+    { encajan, antes, salvo }: Extract<Destino, { encajan: unknown }>,
+  ): Promise<string[]> {
+    const { rows } = await c.query<{ id: string; perfil: PerfilProveedor | null }>(
+      "SELECT id, perfil FROM empresas WHERE parte = 'proveedor' AND id <> ALL($1)",
+      [salvo],
+    );
+    return rows.filter((e) => encaja(encajan, e.perfil) && !(antes && encaja(antes, e.perfil))).map((e) => e.id);
   }
 
   /**

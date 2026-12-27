@@ -1,5 +1,6 @@
 import {
   cancelado,
+  type Criterios,
   otraParte,
   presentada,
   tareas,
@@ -12,10 +13,14 @@ import {
 } from '@landu/core';
 
 /**
- * De una empresa, solo a sus responsables. `proveedoresSalvo`: a quien ha pedido que se le avise de cada reto nuevo,
- * menos esas empresas.
+ * De una empresa, solo a sus responsables. `encajan`: a los proveedores que cumplen esos criterios y han pedido que se
+ * les avise de cada reto nuevo, menos a los que ya les llegaba con los anteriores (`antes`) y a `salvo`.
  */
-export type Destino = { empresaId: string } | { personaId: string } | 'landu' | { proveedoresSalvo: string[] };
+export type Destino =
+  | { empresaId: string }
+  | { personaId: string }
+  | 'landu'
+  | { encajan: Criterios; antes: Criterios | null; salvo: string[] };
 export interface Aviso {
   para: Destino;
   asunto: string;
@@ -96,8 +101,14 @@ export function avisosDeReto(antes: RetoZona | null, r: RetoZona, ahora: Date, d
     if (asunto && !previas.has(clave(t)))
       pon(t.empresaId ? { empresaId: t.empresaId } : 'landu', asunto, plazo(t.antesDe));
   }
-  if (r.estado === 'abierto' && antes?.estado === 'borrador' && r.paraTodos)
-    pon({ proveedoresSalvo: r.candidaturas.map((c) => c.proveedor.id) }, 'Hay un reto nuevo', plazo(r.proponerAntes));
+  // Al publicarlo y también si después se abre a más gente.
+  const llegaba = antes?.estado === 'abierto' && antes.paraTodos ? antes.criterios : null;
+  if (r.estado === 'abierto' && r.paraTodos && antes && JSON.stringify(llegaba) !== JSON.stringify(r.criterios))
+    pon(
+      { encajan: r.criterios, antes: llegaba, salvo: r.candidaturas.map((c) => c.proveedor.id) },
+      'Hay un reto nuevo',
+      plazo(r.proponerAntes),
+    );
   if (r.estado === 'abierto' && antes?.estado === 'elegido')
     pon(cliente, 'El acuerdo no ha salido adelante: puedes elegir otra propuesta');
   if (r.estado === 'cerrado' && antes?.estado !== 'cerrado' && deLandu)

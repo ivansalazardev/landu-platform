@@ -45,8 +45,9 @@ test('el asistente está en las dos zonas, prepara y nunca envía por su cuenta'
   await cliente.reload();
   await cliente.getByRole('button', { name: 'Pregunta al asistente' }).click();
   await expect(texto).toHaveValue(/5 de cada 100/);
-  await panel.getByRole('button', { name: 'Enviar a Landu' }).click();
-  await expect(panel.getByText(/^Enviado\. Landu prepara la ficha/)).toBeVisible();
+  // Al guardarlo se abre la idea, para elegir cómo se resuelve.
+  await panel.getByRole('button', { name: 'Elegir cómo se resuelve' }).click();
+  await expect(cliente.getByRole('heading', { name: '¿Cómo lo vais a resolver?' })).toBeVisible();
   expect(errores).toEqual([]);
   // En una pantalla ancha ya está abierto, sin quitar el foco de la página.
   await cliente.setViewportSize({ width: 1440, height: 900 });
@@ -54,7 +55,7 @@ test('el asistente está en las dos zonas, prepara y nunca envía por su cuenta'
   await cliente.reload();
   await expect(panel.getByLabel('Escribe al asistente')).toBeVisible();
   await expect(panel.getByLabel('Escribe al asistente')).not.toBeFocused();
-  await expect(panel.getByText(/^Enviado\. Landu prepara la ficha/)).toBeVisible();
+  await expect(panel.getByText(/^Guardado\. Elige en la pantalla/)).toBeVisible();
   await panel.getByLabel('Escribe al asistente').fill('Ahora falla');
   await panel.getByRole('button', { name: 'Preguntar' }).click();
   await expect(panel.getByRole('alert')).toContainText('Ahora mismo no puedo contestar');

@@ -1,10 +1,16 @@
+import { revisarCriterios, type Busqueda } from './busqueda.js';
 import { pistas, type Pista } from './contacto.js';
+import { diaMadrid } from './plazos.js';
 import { exige, type Contexto } from './proyecto.js';
 import type { EstadoReto } from './reto.js';
 
 /** `equipo` solo propone ideas y ve las suyas. Todo lo demás de la zona es de los responsables. */
 export type Papel = 'responsable' | 'equipo';
-export type EstadoIdea = 'recibida' | 'enviada' | 'interna' | 'resuelta' | 'descartada' | 'retirada';
+/**
+ * Primero se madura (`recibida`), después se acepta y solo entonces se decide cómo se resuelve: con el equipo propio
+ * (`interna`) o con alguien de fuera (`enviada` a Landu).
+ */
+export type EstadoIdea = 'recibida' | 'aceptada' | 'enviada' | 'interna' | 'resuelta' | 'descartada' | 'retirada';
 export type OrigenIdea = 'zona' | 'asistente' | 'conexion';
 
 export interface TextoIdea {
@@ -15,11 +21,28 @@ export interface TextoIdea {
 }
 /** Lo que ha ido pasando con la idea. No se borra: es el registro de quién decidió qué y por qué. */
 export interface PasoIdea {
-  que: 'mejorada' | 'enviada' | 'interna' | 'resuelta' | 'descartada' | 'retirada' | 'reabierta';
+  que: 'mejorada' | 'aceptada' | 'enviada' | 'interna' | 'resuelta' | 'descartada' | 'retirada' | 'reabierta';
   persona: string;
   at: string;
   /** El motivo, quién se encarga o cómo quedó. */
   nota: string;
+}
+/** Las preguntas y respuestas con las que se va desarrollando. */
+export interface MensajeIdea {
+  id: string;
+  autorId: string | null;
+  persona: string;
+  texto: string;
+  at: string;
+}
+export interface Archivo {
+  id: string;
+  nombre: string;
+  bytes: number;
+  persona: string;
+  at: string;
+  /** Con qué nombre lo ven los proveedores. `null`: no lo ven. Solo lo decide Landu, después de abrirlo. */
+  compartido: string | null;
 }
 export interface Idea extends TextoIdea {
   id: string;
@@ -29,6 +52,10 @@ export interface Idea extends TextoIdea {
   autor: { id: string | null; nombre: string };
   at: string;
   pasos: PasoIdea[];
+  mensajes: MensajeIdea[];
+  archivos: Archivo[];
+  /** Lo que se pidió al buscar fuera. */
+  busqueda: Busqueda | null;
   /** El reto en el que se ha convertido, cuando Landu ya ha preparado la ficha. */
   reto: { id: string; estado: EstadoReto } | null;
   /** Landu la recibió y no la va a llevar adelante. */
@@ -37,8 +64,10 @@ export interface Idea extends TextoIdea {
 
 export type AccionIdea =
   | ({ tipo: 'mejorar' } & TextoIdea)
-  /** Se manda a Landu, que prepara la ficha sin el nombre de la empresa. */
-  | { tipo: 'aprobar' }
+  /** Merece la pena: falta decidir cómo se resuelve. */
+  | { tipo: 'aceptar' }
+  /** Con alguien de fuera. Se manda a Landu, que prepara la ficha sin el nombre de la empresa. */
+  | { tipo: 'buscar'; busqueda: Busqueda }
   /** No hace falta nadie de fuera. `nota`: quién se encarga o cómo. */
   | { tipo: 'interna'; nota: string }
   | { tipo: 'resolver'; nota: string }
@@ -60,13 +89,19 @@ export function accionesIdea(i: Idea, q: QuienIdea): AccionIdea['tipo'][] {
   if (i.estado === 'recibida')
     return [
       'mejorar',
-      ...(manda ? (['aprobar', 'interna', 'descartar'] as const) : []),
+      ...(manda ? (['aceptar', 'descartar'] as const) : []),
       ...(esSuya(i, q) ? (['retirar'] as const) : []),
     ];
   if (!manda) return [];
+  if (i.estado === 'aceptada') return ['mejorar', 'buscar', 'interna', 'descartar', 'reabrir'];
   if (i.estado === 'interna') return ['resolver', 'reabrir'];
   return i.estado === 'descartada' || (i.estado === 'enviada' && i.archivada) ? ['reabrir'] : [];
 }
+
+/** Mientras está viva se puede preguntar, contestar y añadir archivos. */
+export const admiteMaterial = (i: Idea) => ['recibida', 'aceptada', 'interna', 'enviada'].includes(i.estado);
+/** Lo que ya tiene Landu no se quita: puede haberlo enseñado a los proveedores. */
+export const puedeQuitarArchivo = (i: Idea) => admiteMaterial(i) && i.estado !== 'enviada';
 
 const YA_NO = 'Esta idea ya está decidida o ha cambiado. Vuelve a mirarla.';
 
@@ -88,7 +123,13 @@ export function actuarIdea(
       paso('mejorada');
       return n;
     }
-    case 'aprobar':
+    case 'aceptar':
+      n.estado = 'aceptada';
+      paso('aceptada');
+      return n;
+    case 'buscar':
+      n.busqueda = { ...accion.busqueda, criterios: revisarCriterios(accion.busqueda.criterios) };
+      exige(n.busqueda.proponerAntes >= diaMadrid(ctx.ahora), 'La fecha para recibir propuestas ya ha pasado.');
       n.estado = 'enviada';
       paso('enviada');
       return n;
@@ -109,7 +150,8 @@ export function actuarIdea(
       paso('retirada');
       return n;
     case 'reabrir':
-      n.estado = 'recibida';
+      // Lo que ya se aceptó vuelve a la elección de cómo resolverlo; lo demás, a madurar.
+      n.estado = i.estado === 'interna' || i.estado === 'enviada' ? 'aceptada' : 'recibida';
       n.archivada = false;
       paso('reabierta');
       return n;
@@ -119,6 +161,23 @@ export function actuarIdea(
 /** Lo que conviene quitar antes de enviarla: dice qué empresa es o lleva datos de contacto. */
 export const pistasIdea = (i: TextoIdea, empresa: string): Pista[] =>
   pistas([i.titulo, i.descripcion, i.alcance].join('\n'), [empresa]);
+
+/** Sin asistente también se puede desarrollar: estas preguntas, de una en una. */
+export const PREGUNTAS_IDEA = [
+  '¿Cada cuánto pasa?',
+  '¿A quién afecta y cuánto tiempo o dinero cuesta?',
+  '¿Cómo lo hacéis ahora y con qué herramientas?',
+  '¿Qué habéis probado ya?',
+  '¿Cómo sabríais que está resuelto?',
+  '¿Hay algo que no se pueda cambiar o que haya que respetar?',
+] as const;
+/** Las que todavía no se han contestado. */
+export const preguntasPendientes = (t: TextoIdea) => PREGUNTAS_IDEA.filter((p) => !t.alcance.includes(p));
+/** Cada respuesta se añade a lo que conviene saber, con su pregunta. */
+export const conRespuesta = (t: TextoIdea, pregunta: string, respuesta: string): TextoIdea => ({
+  ...t,
+  alcance: [t.alcance.trim(), `${pregunta} ${respuesta.trim()}`].filter(Boolean).join('\n'),
+});
 
 // ---------- Correo de la empresa ----------
 

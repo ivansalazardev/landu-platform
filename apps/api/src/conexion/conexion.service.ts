@@ -231,7 +231,7 @@ export class ConexionService {
     if (!llave) return null;
     const { rows } = await this.db.pool.query<Yo & { conexion: string }>(
       `SELECT x.id AS conexion, e.id AS "empresaId", e.nombre AS empresa, e.parte, p.nombre AS persona,
-         p.id AS "personaId", p.papel
+         p.id AS "personaId", p.papel, e.perfil
        FROM conexion_llaves l JOIN conexiones x ON x.id = l.conexion_id JOIN personas p ON p.id = x.persona_id
          JOIN empresas e ON e.id = p.empresa_id
        WHERE l.huella = $1 AND l.tipo = 'acceso' AND l.caduca_at > now() AND x.quitada_at IS NULL AND p.baja_at IS NULL`,

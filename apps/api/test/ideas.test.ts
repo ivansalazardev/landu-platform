@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import type { InicioZona, PersonasZona, PlataformaPanel } from '@landu/contracts';
-import type { Idea } from '@landu/core';
+import { CUALQUIERA, type Idea } from '@landu/core';
 import { abrirZona } from './zona-prueba';
 
 const TEXTO = {
@@ -11,7 +11,18 @@ const TEXTO = {
   descripcion: 'Cada día copiamos unos 40 partes de papel a una hoja de cálculo.',
   alcance: '',
 };
-const nueva = (mas: object = {}) => ({ ...TEXTO, envioId: randomUUID(), origen: 'zona', aprobar: false, ...mas });
+const BUSQUEDA = {
+  criterios: CUALQUIERA,
+  paraTodos: true,
+  invitados: [] as string[],
+  sector: 'industria',
+  provincia: 'Bizkaia',
+  presupuesto: '15_40',
+  requisitos: '',
+  proponerAntes: '2098-12-01',
+};
+const buscar = (mas: object = {}) => ({ tipo: 'buscar', busqueda: { ...BUSQUEDA, ...mas } });
+const nueva = (mas: object = {}) => ({ ...TEXTO, envioId: randomUUID(), origen: 'zona', aceptar: false, ...mas });
 
 test('las ideas de los empleados, contra PostgreSQL', async (t) => {
   if (!process.env.DATABASE_URL) {
@@ -92,30 +103,36 @@ test('las ideas de los empleados, contra PostgreSQL', async (t) => {
     assert.deepEqual(await titulos(otra), []);
     const decide = (quien: typeof luis, i: Pick<Idea, 'id' | 'version'>, accion: object) =>
       quien('POST', `/ideas/${i.id}/acciones`, { version: i.version, accion });
-    assert.equal((await decide(otra, idea, { tipo: 'aprobar' })).estado, 404);
+    assert.equal((await decide(otra, idea, { tipo: 'aceptar' })).estado, 404);
     assert.equal((await decide(luis, secreta, { tipo: 'mejorar', ...TEXTO })).estado, 404);
-    for (const accion of [{ tipo: 'aprobar' }, { tipo: 'interna', nota: '' }, { tipo: 'descartar', motivo: 'No' }])
+    for (const accion of [
+      { tipo: 'aceptar' },
+      buscar(),
+      { tipo: 'interna', nota: '' },
+      { tipo: 'descartar', motivo: 'No' },
+    ])
       assert.equal((await decide(luis, idea, accion)).estado, 409, accion.tipo);
-    // Proponer con «aprobar» tampoco se salta la revisión, y no deja nada a medias.
-    assert.equal((await luis('POST', '/ideas', nueva({ titulo: 'Atajo', aprobar: true }))).estado, 409);
+    // Proponer con «aceptar» tampoco se salta la revisión, y no deja nada a medias.
+    assert.equal((await luis('POST', '/ideas', nueva({ titulo: 'Atajo', aceptar: true }))).estado, 409);
     assert.equal((await titulos(luis)).length, 2);
 
-    // Un responsable la mejora y la aprueba. Solo entonces le llega a Landu, a nombre de quien aprueba.
+    // Un responsable la mejora, la acepta y decide buscar fuera. Solo entonces le llega a Landu, a su nombre.
     const texto = { titulo: 'Partes sin papel', descripcion: TEXTO.descripcion, alcance: 'Usamos Excel.' };
     assert.deepEqual(((await z.landu('')) as PlataformaPanel).entrantes, []);
     const mejor = (await decide(ana, idea, { tipo: 'mejorar', ...texto })).cuerpo as Idea;
-    assert.equal((await decide(ana, idea, { tipo: 'aprobar' })).estado, 409, 'miraba la versión anterior');
-    const juntas = await Promise.all([
-      decide(ana, mejor, { tipo: 'aprobar' }),
-      decide(ana, mejor, { tipo: 'aprobar' }),
-    ]);
+    assert.equal((await decide(ana, idea, { tipo: 'aceptar' })).estado, 409, 'miraba la versión anterior');
+    assert.equal((await decide(ana, mejor, buscar())).estado, 409, 'sin aceptar no se busca');
+    const aceptada = (await decide(ana, mejor, { tipo: 'aceptar' })).cuerpo as Idea;
+    assert.deepEqual(((await z.landu('')) as PlataformaPanel).entrantes, []);
+    assert.deepEqual(await z.llegan(), ['luis.gil@nora.example: Han aceptado tu idea']);
+    const juntas = await Promise.all([decide(ana, aceptada, buscar()), decide(ana, aceptada, buscar())]);
     assert.deepEqual(juntas.map((r) => r.estado).sort(), [200, 409]);
     const { entrantes } = (await z.landu('')) as PlataformaPanel;
     assert.deepEqual(
-      entrantes.map((e) => [e.clienteId, e.nombre, e.email, e.titulo, e.alcance]),
-      [[nora, 'Ana Real', 'ana@nora.example', 'Partes sin papel', 'Usamos Excel.']],
+      entrantes.map((e) => [e.clienteId, e.nombre, e.email, e.titulo, e.alcance, e.provincia]),
+      [[nora, 'Ana Real', 'ana@nora.example', 'Partes sin papel', 'Usamos Excel.', 'Bizkaia']],
     );
-    assert.deepEqual(await z.llegan(), ['luis.gil@nora.example: Han aprobado tu idea']);
+    assert.deepEqual(await z.llegan(), ['luis.gil@nora.example: Vuestra empresa busca quien resuelva tu idea']);
     // Al preparar la ficha, quien la propuso sabe en qué reto se ha convertido, pero no puede abrirlo.
     const ficha = { ...texto, sector: '', zona: '', presupuesto: '' };
     await z.landu('/retos', {
@@ -134,11 +151,17 @@ test('las ideas de los empleados, contra PostgreSQL', async (t) => {
 
     // Otra se resuelve en casa y queda registrado cómo acabó.
     const casa = ((await ana('GET', '/ideas')).cuerpo.ideas as Idea[]).find((i) => i.titulo.startsWith('Avisos'))!;
-    const interna = (await decide(ana, casa, { tipo: 'interna', nota: 'Lo lleva Informática' })).cuerpo as Idea;
+    const paraCasa = (await decide(ana, casa, { tipo: 'aceptar' })).cuerpo as Idea;
+    const interna = (await decide(ana, paraCasa, { tipo: 'interna', nota: 'Lo lleva Informática' })).cuerpo as Idea;
     const resuelta = (await decide(ana, interna, { tipo: 'resolver', nota: 'Calendario común' })).cuerpo as Idea;
     assert.deepEqual(
       [resuelta.estado, ...resuelta.pasos.map((p) => `${p.que}: ${p.nota} (${p.persona})`)],
-      ['resuelta', 'interna: Lo lleva Informática (Ana Real)', 'resuelta: Calendario común (Ana Real)'],
+      [
+        'resuelta',
+        'aceptada:  (Ana Real)',
+        'interna: Lo lleva Informática (Ana Real)',
+        'resuelta: Calendario común (Ana Real)',
+      ],
     );
     assert.equal(((await z.landu('')) as PlataformaPanel).entrantes.length, 0);
 
@@ -227,16 +250,17 @@ test('las ideas de los empleados, contra PostgreSQL', async (t) => {
     ]);
     assert.equal(esperan.rowCount, 0);
 
-    // Se guarda en Ideas, la respuesta se pierde y se vuelve a enviar corregida y para Landu: vale lo último.
+    // Se guarda en Ideas, la respuesta se pierde y se vuelve a enviar corregida y aceptada: vale lo último.
     const perdida = nueva({ titulo: 'Se corta la red' });
     await ana('POST', '/ideas', perdida);
-    const final = await ana('POST', '/ideas', { ...perdida, alcance: 'Con datos', aprobar: true });
-    assert.deepEqual([final.cuerpo.estado, final.cuerpo.alcance], ['enviada', 'Con datos']);
+    const final = await ana('POST', '/ideas', { ...perdida, alcance: 'Con datos', aceptar: true });
+    assert.deepEqual([final.cuerpo.estado, final.cuerpo.alcance], ['aceptada', 'Con datos']);
     assert.equal(
-      (await ana('POST', '/ideas', { ...perdida, alcance: 'Con datos', aprobar: true })).cuerpo.id,
+      (await ana('POST', '/ideas', { ...perdida, alcance: 'Con datos', aceptar: true })).cuerpo.id,
       final.cuerpo.id,
     );
     assert.equal((await ana('POST', '/ideas', { ...perdida, alcance: 'Otra cosa' })).estado, 409);
+    assert.equal((await decide(ana, final.cuerpo as Idea, buscar())).estado, 200);
     const pendiente = ((await z.landu('')) as PlataformaPanel).entrantes;
     assert.deepEqual(
       pendiente.map((e) => e.titulo),
@@ -247,8 +271,8 @@ test('las ideas de los empleados, contra PostgreSQL', async (t) => {
     const archivada = (await ana('GET', `/ideas/${final.cuerpo.id}`)).cuerpo as Idea;
     assert.equal(archivada.archivada, true);
     const reabierta = (await decide(ana, archivada, { tipo: 'reabrir' })).cuerpo as Idea;
-    assert.deepEqual([reabierta.estado, reabierta.archivada], ['recibida', false]);
-    assert.equal(((await decide(ana, reabierta, { tipo: 'aprobar' })).cuerpo as Idea).estado, 'enviada');
+    assert.deepEqual([reabierta.estado, reabierta.archivada], ['aceptada', false]);
+    assert.equal(((await decide(ana, reabierta, buscar())).cuerpo as Idea).estado, 'enviada');
 
     const vuelve = (await z.entrar('luis.gil@nora.example'))!;
     assert.equal((await vuelve('GET', '/pagos')).estado, 403);

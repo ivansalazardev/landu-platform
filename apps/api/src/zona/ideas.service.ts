@@ -1,25 +1,34 @@
 import { createHash } from 'node:crypto';
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { NuevaIdea, PeticionIdea, Yo } from '@landu/contracts';
+import type { NuevaIdea, PeticionIdea, RetoEntrante, Yo } from '@landu/contracts';
 import {
   actuarIdea,
+  admiteMaterial,
+  puedeQuitarArchivo,
   puedeVerIdea,
   ReglaError,
   type AccionIdea,
+  type Archivo,
+  type Busqueda,
   type EstadoReto,
   type Idea,
+  type MensajeIdea,
   type OrigenIdea,
   type QuienIdea,
   type TextoIdea,
 } from '@landu/core';
 import type { Conexion, DbConnection } from '@landu/db';
 import { DB, RetosService } from '../retos/retos.service';
+import type { Readable } from 'node:stream';
+import { ArchivosService, type Abierto } from './archivos.service';
 import type { Aviso } from './avisos';
 import { AvisosService } from './avisos.service';
-import { transaccion } from './transaccion';
+import { agrupar, transaccion } from './transaccion';
 
 /** De sobra para una persona; evita que un programa descontrolado llene la lista. */
 export const IDEAS_AL_DIA = 20;
+/** Una conversación, no un chat sin fin. */
+export const MENSAJES_POR_IDEA = 200;
 interface Fila {
   id: string;
   version: number;
@@ -32,13 +41,14 @@ interface Fila {
   autor: string;
   creada_at: Date;
   pasos: Idea['pasos'];
+  busqueda: Busqueda | null;
   reto_id: string | null;
   reto_estado: EstadoReto | null;
   archivada: boolean;
 }
-type Alta = TextoIdea & { envioId: string; origen: OrigenIdea; aprobar: boolean };
+type Alta = TextoIdea & { envioId: string; origen: OrigenIdea; aceptar: boolean };
 
-const deFila = (f: Fila): Idea => ({
+const deFila = (f: Fila, mensajes: MensajeIdea[], archivos: Archivo[]): Idea => ({
   id: f.id,
   version: f.version,
   titulo: f.titulo,
@@ -49,12 +59,16 @@ const deFila = (f: Fila): Idea => ({
   autor: { id: f.autor_id, nombre: f.autor },
   at: f.creada_at.toISOString(),
   pasos: f.pasos,
+  mensajes,
+  archivos,
+  busqueda: f.busqueda,
   reto: f.reto_id ? { id: f.reto_id, estado: f.reto_estado! } : null,
   archivada: f.archivada,
 });
 const quien = (yo: Yo): QuienIdea => ({ id: yo.personaId, papel: yo.papel });
 const DECIDIDA: Partial<Record<AccionIdea['tipo'], string>> = {
-  aprobar: 'Han aprobado tu idea',
+  aceptar: 'Han aceptado tu idea',
+  buscar: 'Vuestra empresa busca quien resuelva tu idea',
   interna: 'Vuestra empresa va a resolver tu idea',
   resolver: 'Tu idea ya está resuelta',
   descartar: 'Tu idea no sigue adelante',
@@ -67,6 +81,7 @@ export class IdeasService {
     @Inject(DB) private readonly db: DbConnection,
     @Inject(AvisosService) private readonly avisos: AvisosService,
     @Inject(RetosService) private readonly entrantes: RetosService,
+    @Inject(ArchivosService) private readonly archivos: ArchivosService,
   ) {}
 
   /** Un responsable ve todas las de su empresa; los demás, las suyas. */
@@ -90,8 +105,8 @@ export class IdeasService {
     return this.suya(this.db.pool, yo, id);
   }
 
-  crear(yo: Yo, { envioId, origen, aprobar, ...texto }: NuevaIdea): Promise<Idea> {
-    return this.guardar(yo, { ...texto, envioId, origen, aprobar });
+  crear(yo: Yo, { envioId, origen, aceptar, ...texto }: NuevaIdea): Promise<Idea> {
+    return this.guardar(yo, { ...texto, envioId, origen, aceptar });
   }
 
   /** Desde Claude o ChatGPT: si la herramienta se repite con lo mismo, es la misma idea. */
@@ -100,7 +115,7 @@ export class IdeasService {
       .update(JSON.stringify([yo.personaId, texto]))
       .digest('hex');
     const envioId = `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
-    return this.guardar(yo, { ...texto, envioId, origen: 'conexion', aprobar: false });
+    return this.guardar(yo, { ...texto, envioId, origen: 'conexion', aceptar: false });
   }
 
   private async guardar(yo: Yo, a: Alta): Promise<Idea> {
@@ -125,7 +140,7 @@ export class IdeasService {
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
         [yo.empresaId, a.envioId, yo.personaId, yo.persona, a.titulo, a.descripcion, a.alcance, a.origen],
       );
-      if (a.aprobar) await this.aplicar(c, yo, await this.suya(c, yo, nueva.rows[0]!.id), { tipo: 'aprobar' });
+      if (a.aceptar) await this.aplicar(c, yo, await this.suya(c, yo, nueva.rows[0]!.id), { tipo: 'aceptar' });
       else if (yo.papel === 'equipo')
         await this.avisos.apuntar(c, [
           {
@@ -142,23 +157,23 @@ export class IdeasService {
   }
 
   /**
-   * El mismo formulario otra vez, porque la respuesta se perdió. Si entretanto lo ha corregido o ahora quiere mandarla
-   * a Landu, vale lo último. Nunca se contesta que está enviada si no lo está.
+   * El mismo formulario otra vez, porque la respuesta se perdió. Si entretanto lo ha corregido o ahora quiere darla por
+   * aceptada, vale lo último. Nunca se contesta que está aceptada si no lo está.
    */
-  private async repetida(c: Conexion, yo: Yo, id: string, { aprobar, envioId: _, origen, ...texto }: Alta) {
+  private async repetida(c: Conexion, yo: Yo, id: string, { aceptar, envioId: _, origen, ...texto }: Alta) {
     await c.query('SELECT 1 FROM ideas WHERE id = $1 FOR UPDATE', [id]);
     let i = await this.suya(c, yo, id);
     if (origen === 'conexion') return id;
     const igual = i.titulo === texto.titulo && i.descripcion === texto.descripcion && i.alcance === texto.alcance;
-    const enviada = i.estado === 'enviada';
-    if (igual && (!aprobar || enviada)) return id;
+    const aceptada = ['aceptada', 'interna', 'enviada'].includes(i.estado);
+    if (igual && (!aceptar || aceptada)) return id;
     if (i.estado !== 'recibida' || i.autor.id !== yo.personaId || i.pasos.length)
       throw new ConflictException('Esta idea ya estaba guardada y ha cambiado. Ábrela en Ideas.');
     if (!igual) {
       await this.aplicar(c, yo, i, { tipo: 'mejorar', ...texto });
       i = await this.suya(c, yo, id);
     }
-    if (aprobar) await this.aplicar(c, yo, i, { tipo: 'aprobar' });
+    if (aceptar) await this.aplicar(c, yo, i, { tipo: 'aceptar' });
     return id;
   }
 
@@ -177,23 +192,30 @@ export class IdeasService {
   private async aplicar(c: Conexion, yo: Yo, antes: Idea, accion: AccionIdea): Promise<void> {
     const i = actuarIdea(antes, quien(yo), accion, { persona: yo.persona, ahora: new Date() });
     let entranteId: string | null = null;
-    if (accion.tipo === 'aprobar') {
+    if (accion.tipo === 'buscar') {
+      const { sector, provincia, presupuesto } = accion.busqueda;
+      await this.conocidos(c, yo, accion.busqueda.invitados);
       const { rows } = await c.query<{ correo: string }>('SELECT correo FROM personas WHERE id = $1', [yo.personaId]);
       entranteId = await this.entrantes.guardarDeCliente(c, {
         clienteId: yo.empresaId,
         empresa: yo.empresa,
-        // Quien responde ante Landu es quien aprueba, no quien tuvo la idea.
+        // Quien responde ante Landu es quien lo encarga, no quien tuvo la idea.
         nombre: yo.persona,
         email: rows[0]?.correo ?? '',
         titulo: i.titulo,
         descripcion: i.descripcion,
         alcance: i.alcance,
+        sector: sector as RetoEntrante['sector'],
+        provincia,
+        presupuesto: presupuesto as RetoEntrante['presupuesto'],
+        busqueda: i.busqueda!,
       });
     }
     await c.query(
       `UPDATE ideas SET version = $2, titulo = $3, descripcion = $4, alcance = $5, estado = $6, pasos = $7,
-         entrante_id = CASE WHEN $6 = 'recibida' THEN NULL ELSE coalesce($8, entrante_id) END WHERE id = $1`,
-      [i.id, i.version, i.titulo, i.descripcion, i.alcance, i.estado, JSON.stringify(i.pasos), entranteId],
+         entrante_id = CASE WHEN $6 IN ('recibida', 'aceptada') THEN NULL ELSE coalesce($8, entrante_id) END,
+         busqueda = $9 WHERE id = $1`,
+      [i.id, i.version, i.titulo, i.descripcion, i.alcance, i.estado, JSON.stringify(i.pasos), entranteId, i.busqueda],
     );
     const asunto = DECIDIDA[accion.tipo];
     if (asunto && i.autor.id && i.autor.id !== yo.personaId) {
@@ -205,6 +227,89 @@ export class IdeasService {
       };
       await this.avisos.apuntar(c, [aviso]);
     }
+  }
+
+  /** Solo puede elegir a proveedores con los que ya ha trabajado: de los demás no sabe ni que existen. */
+  private async conocidos(c: Conexion, yo: Yo, ids: string[]): Promise<void> {
+    const { rowCount } = await c.query(
+      'SELECT DISTINCT proveedor_id FROM proyectos WHERE cliente_id = $1 AND proveedor_id = ANY($2)',
+      [yo.empresaId, ids],
+    );
+    if (rowCount !== new Set(ids).size)
+      throw new ConflictException('Solo puedes elegir proveedores con los que ya has trabajado.');
+  }
+
+  /** Preguntar y contestar para desarrollarla. Avisa a la otra parte. */
+  async conversar(yo: Yo, id: string, texto: string): Promise<Idea> {
+    this.soloCliente(yo);
+    await this.enTransaccion(async (c) => {
+      await c.query('SELECT 1 FROM ideas WHERE id = $1 FOR UPDATE', [id]);
+      const i = await this.viva(c, yo, id);
+      if (i.mensajes.length >= MENSAJES_POR_IDEA)
+        throw new ConflictException('Esta conversación ya es muy larga. Lleva lo importante al texto de la idea.');
+      await c.query('INSERT INTO idea_mensajes (idea_id, autor_id, persona, texto) VALUES ($1, $2, $3, $4)', [
+        id,
+        yo.personaId,
+        yo.persona,
+        texto,
+      ]);
+      const suya = i.autor.id !== null && i.autor.id === yo.personaId;
+      const aviso = { asunto: 'Te han escrito en una idea', texto: `Idea «${i.titulo}».`, ruta: `ideas/${id}` };
+      if (!suya && i.autor.id) await this.avisos.apuntar(c, [{ ...aviso, para: { personaId: i.autor.id } }]);
+      if (suya && yo.papel === 'equipo')
+        await this.avisos.apuntar(c, [{ ...aviso, para: { empresaId: yo.empresaId } }]);
+    });
+    return this.una(yo, id);
+  }
+
+  async adjuntar(yo: Yo, id: string, nombre: string, contenido: Readable, anunciado: number): Promise<Idea> {
+    this.soloCliente(yo);
+    await this.viva(this.db.pool, yo, id);
+    await this.archivos.guardar(yo, id, nombre, contenido, anunciado, (hacer) =>
+      this.enTransaccion(async (c) => {
+        await hacer(c);
+        await c.query('SELECT 1 FROM ideas WHERE id = $1 FOR UPDATE', [id]);
+        // Subirlo ha podido tardar: se vuelve a mirar.
+        const i = await this.viva(c, yo, id);
+        if (i.estado === 'enviada')
+          await this.avisos.apuntar(c, [
+            { para: 'landu', asunto: 'Hay archivos nuevos en un reto', texto: `Reto «${i.titulo}».`, ruta: '' },
+          ]);
+      }),
+    );
+    return this.una(yo, id);
+  }
+
+  /** Lo quita quien lo añadió o un responsable. */
+  async quitarArchivo(yo: Yo, id: string, archivoId: string): Promise<Idea> {
+    this.soloCliente(yo);
+    await this.enTransaccion(async (c) => {
+      await c.query('SELECT 1 FROM ideas WHERE id = $1 FOR UPDATE', [id]);
+      const i = await this.suya(c, yo, id);
+      if (!puedeQuitarArchivo(i))
+        throw new ConflictException('Landu ya tiene este archivo. Si hay que quitarlo, escríbenos.');
+      const { rowCount } = await c.query(
+        `DELETE FROM idea_archivos WHERE id = $1 AND idea_id = $2 AND ($3 OR autor_id = $4)`,
+        [archivoId, id, yo.papel === 'responsable', yo.personaId],
+      );
+      if (!rowCount) throw new NotFoundException();
+    });
+    await this.archivos.borrar(archivoId);
+    return this.una(yo, id);
+  }
+
+  async abrirArchivo(yo: Yo, archivoId: string): Promise<Abierto> {
+    this.soloCliente(yo);
+    const a = await this.archivos.dondeEsta(archivoId);
+    if (!a) throw new NotFoundException();
+    await this.suya(this.db.pool, yo, a.ideaId);
+    return this.archivos.abrir(a);
+  }
+
+  private async viva(c: Pick<Conexion, 'query'>, yo: Yo, id: string): Promise<Idea> {
+    const i = await this.suya(c, yo, id);
+    if (!admiteMaterial(i)) throw new ConflictException('Esta idea ya está cerrada.');
+    return i;
   }
 
   private soloCliente(yo: Yo): void {
@@ -224,10 +329,38 @@ export class IdeasService {
          r.id IS NULL AND n.archivado_at IS NOT NULL AS archivada
        FROM ideas i LEFT JOIN retos r ON r.entrante_id = i.entrante_id
          LEFT JOIN retos_entrantes n ON n.id = i.entrante_id
-       WHERE ${filtro} ORDER BY i.estado = 'recibida' DESC, i.creada_at DESC, i.id LIMIT 500`,
+       WHERE ${filtro} ORDER BY i.estado IN ('recibida', 'aceptada') DESC, i.creada_at DESC, i.id LIMIT 500`,
       valores,
     );
-    return rows.map(deFila);
+    const ids = rows.map((r) => r.id);
+    const mensajes = ids.length
+      ? await c.query<{
+          id: string;
+          idea_id: string;
+          autor_id: string | null;
+          persona: string;
+          texto: string;
+          at: Date;
+        }>(
+          'SELECT id, idea_id, autor_id, persona, texto, at FROM idea_mensajes WHERE idea_id = ANY($1) ORDER BY orden',
+          [ids],
+        )
+      : { rows: [] };
+    const charla = agrupar(mensajes.rows, (m) => m.idea_id);
+    const archivos = await this.archivos.deIdeas(c, ids);
+    return rows.map((r) =>
+      deFila(
+        r,
+        charla(r.id).map((m) => ({
+          id: m.id,
+          autorId: m.autor_id,
+          persona: m.persona,
+          texto: m.texto,
+          at: m.at.toISOString(),
+        })),
+        archivos(r.id),
+      ),
+    );
   }
 
   private async enTransaccion<T>(hacer: (c: Conexion) => Promise<T>): Promise<T> {

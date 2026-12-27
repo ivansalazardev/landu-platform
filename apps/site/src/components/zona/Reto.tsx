@@ -1,9 +1,10 @@
 import type { RetoAbierto } from '@landu/contracts';
-import type { AccionReto, FichaReto, Parte, RetoZona } from '@landu/core';
+import type { AccionReto, Parte, RetoZona } from '@landu/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
-import { fecha, SITUACION } from '@/lib/zona-textos';
+import { condiciones, fecha, peso, SITUACION } from '@/lib/zona-textos';
 import { resumirReto } from '@landu/core';
+import { CamposCriterios } from './CamposCriterios';
 import { CharlaReto } from './CharlaReto';
 import { Comparar } from './Comparar';
 import { Ir, type HacerReto } from './contexto';
@@ -82,7 +83,7 @@ export function Reto({
   if (!z) return error ?? <p role="status">Abriendo el reto…</p>;
   const { reto: r } = z;
   const [texto, tono] = SITUACION[resumirReto(r, parte, new Date()).situacion];
-  const props = { z, hacer, ocupado, error };
+  const props = { z, api, hacer, ocupado, error };
   return (
     <>
       <p className="migas">
@@ -105,7 +106,9 @@ export function Reto({
   );
 }
 
-export function Ficha({ r }: { r: FichaReto }) {
+/** Lo mismo que ven los proveedores, también cuando la mira el cliente. */
+function Ficha({ z, api }: { z: RetoAbierto; api: ZonaApi }) {
+  const { reto: r, archivos } = z;
   return (
     <section aria-label="La ficha" className="ficha-reto">
       <dl>
@@ -114,7 +117,9 @@ export function Ficha({ r }: { r: FichaReto }) {
             ['Sector', r.sector],
             ['Zona', r.zona],
             ['Presupuesto', r.presupuesto],
-          ] as const
+            // Las provincias dirían dónde está el cliente.
+            ...condiciones({ ...r.criterios, provincias: [] }),
+          ] as [string, string][]
         ).map(([k, v]) => (
           <div key={k}>
             <dt>{k}</dt>
@@ -130,18 +135,42 @@ export function Ficha({ r }: { r: FichaReto }) {
           <p className="con-saltos">{r.alcance}</p>
         </>
       ) : null}
+      {r.requisitos ? (
+        <>
+          <h2>Qué tienes que cumplir</h2>
+          <p className="con-saltos">{r.requisitos}</p>
+        </>
+      ) : null}
+      {archivos.length ? (
+        <>
+          <h2>Archivos</h2>
+          <ul className="archivos">
+            {archivos.map((a) => (
+              <li key={a.id}>
+                <span>
+                  <a href={api.urlArchivo(a.id)} target="_blank" rel="noreferrer">
+                    {a.nombre}
+                  </a>
+                  <span>{peso(a.bytes)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </section>
   );
 }
 
 interface Props {
   z: RetoAbierto;
+  api: ZonaApi;
   hacer: HacerReto;
   ocupado: boolean;
   error: React.ReactNode;
 }
 
-function DelCliente({ z, hacer, ocupado, error }: Props) {
+function DelCliente({ z, api, hacer, ocupado, error }: Props) {
   const { reto: r } = z;
   if (r.estado === 'borrador')
     return (
@@ -150,7 +179,8 @@ function DelCliente({ z, hacer, ocupado, error }: Props) {
           Esto es lo único que verán los proveedores. No dice de qué empresa es. Si algo no está bien, escríbenos abajo
           antes de publicarlo.
         </p>
-        <Ficha r={r} />
+        <Ficha z={z} api={api} />
+        <AQuien key={JSON.stringify(r.criterios) + r.paraTodos} r={r} hacer={hacer} ocupado={ocupado} />
         {error}
         <div className="botones">
           <button
@@ -179,11 +209,46 @@ function DelCliente({ z, hacer, ocupado, error }: Props) {
         <summary>
           <b>La ficha que ven los proveedores</b>
         </summary>
-        <Ficha r={r} />
+        <Ficha z={z} api={api} />
       </details>
+      {r.estado === 'abierto' ? (
+        <AQuien key={JSON.stringify(r.criterios) + r.paraTodos} r={r} hacer={hacer} ocupado={ocupado} />
+      ) : null}
       <ConLandu r={r} hacer={hacer} ocupado={ocupado} />
       {r.estado === 'abierto' ? <Cerrar hacer={hacer} ocupado={ocupado} /> : null}
     </>
+  );
+}
+
+/** A quién le llega. El cliente lo puede cambiar mientras el reto está abierto. */
+function AQuien({ r, hacer, ocupado }: { r: RetoZona; hacer: HacerReto; ocupado: boolean }) {
+  const [criterios, setCriterios] = useState(r.criterios);
+  const [paraTodos, setParaTodos] = useState(r.paraTodos);
+  const elegidos = condiciones(r.criterios).map(([k, v]) => `${k}: ${v.toLowerCase()}`);
+  return (
+    <details className="caso">
+      <summary>
+        <b>A quién le llega</b>
+        <span>
+          {r.paraTodos ? 'A todos los proveedores que encajen' : 'Solo a los que se inviten'}. {elegidos.join('. ')}
+        </span>
+      </summary>
+      <form
+        className="enviar-texto"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void hacer({ tipo: 'configurar', criterios, paraTodos });
+        }}
+      >
+        <CamposCriterios c={criterios} cambiar={setCriterios} paraTodos={paraTodos} cambiarParaTodos={setParaTodos} />
+        {r.estado === 'abierto' ? (
+          <p className="nota-pie">Quien ya está invitado o ha mandado una propuesta la conserva.</p>
+        ) : null}
+        <button type="submit" className="boton suave" disabled={ocupado}>
+          Guardar a quién le llega
+        </button>
+      </form>
+    </details>
   );
 }
 
@@ -227,6 +292,7 @@ function Cerrar({ hacer, ocupado }: { hacer: HacerReto; ocupado: boolean }) {
 
 function DelProveedor({
   z,
+  api,
   hacer,
   ocupado,
   error,
@@ -262,7 +328,7 @@ function DelProveedor({
           Landu revisa tu propuesta y se la pasa al cliente. Sabrás qué empresa es si elige la tuya.
         </p>
       )}
-      <Ficha r={r} />
+      <Ficha z={z} api={api} />
       {ultima ? (
         <section aria-label="Tu propuesta">
           <h2>Tu propuesta</h2>

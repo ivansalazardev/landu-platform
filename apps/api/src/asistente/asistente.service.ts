@@ -136,7 +136,7 @@ export class AsistenteService {
         yo.persona,
         ...suyas.personas,
         ...deAlta(true),
-        ...ideas.flatMap((i) => [i.autor.nombre, ...i.pasos.map((p) => p.persona)]),
+        ...ideas.flatMap((i) => [i.autor.nombre, ...[...i.pasos, ...i.mensajes, ...i.archivos].map((p) => p.persona)]),
       ].filter((n) => n !== SIN_NOMBRE),
     );
     tapador.ocultos(

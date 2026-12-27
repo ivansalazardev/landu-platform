@@ -34,6 +34,9 @@ services:
       AVISOS_PARA: equipo@example.com
       # Lee la fuente oficial de verdad. La primera vez descarga unos 500 MB y puede tardar una hora.
       LICITACIONES_CARGA: 'true'
+      ARCHIVOS_DIR: /archivos
+    volumes:
+      - archivos:/archivos
     ports: ['127.0.0.1:4000:4000']
     depends_on:
       db: { condition: service_healthy }
@@ -52,3 +55,4 @@ services:
 
 volumes:
   datos:
+  archivos:

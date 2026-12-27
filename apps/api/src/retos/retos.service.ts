@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { calcularCosteAnual, CIFRAS_POR_TIPO } from '@landu/core';
+import type { Busqueda } from '@landu/core';
 import type { RetoEntrante } from '@landu/contracts';
 import type { Conexion, DbConnection } from '@landu/db';
 import { redactarAviso, type EnviarAviso } from './correo';
@@ -12,6 +13,8 @@ export interface DeCliente {
   clienteId: string;
   titulo: string;
   alcance: string;
+  /** Con qué condiciones quiere que se busque. */
+  busqueda: Busqueda;
 }
 
 @Injectable()
@@ -40,7 +43,8 @@ export class RetosService {
   /** Una idea que aprueba un cliente en su zona. Lo que no ha dicho se queda sin contestar. */
   async guardarDeCliente(
     c: Pick<Conexion, 'query'>,
-    datos: Pick<RetoEntrante, 'empresa' | 'nombre' | 'email' | 'descripcion'> & DeCliente,
+    datos: Pick<RetoEntrante, 'empresa' | 'nombre' | 'email' | 'descripcion' | 'sector' | 'provincia' | 'presupuesto'> &
+      DeCliente,
   ): Promise<string> {
     const vacio: Omit<RetoEntrante, 'envioId' | keyof typeof datos> = {
       problema: 'otro',
@@ -48,10 +52,7 @@ export class RetosService {
       cifras: {},
       costeAnualEur: null,
       quienDecide: '',
-      presupuesto: '',
       fechaDecision: '',
-      provincia: '',
-      sector: '',
       plantilla: '',
       yaComprometido: '',
       telefono: '',

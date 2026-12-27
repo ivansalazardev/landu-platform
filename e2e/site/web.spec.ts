@@ -105,6 +105,9 @@ test('un proveedor pide acceso y Landu lo recibe', async ({ page, browser }) => 
   await page.getByLabel('Empresa', { exact: true }).fill(empresa);
   await page.getByLabel('Tu nombre').fill('Marta Prueba');
   await page.getByLabel('Correo de trabajo').fill(`marta-${Date.now()}@example.com`);
+  await expect(page.getByText('Elige dónde estáis.')).toBeVisible();
+  await page.getByLabel('Dónde estás').selectOption('Bizkaia');
+  await page.getByLabel('Años de experiencia').fill('9');
   await page.getByLabel(/Qué problemas/).fill('Leemos documentos y los pasamos al programa de gestión.');
   await page.getByLabel(/Podéis usar estos datos/).check();
   await page.getByRole('button', { name: 'Pedir acceso' }).click();
@@ -114,5 +117,5 @@ test('un proveedor pide acceso y Landu lo recibe', async ({ page, browser }) => 
   const mesa = await mesaDeLandu(browser, sesion);
   await mesa.getByRole('article', { name: empresa }).getByRole('button', { name: 'Darle acceso' }).click();
   await expect(mesa.getByRole('article', { name: empresa })).toBeHidden();
-  await expect(mesa.getByRole('listitem').filter({ hasText: empresa })).toBeVisible();
+  await expect(mesa.getByRole('listitem').filter({ hasText: empresa })).toContainText('9 años de experiencia');
 });

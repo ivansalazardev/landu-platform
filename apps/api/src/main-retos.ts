@@ -20,6 +20,7 @@ import { HojasController, PanelController } from './retos/panel.controller';
 import { PanelService, PANEL_CLAVE } from './retos/panel.service';
 import { RetosController } from './retos/retos.controller';
 import { DB, ENVIAR_AVISO, RetosService } from './retos/retos.service';
+import { ArchivosService, BYTES_POR_EMPRESA, CARPETA_ARCHIVOS } from './zona/archivos.service';
 import { AltasService } from './zona/altas.service';
 import { AvisosService, WEB_URL } from './zona/avisos.service';
 import { FamaService } from './zona/fama.service';
@@ -88,6 +89,7 @@ class RetosAppModule {
         ProyectosRepo,
         RetosRepo,
         FamaService,
+        ArchivosService,
         AvisosService,
         AltasService,
         RetosZonaService,
@@ -98,6 +100,8 @@ class RetosAppModule {
         IdeasService,
         PersonasService,
         ConexionService,
+        { provide: CARPETA_ARCHIVOS, useValue: config.ARCHIVOS_DIR ?? null },
+        { provide: BYTES_POR_EMPRESA, useValue: config.ARCHIVOS_TOPE_MB * 1024 * 1024 },
         { provide: LEER_CLIENTE, useFactory: () => crearLector(config.CONEXION_ORIGENES) },
         { provide: ORIGENES, useValue: config.CONEXION_ORIGENES },
         { provide: CONEXION, useValue: config.SERVICIO_URL ? `${config.SERVICIO_URL}/mcp` : null },
@@ -126,15 +130,20 @@ export async function crearRetosApp(
   const app = await NestFactory.create<NestFastifyApplication>(RetosAppModule.con(config, enviar), adaptador, {
     logger: config.NODE_ENV === 'test' ? false : ['error', 'warn', 'log'],
   });
+  // Los archivos se guardan según llegan, sin pasar enteros por la memoria. El tope lo pone quien los guarda.
+  adaptador
+    .getInstance()
+    .addContentTypeParser('application/octet-stream', (_, contenido, listo) => listo(null, contenido));
   app.enableCors({
     origin: config.CORS_ORIGIN.split(',').map((o) => o.trim()),
-    methods: ['GET', 'POST', 'PUT'],
+    methods: ['GET', 'POST', 'PUT', 'DELETE'],
     credentials: true,
   });
   await app.register(rateLimit as unknown as Parameters<typeof app.register>[0], {
-    // Enviar retos y probar claves va muy limitado; leer y guardar en el panel, menos.
+    // Enviar retos y probar claves va muy limitado. Lo demás, poco: una oficina entera sale por la misma dirección, y
+    // cada foto o trozo de vídeo que se ve es una petición.
     max: (req: Peticion) =>
-      PUBLICAS[publica(req) ?? ''] ?? (DE_OFICINA.has(sensible(req) ?? '') ? 100 : sensible(req) ? 10 : 300),
+      PUBLICAS[publica(req) ?? ''] ?? (DE_OFICINA.has(sensible(req) ?? '') ? 100 : sensible(req) ? 10 : 3_000),
     timeWindow: '10 minutes',
     allowList: (req: { url: string }) => req.url === '/health',
     keyGenerator: (req: Peticion) => {

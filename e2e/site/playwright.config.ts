@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defineConfig } from '@playwright/test';
 
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -19,6 +21,8 @@ export default defineConfig({
     locale: 'es-ES',
     timezoneId: 'Europe/Madrid',
     screenshot: 'only-on-failure',
+    // Un botón que no está falla pronto, no al agotar la prueba entera.
+    actionTimeout: 15_000,
   },
   webServer: [
     {
@@ -56,6 +60,7 @@ export default defineConfig({
         // Quien hace de Claude en las pruebas.
         CONEXION_ORIGENES: 'http://127.0.0.1:3206',
         SMTP_URL: 'smtp://127.0.0.1:3204',
+        ARCHIVOS_DIR: join(tmpdir(), 'landu-archivos-navegador'),
         AVISOS_DE: 'landu@landu.example',
         AVISOS_PARA: 'equipo@landu.example',
       },

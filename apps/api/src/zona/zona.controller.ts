@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   Header,
   Headers,
@@ -22,6 +23,7 @@ import {
   AltaProyectoSchema,
   AltaRetoSchema,
   CambiarPersonaSchema,
+  CompartirSchema,
   ConfianzaSchema,
   DecidirConexionSchema,
   DominioSchema,
@@ -32,17 +34,22 @@ import {
   PeticionLanduSchema,
   PeticionRetoLanduSchema,
   ResolverAltaSchema,
+  MensajeIdeaSchema,
+  NombreArchivoSchema,
   NuevaIdeaSchema,
+  PerfilSchema,
   NuevaPersonaSchema,
   PeticionIdeaSchema,
   SolicitudAltaSchema,
   SolicitudConexionSchema,
 } from '@landu/contracts';
+import type { Readable } from 'node:stream';
 import type { z } from 'zod';
 import { AsistenteService } from '../asistente/asistente.service';
 import { ConexionService } from '../conexion/conexion.service';
 import { PanelService } from '../retos/panel.service';
 import { AltasService } from './altas.service';
+import { mandar } from './archivos.service';
 import { AvisosService } from './avisos.service';
 import { IdeasService } from './ideas.service';
 import { PersonasService } from './personas.service';
@@ -53,6 +60,14 @@ function leer<T>(esquema: z.ZodType<T, z.ZodTypeDef, unknown>, cuerpo: unknown):
   const r = esquema.safeParse(cuerpo);
   if (!r.success) throw new BadRequestException(r.error.issues[0]?.message);
   return r.data;
+}
+
+function descifrar(nombre: string | undefined): string {
+  try {
+    return decodeURIComponent(nombre ?? '');
+  } catch {
+    return '';
+  }
 }
 
 export const COOKIE_SEGURA = Symbol('COOKIE_SEGURA');
@@ -185,6 +200,63 @@ export class ZonaController {
   ) {
     const yo = await this.zona.quienSea(sesionDe(cookies));
     return this.ideas.actuar(yo, id, leer(PeticionIdeaSchema, cuerpo));
+  }
+
+  @Post('ideas/:id/mensajes')
+  @HttpCode(200)
+  async conversar(
+    @Headers('cookie') cookies: string | undefined,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() cuerpo: unknown,
+  ) {
+    const yo = await this.zona.quienSea(sesionDe(cookies));
+    return this.ideas.conversar(yo, id, leer(MensajeIdeaSchema, cuerpo).texto);
+  }
+
+  /** El contenido va tal cual en el cuerpo y el nombre, codificado, en una cabecera. */
+  @Post('ideas/:id/archivos')
+  async adjuntar(
+    @Headers('cookie') cookies: string | undefined,
+    @Headers('x-nombre') nombre: string | undefined,
+    @Headers('content-type') tipo: string | undefined,
+    @Headers('content-length') ocupa: string | undefined,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() contenido: Readable,
+  ) {
+    const yo = await this.zona.quienSea(sesionDe(cookies));
+    if (tipo !== 'application/octet-stream') throw new BadRequestException();
+    return this.ideas.adjuntar(yo, id, leer(NombreArchivoSchema, descifrar(nombre)), contenido, Number(ocupa) || 0);
+  }
+
+  @Delete('ideas/:id/archivos/:archivo')
+  async quitarArchivo(
+    @Headers('cookie') cookies: string | undefined,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('archivo', ParseUUIDPipe) archivo: string,
+  ) {
+    return this.ideas.quitarArchivo(await this.zona.quienSea(sesionDe(cookies)), id, archivo);
+  }
+
+  @Get('archivos/:id')
+  async verArchivo(
+    @Headers('cookie') cookies: string | undefined,
+    @Headers('range') rango: string | undefined,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Res() res: Parameters<typeof mandar>[0],
+  ): Promise<void> {
+    const yo = await this.zona.quienSea(sesionDe(cookies));
+    mandar(
+      res,
+      await (yo.parte === 'cliente' ? this.ideas.abrirArchivo(yo, id) : this.retos.abrirArchivo(yo, id)),
+      rango,
+    );
+  }
+
+  @Put('perfil')
+  @HttpCode(204)
+  async cambiarPerfil(@Headers('cookie') cookies: string | undefined, @Body() cuerpo: unknown): Promise<void> {
+    const yo = await this.zona.quien(sesionDe(cookies));
+    await this.zona.cambiarPerfil(yo, leer(PerfilSchema, cuerpo));
   }
 
   // ---------- Quién entra por la empresa ----------
@@ -356,6 +428,23 @@ export class PlataformaController {
   ) {
     this.panel.comprobarSesion(sesion);
     return this.retos.actuarLandu(id, leer(PeticionRetoLanduSchema, cuerpo));
+  }
+
+  @Get('archivos/:id')
+  async verArchivo(
+    @Headers('authorization') sesion: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Res() res: Parameters<typeof mandar>[0],
+  ): Promise<void> {
+    this.panel.comprobarSesion(sesion);
+    mandar(res, await this.retos.abrirParaLandu(id));
+  }
+
+  @Post('archivos/:id/compartir')
+  @HttpCode(204)
+  compartir(@Headers('authorization') sesion: string, @Param('id', ParseUUIDPipe) id: string, @Body() cuerpo: unknown) {
+    this.panel.comprobarSesion(sesion);
+    return this.retos.compartir(id, leer(CompartirSchema, cuerpo).nombre);
   }
 
   @Post('proyectos')
