@@ -33,6 +33,7 @@ export const PREGUNTAS_PRUEBA = [
   '¿Qué caso parecido has resuelto, qué parte hiciste tú y cómo quedó?',
 ] as const;
 export const MAX_REPREGUNTAS = 3;
+export const SIN_PERFIL = 'Completa tu perfil antes de presentarte: es lo que ve el cliente de ti.';
 
 const VACIAS = new Set(
   'para como cada cuando desde hasta entre sobre todo toda todos todas este esta estos estas esos esas pero porque donde tiene tienen hacer hace hacen hacemos nuestro nuestra nuestros nuestras otro otra otros otras mucho mucha muchos muchas algo alguien empresa cliente clientes problema problemas solucion proyecto trabajo quedo ahora antes despues que los las del con por una uno unos unas sin mas muy son hay dia dias sus nos les era eran fue ser estar esta estan estaba todavia tambien bien mal vez veces tanto tan solo asi aqui'.split(
@@ -46,12 +47,12 @@ const palabras = (t: string) =>
     .toLowerCase()
     .split(/[^\p{L}\d+#]+/u)
     .filter(Boolean);
-/** «Pedidos» y «pedido» son lo mismo. */
-const raiz = (p: string) => (p.length > 4 ? p.replace(/e?s$/, '') : p);
+/** «Pedidos» y «pedido», «bases» y «base», «APIs» y «API»: sin plural es lo mismo. */
+const raiz = (p: string) => (p.length > 3 ? p.replace(/(?:es|s|e)$/, '') : p);
 const clave = (t: string) => ` ${palabras(t).map(raiz).join(' ')} `;
 /** Para comparar textos, sin la terminación: «tiramos» y «tiraba», «vende» y «vendía». */
 const FINAL = /(?:amos|emos|imos|aban?|ian?|ando|iendo|[ai]d[ao]s?|[aei]r|an|en|[aeo]s?)$/;
-const tallo = (p: string) => (p.length > 4 && p.replace(FINAL, '').length > 2 ? p.replace(FINAL, '') : p);
+const tallo = (p: string) => (p.length > 3 && p.replace(FINAL, '').length > 2 ? p.replace(FINAL, '') : p);
 const conPeso = (t: string) =>
   new Set(
     palabras(t)
@@ -96,5 +97,9 @@ export const textosPersona = (p: PedidoPersona | null) =>
   p ? [...p.habilidades, p.dedicacion, p.caso, ...p.preguntas] : [];
 export const textosCandidato = (c: Candidato | null | undefined) =>
   c
-    ? [...c.habilidades, ...c.casos.flatMap((x) => [x.problema, x.solucion]), ...c.respuestas.map((x) => x.respuesta)]
+    ? [
+        ...c.habilidades,
+        ...c.casos.flatMap((x) => [x.problema, x.solucion]),
+        ...c.respuestas.flatMap((x) => [x.pregunta, x.respuesta]),
+      ]
     : [];

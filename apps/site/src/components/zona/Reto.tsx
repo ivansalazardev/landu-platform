@@ -1,4 +1,4 @@
-import type { RetoAbierto } from '@landu/contracts';
+import type { RetoAbierto, Yo } from '@landu/contracts';
 import type { AccionReto, Parte, RetoZona } from '@landu/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
@@ -25,6 +25,7 @@ export function Reto({
   preparada,
   alUsarla,
   asistente,
+  yo,
 }: {
   api: ZonaApi;
   id: string;
@@ -37,6 +38,7 @@ export function Reto({
   alUsarla: () => void;
   /** Si hay IA para repreguntar sobre una prueba. */
   asistente: boolean;
+  yo: Yo;
 }) {
   const [z, setZ] = useState<RetoAbierto | null>(null);
   const [aviso, setAviso] = useState('');
@@ -117,6 +119,7 @@ export function Reto({
           preparada={preparada}
           alUsarla={alUsarla}
           entrevistar={asistente ? entrevistar : null}
+          yo={yo}
         />
       )}
     </>
@@ -364,7 +367,9 @@ function DelProveedor({
   preparada,
   alUsarla,
   entrevistar,
+  yo,
 }: Props & {
+  yo: Yo;
   preparada: Preparada | null;
   alUsarla: () => void;
   entrevistar: ((respuestas: string[]) => Promise<RetoAbierto | null>) | null;
@@ -377,12 +382,18 @@ function DelProveedor({
     ...(r.persona?.preguntas ?? []).map((pregunta) => ({ pregunta, ia: false })),
     ...(mia?.repreguntas ?? []).map((pregunta) => ({ pregunta, ia: true })),
   ];
-  const { respuestas, responder, olvidar } = useRespuestas(r.id, preguntas, ultima?.candidato ?? null);
+  const { respuestas, responder, olvidar } = useRespuestas(
+    `${yo.empresaId}-${yo.personaId ?? yo.persona}`,
+    r.id,
+    preguntas,
+    ultima?.candidato ?? null,
+  );
   const pideLaPrueba = r.persona !== null;
   const formulario = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!preparada) return;
-    setAbre(pideLaPrueba ? 'prueba' : 'propuesta');
+    // Si ya está con la propuesta, se queda: tiene importes y fechas puestos.
+    setAbre((a) => (pideLaPrueba && a !== 'propuesta' ? 'prueba' : 'propuesta'));
     requestAnimationFrame(() => formulario.current?.scrollIntoView({ block: 'start' }));
   }, [preparada, pideLaPrueba]);
   const cerrar = () => {
@@ -432,7 +443,7 @@ function DelProveedor({
             responder={responder}
             conIA={entrevistar !== null && !mia?.repreguntas}
             ocupado={ocupado}
-            cancelar={cerrar}
+            cancelar={() => setAbre(null)}
             seguir={async () => {
               const antes = preguntas.length;
               const nuevo = entrevistar && !mia?.repreguntas ? await entrevistar(respuestas.map((x) => x.trim())) : z;
@@ -485,7 +496,12 @@ function DelProveedor({
       ) : null}
       {(z.puedeProponer || puedeIrse) && abre === null ? (
         <div className="botones">
-          {z.puedeProponer ? (
+          {z.puedeProponer && pideLaPrueba && !yo.perfil ? (
+            <p>
+              Este reto busca a una persona. <Ir a="retos">Completa tu perfil</Ir> antes de hacer la prueba: es lo que
+              ve el cliente de ti.
+            </p>
+          ) : z.puedeProponer ? (
             <button
               type="button"
               className={ultima ? 'boton suave' : 'boton'}

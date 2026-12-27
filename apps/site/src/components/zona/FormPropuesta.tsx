@@ -80,7 +80,9 @@ export function FormPropuesta({
         const cuotaMesCent = f.cuota.trim() ? aCentimos(f.cuota) : 0;
         if (cuotaMesCent === null) return setError('Revisa la cuota al mes.');
         setError('');
-        const { solucion, parecido, condiciones } = f;
+        const { solucion, condiciones } = f;
+        // Lo que no se ve no se manda.
+        const parecido = persona ? '' : f.parecido;
         await enviar({ solucion, parecido, condiciones, cuotaMesCent, entregas });
       }}
     >

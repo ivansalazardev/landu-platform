@@ -93,4 +93,5 @@ arriba y cambiar el DNS. Si no cambia el dominio, la web no hay que volver a con
 
 ## Volver atrás
 
-Se arranca la imagen anterior. Las migraciones no se deshacen: por eso los cambios que rompen van en dos pasos.
+Se arranca la imagen anterior. Las migraciones no se deshacen: por eso los cambios que rompen van en dos pasos. Un proveedor que guarde su
+perfil con la imagen anterior pierde los casos y las habilidades que hubiera contado, y tendrá que volver a escribirlos.

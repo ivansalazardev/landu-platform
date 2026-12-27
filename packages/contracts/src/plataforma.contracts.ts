@@ -165,7 +165,8 @@ export const PeticionRetoLanduSchema = z.discriminatedUnion('tipo', [
   z.object({
     tipo: z.literal('editar'),
     version,
-    ficha: FichaSchema,
+    // Obligatorio decirlo: si faltara, se borraría la prueba.
+    ficha: FichaSchema.extend({ persona: PersonaSchema.nullable() }),
     criterios: CriteriosSchema,
     paraTodos: z.boolean(),
   }),

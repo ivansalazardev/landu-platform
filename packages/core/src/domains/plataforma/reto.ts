@@ -1,6 +1,13 @@
 import { encaja, revisarCriterios, type Criterios, type PerfilProveedor } from './busqueda.js';
 import { pistas, type Pista } from './contacto.js';
-import { MAX_REPREGUNTAS, textosCandidato, textosPersona, type Candidato, type PedidoPersona } from './persona.js';
+import {
+  MAX_REPREGUNTAS,
+  SIN_PERFIL,
+  textosCandidato,
+  textosPersona,
+  type Candidato,
+  type PedidoPersona,
+} from './persona.js';
 import { diaMadrid } from './plazos.js';
 import { exige, type Autor, type Contexto, type EmpresaRef, type Entrega, type Parte } from './proyecto.js';
 
@@ -257,6 +264,7 @@ export function actuarReto(
     case 'repreguntar': {
       const c = mia();
       exige(n.persona && puedeProponer(n, c, ctx.ahora), 'Este reto ya no admite propuestas.');
+      exige(quien.parte === 'proveedor' && quien.perfil, SIN_PERFIL);
       exige(!c.repreguntas, 'Esas preguntas ya están hechas.');
       c.repreguntas = accion.preguntas.slice(0, MAX_REPREGUNTAS);
       return n;
@@ -369,7 +377,7 @@ function sePresenta(
   perfil: PerfilProveedor | null,
   { respuestas = [] }: { respuestas?: string[] },
 ): Candidato {
-  exige(perfil, 'Completa tu perfil antes de presentarte: es lo que ve el cliente de ti.');
+  exige(perfil, SIN_PERFIL);
   const preguntas = [
     ...r.persona!.preguntas.map((pregunta) => ({ pregunta, ia: false })),
     ...(c.repreguntas ?? []).map((pregunta) => ({ pregunta, ia: true })),

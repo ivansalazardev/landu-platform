@@ -6,6 +6,15 @@ export interface PreguntaPrueba {
   ia: boolean;
 }
 
+const CLAVE = 'landu-prueba-';
+/** Al salir: en un ordenador compartido no las lee el siguiente. */
+export function olvidarPruebas(): void {
+  try {
+    for (const k of Object.keys(sessionStorage)) if (k.startsWith(CLAVE)) sessionStorage.removeItem(k);
+  } catch {
+    // Sin acceso no había nada guardado.
+  }
+}
 const leer = (clave: string): Record<string, string> => {
   try {
     return JSON.parse(sessionStorage.getItem(clave) ?? '{}') as Record<string, string>;
@@ -15,8 +24,8 @@ const leer = (clave: string): Record<string, string> => {
 };
 
 /** Las respuestas a la prueba. Se guardan en la pestaña: recargar no borra media hora de trabajo. */
-export function useRespuestas(retoId: string, preguntas: PreguntaPrueba[], antes: Candidato | null) {
-  const clave = `landu-prueba-${retoId}`;
+export function useRespuestas(quien: string, retoId: string, preguntas: PreguntaPrueba[], antes: Candidato | null) {
+  const clave = `${CLAVE}${quien}-${retoId}`;
   const [r, setR] = useState<Record<string, string>>({});
   useEffect(() => setR(leer(clave)), [clave]);
   return {
@@ -62,13 +71,17 @@ export function Prueba({
   seguir: () => void;
   cancelar: () => void;
 }) {
+  const [falta, setFalta] = useState(false);
   return (
     <form
       className="caso"
       aria-label="La prueba"
       onSubmit={(e) => {
         e.preventDefault();
-        seguir();
+        const vacia = respuestas.findIndex((r) => !r.trim());
+        setFalta(vacia >= 0);
+        if (vacia >= 0) document.getElementById(`prueba-${vacia}`)?.focus();
+        else seguir();
       }}
     >
       <p>
@@ -104,6 +117,11 @@ export function Prueba({
         <p className="nota-pie">
           Al seguir, una IA lee tus respuestas y puede hacerte hasta tres preguntas más. No puntúa ni descarta a nadie:
           eso lo hacen Landu y el cliente.
+        </p>
+      ) : null}
+      {falta ? (
+        <p className="error" role="alert">
+          Falta contestar alguna pregunta.
         </p>
       ) : null}
       <div className="botones">

@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
-import type { PlataformaPanel, RetoAbierto } from '@landu/contracts';
+import type { InicioZona, PlataformaPanel, RetoAbierto } from '@landu/contracts';
 import { CUALQUIERA, type Idea } from '@landu/core';
 import { abrirModelo } from './modelo-prueba';
 import { abrirZona } from './zona-prueba';
@@ -41,7 +41,10 @@ test('buscar a una persona: prueba, repreguntas de la IA y elección', async (t)
       ? { falla: 400 }
       : guion === 'divaga'
         ? { texto: 'Buen candidato, le pondría un 9.' }
-        : { texto: 'Aquí van:\n- ¿Qué PDF te dio más guerra?\n2. ¿Cómo mediste el 90 % con [[1]]?\nSuerte.' },
+        : {
+            texto:
+              'Aquí van:\n- ¿Qué PDF te dio más guerra?\n2. ¿Lo hiciste con [[1]]?\n3) ¿Cómo mediste el 90 %?\nSuerte.',
+          },
   );
   const z = await abrirZona(process.env.DATABASE_URL, 'persona', {
     ANTHROPIC_API_KEY: 'clave-de-mentira',
@@ -100,6 +103,14 @@ test('buscar a una persona: prueba, repreguntas de la IA y elección', async (t)
     const conNombre = { ...ficha, persona: { ...PERSONA, caso: 'En Conservas Ñora hay dos líneas' } };
     await assert.rejects(() => z.landu('/retos', { ...alta, ficha: conNombre }), /quién es el cliente/);
     const { id } = (await z.landu('/retos', { ...alta, ficha })) as { id: string };
+    // Corregir la ficha no quita la prueba, y olvidarla en la petición es un error.
+    const enBorrador = ((await z.landu('')) as PlataformaPanel).retos[0]!;
+    const edita = (f: object) =>
+      z.landu(`/retos/${id}/acciones`, {
+        ...{ tipo: 'editar', version: enBorrador.version, ficha: f, criterios: enBorrador.criterios, paraTodos: true },
+      });
+    await assert.rejects(() => edita({ ...ficha, persona: undefined }));
+    await edita({ ...ficha, zona: 'Norte' });
     const { version } = ((await ana('GET', `/retos/${id}`)).cuerpo as RetoAbierto).reto;
     const actua = (quien: typeof ana, accion: object) => quien('POST', `/retos/${id}/acciones`, accion);
     assert.equal((await actua(ana, { tipo: 'publicar', version })).estado, 200);
@@ -121,8 +132,8 @@ test('buscar a una persona: prueba, repreguntas de la IA y elección', async (t)
     assert.deepEqual(await habla(marta, respuestas), { estado: 200, preguntas: null }, 'una nota no es una pregunta');
     guion = 'pregunta';
     const hechas = (await habla(marta, respuestas)).preguntas!;
-    assert.equal(hechas.length, 2);
-    assert.equal(hechas[0], '¿Qué PDF te dio más guerra?');
+    // La que nombra a alguien se quita: la leerá el cliente.
+    assert.deepEqual(hechas, ['¿Qué PDF te dio más guerra?', '¿Cómo mediste el 90 %?']);
     const recibido = JSON.stringify(modelo.recibidos.at(-1));
     assert.match(recibido, /40 pedidos/);
     assert.doesNotMatch(recibido, /Lima|marta@|Ñora|"tools"|tool_choice/);
@@ -156,6 +167,14 @@ test('buscar a una persona: prueba, repreguntas de la IA y elección', async (t)
     modelo.recibidos.length = 0;
     await ana('POST', '/asistente', { pantalla: `retos/${id}`, mensajes: [{ de: 'yo', texto: '¿A quién elijo?' }] });
     assert.doesNotMatch(JSON.stringify(modelo.recibidos), /torcido|formato de cada cliente/);
+
+    // Con la versión anterior del servicio, un perfil se guarda sin casos. Al volver, no se rompe nada.
+    await z.db.pool.query("UPDATE empresas SET perfil = perfil - 'habilidades' - 'casos'");
+    await z.db.pool.query("UPDATE propuestas SET datos = datos - 'candidato'");
+    assert.deepEqual(((await marta('GET', '/inicio')).cuerpo as InicioZona).yo.perfil!.casos, []);
+    const alVolver = (await z.landu('')) as PlataformaPanel;
+    assert.deepEqual(alVolver.empresas.find((x) => x.nombre === 'Marta Freelance')!.perfil!.habilidades, []);
+    assert.equal(alVolver.retos[0]!.candidaturas[0]!.propuestas[0]!.candidato, null);
 
     const elige = { tipo: 'elegir', candidaturaId: enMesa.id, vuelta: 1 };
     assert.equal((await actua(ana, elige)).estado, 200);

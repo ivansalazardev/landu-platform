@@ -58,6 +58,9 @@ import { transaccion } from './transaccion';
 const DIA = 86_400_000;
 export const SESION_MS = 14 * DIA;
 
+/** Los guardados antes de que hubiera casos no los llevan. */
+const PERFIL = `'{"habilidades":[],"casos":[]}'::jsonb || e.perfil`;
+
 @Injectable()
 export class ZonaService {
   constructor(
@@ -116,7 +119,7 @@ export class ZonaService {
     if (!sesion) throw new UnauthorizedException();
     const { rows } = await this.db.pool.query<Yo>(
       `SELECT e.id AS "empresaId", e.nombre AS empresa, e.parte, coalesce(p.nombre, s.persona) AS persona,
-         p.id AS "personaId", coalesce(p.papel, 'responsable') AS papel, e.perfil
+         p.id AS "personaId", coalesce(p.papel, 'responsable') AS papel, ${PERFIL} AS perfil
        FROM sesiones s JOIN empresas e ON e.id = s.empresa_id LEFT JOIN personas p ON p.id = s.persona_id
        WHERE s.sesion_hash = $1 AND s.caduca_at > now() AND p.baja_at IS NULL`,
       [huella(sesion)],
@@ -273,7 +276,7 @@ export class ZonaService {
       correos: string[];
       perfil: PerfilProveedor | null;
     }>(
-      `SELECT e.id, e.nombre, e.parte, e.perfil,
+      `SELECT e.id, e.nombre, e.parte, ${PERFIL} AS perfil,
          ARRAY(SELECT DISTINCT a.persona FROM accesos a WHERE a.empresa_id = e.id AND a.usado_at IS NOT NULL ORDER BY 1) AS personas,
          ARRAY(SELECT x.correo FROM personas x WHERE x.empresa_id = e.id AND x.papel = 'responsable' AND x.baja_at IS NULL ORDER BY 1) AS correos
        FROM empresas e ORDER BY e.nombre, e.id`,

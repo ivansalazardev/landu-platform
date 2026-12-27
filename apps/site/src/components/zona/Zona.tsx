@@ -20,6 +20,7 @@ import { Icono, type NombreIcono } from './Piezas';
 import { Proyecto } from './Proyecto';
 import { Proyectos } from './Proyectos';
 import { Reputacion } from './Reputacion';
+import { olvidarPruebas } from './Prueba';
 import { Reto } from './Reto';
 import { Retos } from './Retos';
 
@@ -152,6 +153,7 @@ export function Zona({
     }
     setNoSale(false);
     olvidarCharlas();
+    olvidarPruebas();
     setDatos(null);
     setEstado('fuera');
   };
@@ -254,6 +256,7 @@ export function Zona({
               preparada={propuesta?.retoId === proyectoId ? propuesta : null}
               alUsarla={() => setPropuesta(null)}
               asistente={datos.asistente}
+              yo={yo}
             />
           ) : null}
           {seccion === 'ayudas' && yo.parte === 'cliente' ? <Ayudas /> : null}

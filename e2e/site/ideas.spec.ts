@@ -340,8 +340,20 @@ test('buscar a una persona: prueba, repreguntas y elección', async ({ browser }
   await repasa(mesa);
   await ficha.getByRole('button', { name: /Enviar al cliente/ }).click();
   await expect(ficha).toBeHidden();
+  // Corregir después la ficha no quita la prueba.
+  const suyo = mesa
+    .locator('details')
+    .filter({ has: mesa.getByText(titulo, { exact: true }) })
+    .first();
+  await suyo.locator('summary').first().click();
+  await suyo.getByText('Cambiar la ficha antes de que se publique').click();
+  await expect(suyo.getByLabel(/^Qué tiene que saber hacer/)).toHaveValue('Python, previsión de demanda');
+  await suyo.getByLabel(/^Sector/).fill('Alimentación');
+  await suyo.getByRole('button', { name: 'Guardar la ficha' }).click();
+  await expect(suyo.getByRole('button', { name: 'Guardar la ficha' })).toBeHidden();
   await ana.goto('/zona');
   await ana.getByRole('link', { name: /Revisar la ficha de tu reto/ }).click();
+  await expect(ana.getByRole('region', { name: 'La ficha' })).toContainText('Alimentación');
   await expect(ana.getByRole('heading', { name: 'La prueba' })).toBeVisible();
   await ana.getByRole('button', { name: /Publicar sin el nombre/ }).click();
   await expect(ana.getByText(/Todavía no hay propuestas/)).toBeVisible();
@@ -367,6 +379,9 @@ test('buscar a una persona: prueba, repreguntas y elección', async ({ browser }
   await prueba.getByLabel('¿Cómo sabrías que funciona?').fill('Comparando lo tirado con el mes anterior.');
   await repasa(marta);
   await prueba.getByRole('button', { name: 'Seguir' }).click();
+  await prueba.getByLabel('¿Y si un lunes es festivo?').fill('  ');
+  await prueba.getByRole('button', { name: 'Seguir' }).click();
+  await expect(prueba.getByText('Falta contestar alguna pregunta.')).toBeVisible();
   await prueba.getByLabel('¿Y si un lunes es festivo?').fill('Se trata como un domingo.');
   await repasa(marta);
   await prueba.getByRole('button', { name: 'Seguir' }).click();

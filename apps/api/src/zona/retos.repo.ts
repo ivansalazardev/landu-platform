@@ -21,7 +21,8 @@ interface FilaReto {
   version: number;
   cliente_id: string;
   cliente: string;
-  ficha: FichaReto;
+  ficha: Omit<FichaReto, 'persona'>;
+  persona: FichaReto['persona'];
   para_todos: boolean;
   criterios: Criterios;
   proponer_antes: string;
@@ -47,7 +48,7 @@ interface FilaPropuesta {
   vuelta: number;
   persona: string;
   at: Date;
-  datos: Propuesta & { candidato: Candidato | null };
+  datos: Propuesta & { candidato?: Candidato | null };
   evaluacion: PropuestaEnviada['evaluacion'];
 }
 interface FilaMensaje {
@@ -61,7 +62,7 @@ interface FilaMensaje {
   paso: MensajeReto['paso'];
 }
 
-const fichaDe = (r: RetoZona): FichaReto => ({
+const fichaDe = (r: FichaReto): Omit<FichaReto, 'persona'> => ({
   titulo: r.titulo,
   descripcion: r.descripcion,
   alcance: r.alcance,
@@ -69,7 +70,6 @@ const fichaDe = (r: RetoZona): FichaReto => ({
   zona: r.zona,
   presupuesto: r.presupuesto,
   requisitos: r.requisitos,
-  persona: r.persona,
 });
 
 /** Lee y guarda retos completos, con todo. Qué puede ver cada uno lo deciden las vistas de `@landu/core`. */
@@ -98,9 +98,9 @@ export class RetosRepo {
 
   async insertar(c: Consulta, a: AltaReto, clienteId: string, invitados: string[] = []): Promise<string> {
     const { rows } = await c.query<{ id: string }>(
-      `INSERT INTO retos (entrante_id, cliente_id, ficha, para_todos, proponer_antes, criterios)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-      [a.entranteId, clienteId, a.ficha, a.paraTodos, a.proponerAntes, a.criterios],
+      `INSERT INTO retos (entrante_id, cliente_id, ficha, para_todos, proponer_antes, criterios, persona)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+      [a.entranteId, clienteId, fichaDe(a.ficha), a.paraTodos, a.proponerAntes, a.criterios, a.ficha.persona],
     );
     // Los que ha elegido el cliente entre los que ya conoce.
     await c.query(
@@ -158,6 +158,7 @@ export class RetosRepo {
     const charla = agrupar(mensajes.rows, (x) => x.reto_id);
     return rows.map((r) => ({
       ...r.ficha,
+      persona: r.persona,
       id: r.id,
       version: r.version,
       cliente: { id: r.cliente_id, nombre: r.cliente },
@@ -180,6 +181,8 @@ export class RetosRepo {
           persona: p.persona,
           at: p.at.toISOString(),
           evaluacion: p.evaluacion,
+          // Las de antes no lo llevan.
+          candidato: p.datos.candidato ?? null,
         })),
       })),
       mensajes: charla(r.id).map((m) => ({
@@ -226,7 +229,7 @@ export class RetosRepo {
     }
     await c.query(
       `UPDATE retos SET version = $2, ficha = $3, para_todos = $4, proponer_antes = $5, estado = $6, elegida_id = $7,
-         proyecto_id = $8, motivo_cierre = $9, criterios = $10 WHERE id = $1`,
+         proyecto_id = $8, motivo_cierre = $9, criterios = $10, persona = $11 WHERE id = $1`,
       [
         r.id,
         r.version,
@@ -238,6 +241,7 @@ export class RetosRepo {
         r.proyectoId,
         r.motivoCierre,
         r.criterios,
+        r.persona,
       ],
     );
     const previos = new Map(antes.mensajes.map((m) => [m.id, m.paso]));

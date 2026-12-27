@@ -523,7 +523,7 @@ function UnReto({
 
 function EditarFicha({ r, hacer, ocupado }: { r: RetoZona; hacer: HacerPanel; ocupado: boolean }) {
   const [ficha, setFicha] = useState<FichaReto>(
-    () => Object.fromEntries(CAMPOS.map(([k]) => [k, r[k]])) as unknown as FichaReto,
+    () => ({ ...Object.fromEntries(CAMPOS.map(([k]) => [k, r[k]])), persona: r.persona }) as FichaReto,
   );
   const [criterios, setCriterios] = useState(r.criterios);
   const [paraTodos, setParaTodos] = useState(r.paraTodos);
@@ -538,7 +538,13 @@ function EditarFicha({ r, hacer, ocupado }: { r: RetoZona; hacer: HacerPanel; oc
         }}
       >
         <CamposFicha id={r.id} ficha={ficha} cambiar={setFicha} />
-        <CamposCriterios c={criterios} cambiar={setCriterios} paraTodos={paraTodos} cambiarParaTodos={setParaTodos} />
+        <CamposCriterios
+          persona={ficha.persona !== null}
+          c={criterios}
+          cambiar={setCriterios}
+          paraTodos={paraTodos}
+          cambiarParaTodos={setParaTodos}
+        />
         <button type="submit" className="boton suave" disabled={ocupado}>
           Guardar la ficha
         </button>

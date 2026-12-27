@@ -7,7 +7,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import type { InicioZona, PeticionAsistente, RespuestaAsistente, RetoAbierto, Yo } from '@landu/contracts';
-import { crearTapador, MAX_REPREGUNTAS, SIN_NOMBRE, type Idea, type Tapador } from '@landu/core';
+import { crearTapador, MAX_REPREGUNTAS, SIN_NOMBRE, SIN_PERFIL, type Idea, type Tapador } from '@landu/core';
 import type { DbConnection } from '@landu/db';
 import { LicitacionesService } from '../licitaciones/licitaciones.service';
 import { DB } from '../retos/retos.service';
@@ -129,6 +129,7 @@ export class AsistenteService {
     if (!persona || !z.puedeProponer) throw new ConflictException('Este reto ya no admite propuestas.');
     if (respuestas.length !== persona.preguntas.length || respuestas.some((r) => !r))
       throw new ConflictException('Falta contestar alguna pregunta de la prueba.');
+    if (!yo.perfil) throw new ConflictException(SIN_PERFIL);
     if (!this.modelo || candidaturas[0]?.repreguntas) return z;
     let preguntas: string[];
     try {
@@ -151,7 +152,7 @@ export class AsistenteService {
         soloContestar: true,
         hasta: AbortSignal.timeout(PLAZO_MS),
       });
-      preguntas = r.stop_reason === 'end_turn' ? enPreguntas(r.content).map(tapador.destapar) : [];
+      preguntas = r.stop_reason === 'end_turn' ? enPreguntas(r.content) : [];
     } catch (e) {
       if (e instanceof HttpException) return z;
       throw e;
@@ -271,12 +272,15 @@ function paraSeguir(bloques: Bloque[]): Bloque[] {
   return bloques.filter((b, i) => i >= corte || !interno.includes(b.type));
 }
 
-/** Una por línea. Lo que no sea una pregunta corta no se le enseña a nadie. */
+/**
+ * Una por línea. Lo que no sea una pregunta corta no se enseña, y tampoco lo que nombre a alguien: la leerá el cliente
+ * antes de saber quién se presenta.
+ */
 const enPreguntas = (bloques: Bloque[]): string[] =>
   bloques
     .flatMap((b) => (b.type === 'text' ? b.text.split('\n') : []))
     .map((l) => l.replace(/^[\s\-*•\d.)]+/, '').trim())
-    .filter((l) => l.endsWith('?') && l.length > 10 && l.length <= 300)
+    .filter((l) => l.endsWith('?') && l.length > 10 && l.length <= 300 && !/\[\[\d+\]\]/.test(l))
     .slice(0, MAX_REPREGUNTAS);
 
 async function enOrden<A, B>(lista: A[], hacer: (a: A) => Promise<B>): Promise<B[]> {

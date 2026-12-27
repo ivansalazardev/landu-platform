@@ -85,6 +85,15 @@ test('la afinidad encuentra lo parecido y no confunde palabras a medias', () => 
     afinidad(reto, { habilidades: [], casos: [{ ...riego, solucion: 'Un informe en SQL' }] }).habilidades,
     ['SQL'],
   );
+  // El plural no cuenta.
+  for (const [pide, sabe] of [
+    ['Bases de datos', 'base de datos'],
+    ['APIs', 'API'],
+    ['Informes', 'informe'],
+  ] as const) {
+    const r = { ...reto, persona: { ...persona, habilidades: [pide] } };
+    assert.deepEqual(afinidad(r, { habilidades: [sabe], casos: [] }).habilidades, [pide]);
+  }
   // Con otra forma de la misma palabra también se parece.
   const pan = { ...reto, titulo: 'Previsión de hornadas', descripcion: 'Cada día tiramos pan que no se vende.' };
   const tienda = { problema: 'Una tienda tiraba pan que no vendía', solucion: 'Una previsión por día' };
@@ -115,6 +124,12 @@ test('si se busca a una persona, solo llega a freelance y no se propone sin hace
   assert.equal(con.candidaturas[0]!.repreguntas!.length, 3);
   no(freelance, con, { tipo: 'repreguntar', preguntas: ['¿Otra?'] }, /ya están hechas/);
   no(freelance, con, proponer('Mirar', 'El formato'), /Falta contestar/);
+  no(
+    { ...freelance, perfil: null },
+    { ...reto, criterios: CUALQUIERA },
+    { tipo: 'repreguntar', preguntas: [] },
+    /perfil/,
+  );
   no(freelance, { ...reto, persona: null }, { tipo: 'repreguntar', preguntas: [] }, /ya no admite/);
 
   const hecho = actuarReto(con, freelance, proponer('Mirar', 'El formato', '1', '2', 'Hola a marta@ejemplo.es'), ctx);
