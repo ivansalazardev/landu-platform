@@ -4,6 +4,9 @@ import { Module, type DynamicModule } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { createDbConnection } from '@landu/db';
+import { crearLector } from './conexion/clientes';
+import { ConexionController, ORIGENES } from './conexion/conexion.controller';
+import { ConexionService, LEER_CLIENTE } from './conexion/conexion.service';
 import { AsistenteService, MODELO, TOPE_DIARIO } from './asistente/asistente.service';
 import { crearModelo } from './asistente/modelo';
 import { HealthController } from './health/health.controller';
@@ -20,7 +23,9 @@ import { DB, ENVIAR_AVISO, RetosService } from './retos/retos.service';
 import { AltasService } from './zona/altas.service';
 import { AvisosService, WEB_URL } from './zona/avisos.service';
 import { FamaService } from './zona/fama.service';
-import { HAY_ASISTENTE } from './zona/marcas';
+import { IdeasService } from './zona/ideas.service';
+import { CONEXION, HAY_ASISTENTE } from './zona/marcas';
+import { PersonasService } from './zona/personas.service';
 import { ProyectosRepo } from './zona/proyectos.repo';
 import { RetosRepo } from './zona/retos.repo';
 import { RetosZonaService } from './zona/retos-zona.service';
@@ -37,13 +42,24 @@ interface Peticion {
 }
 const SENSIBLES = ['/retos', '/panel/entrar', '/zona/entrar', '/zona/pedir-enlace', '/altas'];
 /** Se mira la ruta que atiende la petición, no la dirección escrita: `%65ntrar` es `entrar`. */
+/**
+ * Una oficina entera comparte IP y puede entrar la misma mañana. El enlace no se puede adivinar y a cada correo se le
+ * manda, como mucho, uno cada dos minutos.
+ */
+const DE_OFICINA = new Set(['/zona/entrar', '/zona/pedir-enlace']);
 const sensible = (req: Peticion) => SENSIBLES.find((r) => r === req.routeOptions?.url?.replace(/\/$/, ''));
 
 /**
  * Las licitaciones las pide el servidor de la web en nombre de todas sus visitas, siempre desde la misma IP: el límite
  * es amplio. Las fichas cuentan aparte para que quien pruebe direcciones al azar no deje a los demás sin la lista.
  */
-const PUBLICAS: Record<string, number> = { '/licitaciones': 5_000, '/licitaciones/:ruta': 60_000 };
+const PUBLICAS: Record<string, number> = {
+  '/licitaciones': 5_000,
+  '/licitaciones/:ruta': 60_000,
+  // Las llaman los servidores de Claude y ChatGPT en nombre de todos: comparten IP. Sin llave no dan nada.
+  '/mcp': 60_000,
+  '/oauth/llaves': 60_000,
+};
 const publica = (req: Peticion) => (PUBLICAS[req.routeOptions?.url ?? ''] ? req.routeOptions!.url! : null);
 
 /**
@@ -64,6 +80,7 @@ class RetosAppModule {
         ZonaController,
         AltasController,
         LicitacionesController,
+        ConexionController,
       ],
       providers: [
         RetosService,
@@ -78,6 +95,12 @@ class RetosAppModule {
         LicitacionesService,
         CargaService,
         AsistenteService,
+        IdeasService,
+        PersonasService,
+        ConexionService,
+        { provide: LEER_CLIENTE, useFactory: () => crearLector(config.CONEXION_ORIGENES) },
+        { provide: ORIGENES, useValue: config.CONEXION_ORIGENES },
+        { provide: CONEXION, useValue: config.SERVICIO_URL ? `${config.SERVICIO_URL}/mcp` : null },
         { provide: MODELO, useFactory: () => crearModelo(config) },
         { provide: HAY_ASISTENTE, useValue: Boolean(config.ANTHROPIC_API_KEY) },
         { provide: TOPE_DIARIO, useValue: config.ASISTENTE_TOPE_DIARIO },
@@ -110,9 +133,8 @@ export async function crearRetosApp(
   });
   await app.register(rateLimit as unknown as Parameters<typeof app.register>[0], {
     // Enviar retos y probar claves va muy limitado; leer y guardar en el panel, menos.
-    // El enlace para entrar no se puede adivinar: ahí el límite solo evita abusos, y una oficina comparte IP.
     max: (req: Peticion) =>
-      PUBLICAS[publica(req) ?? ''] ?? (sensible(req) === '/zona/entrar' ? 40 : sensible(req) ? 10 : 300),
+      PUBLICAS[publica(req) ?? ''] ?? (DE_OFICINA.has(sensible(req) ?? '') ? 100 : sensible(req) ? 10 : 300),
     timeWindow: '10 minutes',
     allowList: (req: { url: string }) => req.url === '/health',
     keyGenerator: (req: Peticion) => {

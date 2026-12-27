@@ -11,14 +11,19 @@ import {
   type TareaReto,
 } from '@landu/core';
 
-/** `proveedores`: a quien ha pedido que se le avise de cada reto nuevo, menos las empresas de `salvo`. */
-export type Destino = { empresaId: string } | 'landu' | { proveedoresSalvo: string[] };
+/**
+ * De una empresa, solo a sus responsables. `proveedoresSalvo`: a quien ha pedido que se le avise de cada reto nuevo,
+ * menos esas empresas.
+ */
+export type Destino = { empresaId: string } | { personaId: string } | 'landu' | { proveedoresSalvo: string[] };
 export interface Aviso {
   para: Destino;
   asunto: string;
   texto: string;
   /** Pantalla de la zona. Los de Landu abren siempre su panel. */
   ruta: string;
+  /** No repetirlo si ya salió uno igual hace menos de un día. */
+  unaVezAlDia?: boolean;
 }
 
 const TAREA: Record<Tarea['que'], string> = {

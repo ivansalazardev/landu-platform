@@ -1,11 +1,18 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { calcularCosteAnual, CIFRAS_POR_TIPO } from '@landu/core';
 import type { RetoEntrante } from '@landu/contracts';
-import type { DbConnection } from '@landu/db';
+import type { Conexion, DbConnection } from '@landu/db';
 import { redactarAviso, type EnviarAviso } from './correo';
 
 export const DB = Symbol('DB');
 export const ENVIAR_AVISO = Symbol('ENVIAR_AVISO');
+
+/** Lo que lleva de más un reto que viene de la zona. */
+export interface DeCliente {
+  clienteId: string;
+  titulo: string;
+  alcance: string;
+}
 
 @Injectable()
 export class RetosService {
@@ -30,11 +37,11 @@ export class RetosService {
     );
   }
 
-  /** El que cuenta un cliente desde su zona. Lo que no ha dicho se queda sin contestar. */
+  /** Una idea que aprueba un cliente en su zona. Lo que no ha dicho se queda sin contestar. */
   async guardarDeCliente(
-    envioId: string,
-    datos: Pick<RetoEntrante, 'empresa' | 'nombre' | 'email' | 'descripcion'> & { clienteId: string },
-  ): Promise<void> {
+    c: Pick<Conexion, 'query'>,
+    datos: Pick<RetoEntrante, 'empresa' | 'nombre' | 'email' | 'descripcion'> & DeCliente,
+  ): Promise<string> {
     const vacio: Omit<RetoEntrante, 'envioId' | keyof typeof datos> = {
       problema: 'otro',
       intentos: '',
@@ -50,11 +57,11 @@ export class RetosService {
       telefono: '',
       aceptaContacto: true,
     };
-    await this.db.pool.query(
-      `INSERT INTO retos_entrantes (envio_id, problema, datos) VALUES ($1, $2, $3)
-       ON CONFLICT (envio_id) DO NOTHING`,
-      [envioId, vacio.problema, JSON.stringify({ ...vacio, ...datos })],
+    const { rows } = await c.query<{ id: string }>(
+      'INSERT INTO retos_entrantes (envio_id, problema, datos) VALUES (gen_random_uuid(), $1, $2) RETURNING id',
+      [vacio.problema, JSON.stringify({ ...vacio, ...datos })],
     );
+    return rows[0]!.id;
   }
 
   /**

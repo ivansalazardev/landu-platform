@@ -5,6 +5,7 @@ import {
   type AccionReto,
   type AccionRetoLandu,
   type Pago,
+  type Papel,
   type Parte,
   type Proyecto,
   type Relacion,
@@ -73,7 +74,11 @@ export const PeticionLanduSchema = z.object({ version, accion: AccionLanduSchema
 
 const Correo = z.string().trim().toLowerCase().email('Revisa el correo: le falta algo.').max(200);
 export const PedirEnlaceSchema = z.object({ correo: Correo });
-export const AjustesSchema = z.object({ avisarRetos: z.boolean() });
+export const AjustesSchema = z.object({
+  avisarRetos: z.boolean().optional(),
+  nombre: z.string().trim().min(2, 'Escribe tu nombre.').max(120).optional(),
+});
+export type Ajustes = z.infer<typeof AjustesSchema>;
 export const EntrarZonaSchema = z.object({ enlace: z.string().regex(/^[\w-]{43}$/) });
 export const ConfianzaSchema = z.object({ confianza: z.boolean() });
 
@@ -217,6 +222,9 @@ export interface Yo {
   empresa: string;
   parte: Parte;
   persona: string;
+  /** Vacío si Landu dio el acceso sin correo. */
+  personaId: string | null;
+  papel: Papel;
 }
 export interface InicioZona {
   yo: Yo;
@@ -229,6 +237,10 @@ export interface InicioZona {
   avisarRetos: boolean | null;
   /** Si el asistente está encendido. */
   asistente: boolean;
+  /** Ideas de la empresa que esperan una decisión. Solo para sus responsables. */
+  ideasPorDecidir: number;
+  /** La dirección para conectar Claude o ChatGPT. `null` si no está encendida o la persona no tiene correo. */
+  conexion: string | null;
 }
 export interface ProyectoZona {
   proyecto: Proyecto;
@@ -278,4 +290,7 @@ export type RetoEntranteResumen = {
   id: string;
   /** La empresa, si lo ha contado desde su zona. */
   clienteId: string | null;
+  /** Si sale de una idea ya trabajada por el cliente. */
+  titulo: string;
+  alcance: string;
 } & Pick<RetoEntrante, 'empresa' | 'nombre' | 'email' | 'descripcion' | 'sector' | 'provincia' | 'presupuesto'>;

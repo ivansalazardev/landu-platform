@@ -21,7 +21,8 @@ test('el asistente está en las dos zonas, prepara y nunca envía por su cuenta'
   await expect(panel.getByText('Te lo dejo escrito abajo.')).toBeVisible();
   // Solo enlaza a la zona: una dirección de fuera se queda en texto.
   await expect(panel.getByRole('link')).toHaveText(['Retos']);
-  const texto = panel.getByLabel('Un reto nuevo');
+  const texto = panel.getByLabel(/^Qué pasa/);
+  await expect(panel.getByText('Cuántos pedidos preparáis al día')).toBeVisible();
   await expect(texto).toHaveValue(/3 de cada 100/);
   await texto.fill('Contamos a mano las cajas de cada pedido y fallan 5 de cada 100.');
   for (const width of [360, 768, 1280]) {

@@ -1,6 +1,6 @@
 'use client';
 
-import type { Borrador, InicioZona } from '@landu/contracts';
+import type { Borrador, InicioZona, Yo } from '@landu/contracts';
 import type { Parte } from '@landu/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RUTAS } from '@/lib/rutas';
@@ -9,7 +9,10 @@ import { TOP } from '@/lib/zona-textos';
 import { LanduLogo } from '../LanduLogo';
 import { Asistente, olvidarCharlas } from './Asistente';
 import { Ayudas } from './Ayudas';
+import { ConectarIA } from './ConectarIA';
 import { Ir, NavegacionCtx } from './contexto';
+import { Equipo } from './Equipo';
+import { Ideas } from './Ideas';
 import { Inicio } from './Inicio';
 import { Pagos } from './Pagos';
 import { PedirEnlace } from './PedirEnlace';
@@ -23,6 +26,7 @@ import { Retos } from './Retos';
 const MENU: Record<Parte, [ruta: string, nombre: string, icono: NombreIcono][]> = {
   cliente: [
     ['', 'Inicio', 'casa'],
+    ['ideas', 'Ideas', 'bombilla'],
     ['retos', 'Retos', 'brujula'],
     ['proyectos', 'Proyectos', 'carpeta'],
     ['pagos', 'Pagos', 'recibo'],
@@ -37,6 +41,9 @@ const MENU: Record<Parte, [ruta: string, nombre: string, icono: NombreIcono][]> 
     ['perfil', 'Reputación', 'estrella'],
   ],
 };
+/** Quien solo propone ideas no tiene más pantallas que la suya. */
+const MENU_EQUIPO: (typeof MENU)[Parte] = [['ideas', 'Tus ideas', 'bombilla']];
+const menuDe = (yo: Yo) => (yo.papel === 'equipo' ? MENU_EQUIPO : MENU[yo.parte]);
 const TOP_VISTO = 'landu-top-visto';
 
 /** Dice si ha pasado a ser Top Landu desde la última visita en este navegador. */
@@ -70,6 +77,8 @@ export function Zona({
   /** Cambia cuando algo se ha enviado desde el asistente: la pantalla abierta vuelve a pedir sus datos. */
   const [recarga, setRecarga] = useState(0);
   const [propuesta, setPropuesta] = useState<Extract<Borrador, { tipo: 'propuesta' }> | null>(null);
+  const [encargo, setEncargo] = useState<string | null>(null);
+  const [semilla, setSemilla] = useState('');
   const cabeza = useRef<HTMLElement>(null);
   const primera = useRef(true);
 
@@ -88,7 +97,8 @@ export function Zona({
 
   // Donde cabe al lado, el asistente ya está abierto. Si la persona lo cierra, sigue cerrado al moverse por la zona.
   useEffect(() => setConAsistente(window.matchMedia('(min-width: 1400px)').matches), []);
-  const [seccion = '', proyectoId, pestana] = ruta.split('/');
+  const [abierta = '', proyectoId, pestana] = ruta.split('/');
+  const seccion = datos?.yo.papel === 'equipo' && !abierta ? 'ideas' : abierta;
   useEffect(() => void cargar(), [cargar, seccion, proyectoId]);
   // Al cambiar de pantalla, el lector y el teclado siguen desde el contenido nuevo.
   useEffect(() => {
@@ -123,6 +133,16 @@ export function Zona({
 
   const { yo } = datos;
   const pendientes = datos.tareas.length + datos.tareasRetos.length;
+  const pedir = (texto: string) => {
+    setEncargo(texto);
+    setConAsistente(true);
+  };
+  /** De una frase al reto escrito. Sin asistente, al formulario con esa frase puesta. */
+  const contar = (texto: string) => {
+    if (datos.asistente) return pedir(`Quiero proponer un reto: ${texto}`);
+    setSemilla(texto);
+    ir('ideas/nueva');
+  };
   const salir = async () => {
     try {
       await api.salir();
@@ -147,7 +167,7 @@ export function Zona({
             <LanduLogo size="sm" tone="dark" />
           </a>
           <nav aria-label="Tu zona">
-            {MENU[yo.parte].map(([r, nombre, icono]) => (
+            {menuDe(yo).map(([r, nombre, icono]) => (
               <Ir key={r} a={r} actual={seccion === r}>
                 <Icono de={icono} />
                 {nombre}
@@ -155,6 +175,12 @@ export function Zona({
                   <span className="globo">
                     {pendientes}
                     <span className="solo-lector"> pendientes</span>
+                  </span>
+                ) : null}
+                {r === 'ideas' && datos.ideasPorDecidir ? (
+                  <span className="globo">
+                    {datos.ideasPorDecidir}
+                    <span className="solo-lector"> por decidir</span>
                   </span>
                 ) : null}
               </Ir>
@@ -190,7 +216,29 @@ export function Zona({
               </button>
             </div>
           ) : null}
-          {seccion === '' ? <Inicio datos={datos} /> : null}
+          {seccion === '' ? <Inicio datos={datos} contar={contar} /> : null}
+          {seccion === 'ideas' && yo.parte === 'cliente' && proyectoId === 'equipo' && yo.papel === 'responsable' ? (
+            <Equipo api={api} />
+          ) : null}
+          {seccion === 'ideas' && proyectoId === 'conectar' && datos.conexion ? (
+            <ConectarIA api={api} direccion={datos.conexion} manda={yo.papel === 'responsable'} />
+          ) : null}
+          {seccion === 'ideas' && yo.parte === 'cliente' && !['equipo', 'conectar'].includes(proyectoId ?? '') ? (
+            <Ideas
+              api={api}
+              datos={datos}
+              id={proyectoId}
+              semilla={semilla}
+              recarga={recarga}
+              ir={ir}
+              alCambiar={() => {
+                setSemilla('');
+                void cargar();
+              }}
+              contar={contar}
+              pedir={datos.asistente ? pedir : null}
+            />
+          ) : null}
           {seccion === 'retos' && !proyectoId ? <Retos datos={datos} api={api} /> : null}
           {seccion === 'retos' && proyectoId ? (
             <Reto
@@ -220,7 +268,7 @@ export function Zona({
           ) : null}
           {seccion === 'pagos' ? <Pagos api={api} parte={yo.parte} /> : null}
           {seccion === 'perfil' ? <Reputacion api={api} datos={datos} /> : null}
-          {MENU[yo.parte].every(([r]) => r !== seccion) ? (
+          {menuDe(yo).every(([r]) => r !== seccion) ? (
             <>
               <h1>Esta página no existe</h1>
               <p>
@@ -231,7 +279,7 @@ export function Zona({
         </main>
         {datos.asistente ? (
           <Asistente
-            key={yo.empresaId + yo.persona}
+            key={yo.empresaId + (yo.personaId ?? yo.persona)}
             api={api}
             datos={datos}
             ruta={ruta}
@@ -241,6 +289,8 @@ export function Zona({
               setRecarga((n) => n + 1);
               void cargar();
             }}
+            encargo={encargo}
+            alEncargar={() => setEncargo(null)}
             usarPropuesta={(b) => {
               setPropuesta(b);
               ir(`retos/${b.retoId}`);

@@ -113,6 +113,8 @@ test('la carga diaria contra PostgreSQL', async (t) => {
     '0005_zona_privada',
     '0006_retos_y_propuestas',
     '0007_licitaciones',
+    '0008_asistente',
+    '0009_ideas_y_conexiones',
   ])
     await db.pool.query(fs.readFileSync(path.resolve(`../../supabase/migrations/${m}.sql`), 'utf8'));
   const app = await crearRetosApp(config, null);

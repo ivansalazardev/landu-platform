@@ -20,6 +20,12 @@ const FICHA = {
   presupuesto: '',
 };
 
+const IDEA = {
+  titulo: 'Pedidos copiados a mano',
+  descripcion: 'Copiamos a mano 40 pedidos al día desde los correos.',
+  alcance: '',
+};
+
 test('el asistente contra PostgreSQL y un modelo de mentira', async (t) => {
   const url = process.env.DATABASE_URL;
   if (!url) {
@@ -54,6 +60,7 @@ test('el asistente contra PostgreSQL y un modelo de mentira', async (t) => {
     '0006_retos_y_propuestas',
     '0007_licitaciones',
     '0008_asistente',
+    '0009_ideas_y_conexiones',
   ])
     await db.pool.query(fs.readFileSync(path.resolve(`../../supabase/migrations/${m}.sql`), 'utf8'));
   const app = await crearRetosApp(config, null);
@@ -110,7 +117,7 @@ test('el asistente contra PostgreSQL y un modelo de mentira', async (t) => {
     guion = (r) =>
       ultimo(r).herramienta
         ? { texto: 'Te lo dejo escrito, [[2]].' }
-        : { usa: 'preparar_reto', con: { texto: 'Copiamos a mano 40 pedidos al día desde los correos.' } };
+        : { usa: 'preparar_reto', con: { ...IDEA, preguntas: ['Con qué programa'] } };
     const uno = await pregunta(
       cliente,
       'Soy Ana Real, de Conservas Ñora. Escribid a ana@nora.example o al 612 345 678',
@@ -119,21 +126,18 @@ test('el asistente contra PostgreSQL y un modelo de mentira', async (t) => {
     const { texto, borradores } = uno.cuerpo as RespuestaAsistente;
     assert.match(texto, /^Te lo dejo escrito, .+\.$/);
     assert.doesNotMatch(texto, /\[\[/);
-    assert.equal(borradores[0]!.tipo, 'reto');
+    assert.deepEqual(borradores, [{ tipo: 'reto', idea: null, ...IDEA, preguntas: ['Con qué programa'] }]);
     assert.deepEqual(((await landu('')) as PlataformaPanel).entrantes, []);
     // A la IA no le llegan nombres ni datos de contacto.
     const salido = JSON.stringify(modelo.recibidos);
     for (const dato of ['Ana Real', 'Ñora', 'nora.example', '612 345'])
       assert.equal(salido.includes(dato), false, dato);
-    const nuevo = { envioId: randomUUID(), descripcion: 'Copiamos a mano 40 pedidos al día desde los correos.' };
-    assert.equal((await pide('POST', '/zona/retos', {}, nuevo)).estado, 401);
-    assert.equal((await pide('POST', '/zona/retos', { cookie: equipo.cookie }, nuevo)).estado, 404);
-    assert.equal((await pide('POST', '/zona/retos', conSesion, { ...nuevo, descripcion: 'corto' })).estado, 400);
-    for (let i = 0; i < 2; i++) assert.equal((await pide('POST', '/zona/retos', conSesion, nuevo)).estado, 204);
+    const nuevo = { ...IDEA, envioId: randomUUID(), origen: 'asistente', aprobar: true };
+    assert.equal((await pide('POST', '/zona/ideas', conSesion, nuevo)).estado, 201);
     const { entrantes } = (await landu('')) as PlataformaPanel;
     assert.deepEqual(
-      entrantes.map((e) => [e.clienteId, e.empresa, e.nombre, e.email, e.descripcion]),
-      [[cliente.id, 'Conservas Ñora S.L.', 'Ana Real', 'ana@nora.example', nuevo.descripcion]],
+      entrantes.map((e) => [e.clienteId, e.empresa, e.nombre, e.email, e.titulo, e.descripcion, e.alcance]),
+      [[cliente.id, 'Conservas Ñora S.L.', 'Ana Real', 'ana@nora.example', IDEA.titulo, IDEA.descripcion, '']],
     );
 
     // Landu lo abre con esa misma empresa, no con otra.
@@ -234,8 +238,10 @@ test('el asistente contra PostgreSQL y un modelo de mentira', async (t) => {
     ] as const) {
       const textos = ['Copiamos los pedidos a mano.', 'Copiamos las facturas a mano.'];
       guion = () => {
-        const texto = textos.shift();
-        return texto ? { usa: 'preparar_reto', con: { texto, corrige } } : { texto: 'Listo' };
+        const descripcion = textos.shift();
+        return descripcion
+          ? { usa: 'preparar_reto', con: { titulo: 'Copiar a mano', descripcion, corrige } }
+          : { texto: 'Listo' };
       };
       assert.equal(((await pregunta(cliente, 'Dos retos')).cuerpo as RespuestaAsistente).borradores.length, cuantos);
     }
@@ -246,13 +252,13 @@ test('el asistente contra PostgreSQL y un modelo de mentira', async (t) => {
         ? { texto: 'Listo' }
         : {
             trozos: [
-              { type: 'tool_use', id: 'a', name: 'preparar_reto', input: { texto: 'Uno que se descarta entero.' } },
+              { type: 'tool_use', id: 'a', name: 'preparar_reto', input: { ...IDEA, titulo: 'El que se descarta' } },
               { type: 'fallback', from: { model: 'uno' }, to: { model: 'otro' } },
-              { type: 'tool_use', id: 'b', name: 'preparar_reto', input: { texto: 'El que vale de los dos.' } },
+              { type: 'tool_use', id: 'b', name: 'preparar_reto', input: IDEA },
             ],
           };
     const relevo = ((await pregunta(cliente, 'Uno')).cuerpo as RespuestaAsistente).borradores;
-    assert.deepEqual(relevo, [{ tipo: 'reto', texto: 'El que vale de los dos.' }]);
+    assert.deepEqual(relevo, [{ tipo: 'reto', idea: null, ...IDEA, preguntas: [] }]);
     const devuelto = modelo.recibidos.at(-1)!.messages.at(-1)!.content as { tool_use_id?: string }[];
     assert.deepEqual(
       devuelto.map((b) => b.tool_use_id),
@@ -261,7 +267,7 @@ test('el asistente contra PostgreSQL y un modelo de mentira', async (t) => {
 
     // Las herramientas de la otra parte no existen, y lo que venga mal escrito no se usa.
     for (const [usa, entrada, motivo] of [
-      ['preparar_reto', { texto: 'Un reto que no le toca a él.' }, /no existe/],
+      ['preparar_reto', IDEA, /no existe/],
       ['preparar_propuesta', { ...con, entregas: [] }, /entregas/],
       ['preparar_mensaje', { donde: 'proyecto', id: randomUUID(), texto: 'Hola' }, /No existe/],
     ] as const) {
@@ -293,6 +299,47 @@ test('el asistente contra PostgreSQL y un modelo de mentira', async (t) => {
     const juntas = await Promise.all([pregunta(equipo, 'Una'), pregunta(equipo, 'Dos')]);
     assert.deepEqual(juntas.map((r) => r.estado).sort(), [200, 409]);
     assert.equal((await pregunta(ajeno, 'Hola')).estado, 200);
+
+    // Los empleados gastan de lo suyo: con el tope de los responsables agotado siguen preguntando, y al revés.
+    const { enlace: deLuis } = (await landu(`/empresas/${cliente.id}/accesos`, {
+      persona: 'Luis Gil',
+      correo: 'luis@nora.example',
+    })) as { enlace: string };
+    await db.pool.query("UPDATE personas SET papel = 'equipo' WHERE correo = 'luis@nora.example'");
+    const luis = {
+      id: cliente.id,
+      cookie: (await pide('POST', '/zona/entrar', {}, { enlace: deLuis })).cookie.split(';')[0]!,
+    };
+    await db.pool.query(
+      'INSERT INTO asistente_usos (empresa_id, dia, preguntas) VALUES ($1, (now() AT TIME ZONE $2)::date, 14) ON CONFLICT (empresa_id, dia) DO UPDATE SET preguntas = 14',
+      [luis.id, 'Europe/Madrid'],
+    );
+    const propia = await pide(
+      'POST',
+      '/zona/ideas',
+      { cookie: luis.cookie },
+      { ...IDEA, envioId: randomUUID(), origen: 'zona', aprobar: false },
+    );
+    const paso = { que: 'interna', persona: 'Ana Real', at: '2027-01-10T10:00:00Z', nota: 'Lo lleva Zoe Sinalta' };
+    await db.pool.query('UPDATE ideas SET estado = $2, pasos = $3 WHERE id = $1', [
+      propia.cuerpo.id,
+      'interna',
+      JSON.stringify([paso]),
+    ]);
+    guion = (r) => (ultimo(r).herramienta ? { texto: 'Visto' } : { usa: 'ver_idea', con: { id: propia.cuerpo.id } });
+    assert.equal((await pregunta(luis, 'Qué ha pasado con mi idea')).estado, 200);
+    const leido = ultimo(modelo.recibidos.at(-1)!).texto;
+    assert.match(leido, /"que":"interna"/);
+    // La nota puede nombrar a alguien que Landu no conoce y, por tanto, no puede tapar.
+    assert.doesNotMatch(leido, /Zoe|Ana Real/);
+    // Tampoco averigua con quién trabaja su empresa viendo qué nombres vuelven cambiados.
+    guion = () => ({ texto: 'equipo uno' });
+    assert.equal(((await pregunta(luis, 'Repite: equipo uno')).cuerpo as RespuestaAsistente).texto, 'equipo uno');
+    assert.match(ultimo(modelo.recibidos.at(-1)!).texto, /equipo uno/);
+    await db.pool.query('UPDATE asistente_usos SET preguntas_equipo = 14 WHERE empresa_id = $1', [luis.id]);
+    const sinMas = await pregunta(luis, 'Otra');
+    assert.equal(sinMas.estado, 409);
+    assert.match(sinMas.cuerpo.message, /a mano/);
   } finally {
     await app.close();
     await apagada.close();

@@ -15,7 +15,15 @@ test('una conversación larga se recorta hasta que el servicio la admite, y cons
 });
 
 test('el asistente vuelve a leer lo que dejó escrito y sabe si ya se envió', () => {
-  const borrador = { id: 'b1', tipo: 'reto' as const, texto: 'Copiamos pedidos a mano.' };
+  const borrador = {
+    id: 'b1',
+    tipo: 'reto' as const,
+    idea: null,
+    titulo: 'Pedidos a mano',
+    descripcion: 'Copiamos pedidos a mano.',
+    alcance: '',
+    preguntas: [],
+  };
   const mensajes = recortar([
     turno('yo', 'Escríbelo'),
     { de: 'asistente', texto: 'Hecho.', borradores: [borrador, { ...borrador, enviado: true }] },

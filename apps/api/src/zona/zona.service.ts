@@ -2,12 +2,14 @@ import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import type {
+  Ajustes,
   AltaEmpresa,
   AltaProyecto,
   EmpresaPanel,
@@ -15,7 +17,6 @@ import type {
   PlataformaPanel,
   ProyectoZona,
   RelacionZona,
-  RetoDesdeZona,
   Yo,
 } from '@landu/contracts';
 import {
@@ -42,14 +43,15 @@ import {
   type Proyecto,
 } from '@landu/core';
 import type { DbConnection } from '@landu/db';
-import { DB, RetosService } from '../retos/retos.service';
-import { HAY_ASISTENTE } from './marcas';
+import { DB } from '../retos/retos.service';
+import { CONEXION, HAY_ASISTENTE } from './marcas';
 import { AltasService } from './altas.service';
 import { avisosDeProyecto } from './avisos';
 import { AvisosService, huella, secreto } from './avisos.service';
 import { FamaService } from './fama.service';
 import { ProyectosRepo } from './proyectos.repo';
 import { RetosZonaService } from './retos-zona.service';
+import { transaccion } from './transaccion';
 
 const DIA = 86_400_000;
 export const SESION_MS = 14 * DIA;
@@ -63,8 +65,8 @@ export class ZonaService {
     @Inject(AltasService) private readonly altas: AltasService,
     @Inject(AvisosService) private readonly avisos: AvisosService,
     @Inject(FamaService) private readonly fama: FamaService,
-    @Inject(RetosService) private readonly entrantes: RetosService,
     @Inject(HAY_ASISTENTE) private readonly hayAsistente: boolean,
+    @Inject(CONEXION) private readonly conexion: string | null,
   ) {}
 
   // ---------- Entrar ----------
@@ -72,16 +74,32 @@ export class ZonaService {
   /** El enlace sirve una vez. Devuelve el secreto de la sesión, que solo conoce el navegador. */
   async entrar(enlace: string): Promise<string> {
     const sesion = secreto();
-    // En una sola orden: si algo falla, el enlace no se gasta.
-    const { rowCount } = await this.db.pool.query(
-      `WITH usado AS (
-         UPDATE accesos SET usado_at = now() WHERE enlace_hash = $1 AND usado_at IS NULL AND caduca_at > now()
-         RETURNING empresa_id, persona
-       )
-       INSERT INTO sesiones (sesion_hash, empresa_id, persona, caduca_at) SELECT $2, empresa_id, persona, $3 FROM usado`,
-      [huella(enlace), huella(sesion), new Date(Date.now() + SESION_MS)],
-    );
-    if (!rowCount) throw new UnauthorizedException();
+    // Todo o nada: si algo falla, el enlace no se gasta.
+    await transaccion(this.db, async (c) => {
+      const { rows } = await c.query<{ persona_id: string | null }>(
+        `WITH usado AS (
+           UPDATE accesos SET usado_at = now() WHERE enlace_hash = $1 AND usado_at IS NULL AND caduca_at > now()
+           RETURNING empresa_id, persona, persona_id
+         )
+         INSERT INTO sesiones (sesion_hash, empresa_id, persona, caduca_at, persona_id)
+         SELECT $2, empresa_id, persona, $3, persona_id FROM usado RETURNING persona_id`,
+        [huella(enlace), huella(sesion), new Date(Date.now() + SESION_MS)],
+      );
+      if (!rows[0]) throw new UnauthorizedException();
+      if (!rows[0].persona_id) return;
+      // Abrir el enlace demuestra que el correo es suyo. Entrar por el dominio exige que siga activado.
+      const { rowCount } = await c.query(
+        `UPDATE personas p SET entro_at = coalesce(p.entro_at, now()) FROM empresas e
+         WHERE p.id = $1 AND e.id = p.empresa_id AND p.baja_at IS NULL
+           AND (p.firme OR p.origen <> 'dominio' OR e.dominio = split_part(lower(p.correo), '@', 2))`,
+        [rows[0].persona_id],
+      );
+      if (!rowCount) throw new UnauthorizedException();
+    }).catch((e: { code?: string }) => {
+      // Mientras tanto ha entrado con otra empresa.
+      if (e.code === '23505') throw new UnauthorizedException();
+      throw e;
+    });
     await this.db.pool.query('DELETE FROM sesiones WHERE caduca_at < now()');
     return sesion;
   }
@@ -90,32 +108,43 @@ export class ZonaService {
     if (sesion) await this.db.pool.query('DELETE FROM sesiones WHERE sesion_hash = $1', [huella(sesion)]);
   }
 
-  /** Quién es, según el servidor. La empresa nunca viene en la petición. */
-  async quien(sesion: string | null): Promise<Yo> {
+  /** Quién es, según el servidor. Ni la empresa ni el papel vienen en la petición. */
+  async quienSea(sesion: string | null): Promise<Yo> {
     if (!sesion) throw new UnauthorizedException();
-    const { rows } = await this.db.pool.query<{ id: string; nombre: string; parte: Parte; persona: string }>(
-      `SELECT e.id, e.nombre, e.parte, s.persona FROM sesiones s JOIN empresas e ON e.id = s.empresa_id
-       WHERE s.sesion_hash = $1 AND s.caduca_at > now()`,
+    const { rows } = await this.db.pool.query<Yo>(
+      `SELECT e.id AS "empresaId", e.nombre AS empresa, e.parte, coalesce(p.nombre, s.persona) AS persona,
+         p.id AS "personaId", coalesce(p.papel, 'responsable') AS papel
+       FROM sesiones s JOIN empresas e ON e.id = s.empresa_id LEFT JOIN personas p ON p.id = s.persona_id
+       WHERE s.sesion_hash = $1 AND s.caduca_at > now() AND p.baja_at IS NULL`,
       [huella(sesion)],
     );
-    const f = rows[0];
-    if (!f) throw new UnauthorizedException();
-    return { empresaId: f.id, empresa: f.nombre, parte: f.parte, persona: f.persona };
+    if (!rows[0]) throw new UnauthorizedException();
+    return rows[0];
+  }
+
+  /** Lo normal en la zona: quien solo propone ideas no pasa de aquí. */
+  async quien(sesion: string | null): Promise<Yo> {
+    const yo = await this.quienSea(sesion);
+    if (yo.papel !== 'responsable') throw new ForbiddenException();
+    return yo;
   }
 
   // ---------- Cliente y proveedor ----------
 
   async inicio(yo: Yo): Promise<InicioZona> {
     const ahora = new Date();
-    const proyectos = await this.repo.deEmpresas([yo.empresaId]);
+    const manda = yo.papel === 'responsable';
+    const proyectos = manda ? await this.repo.deEmpresas([yo.empresaId]) : [];
     return {
       yo,
       tareas: proyectos.flatMap((p) => tareas(p, ahora)).filter((t) => t.para === yo.parte),
       proyectos: proyectos.map((p) => resumir(p, yo.parte, ahora)),
       reputacion: calcularReputacion(proyectos, yo.parte, ahora),
-      ...(await this.retos.inicio(yo)),
+      ...(manda ? await this.retos.inicio(yo) : { retos: [], tareasRetos: [] }),
       avisarRetos: await this.avisarRetos(yo),
       asistente: this.hayAsistente,
+      ideasPorDecidir: manda ? await this.porDecidir(yo) : 0,
+      conexion: yo.parte === 'cliente' && yo.personaId ? this.conexion : null,
     };
   }
 
@@ -136,39 +165,31 @@ export class ZonaService {
     };
   }
 
+  private async porDecidir(yo: Yo): Promise<number> {
+    const { rows } = await this.db.pool.query<{ n: number }>(
+      "SELECT count(*)::int AS n FROM ideas WHERE empresa_id = $1 AND estado = 'recibida'",
+      [yo.empresaId],
+    );
+    return rows[0]!.n;
+  }
+
   /** Las personas sin correo dado de alta no reciben avisos: no hay nada que ajustar. */
   private async avisarRetos(yo: Yo): Promise<boolean | null> {
     if (yo.parte !== 'proveedor' || !this.avisos.hayCorreo) return null;
     const { rows } = await this.db.pool.query<{ avisar_retos: boolean }>(
-      'SELECT avisar_retos FROM personas WHERE empresa_id = $1 AND nombre = $2 LIMIT 1',
-      [yo.empresaId, yo.persona],
+      'SELECT avisar_retos FROM personas WHERE id = $1',
+      [yo.personaId],
     );
     return rows[0]?.avisar_retos ?? null;
   }
 
-  async ajustar(yo: Yo, avisarRetos: boolean): Promise<void> {
-    await this.db.pool.query('UPDATE personas SET avisar_retos = $3 WHERE empresa_id = $1 AND nombre = $2', [
-      yo.empresaId,
-      yo.persona,
-      avisarRetos,
-    ]);
-  }
-
-  /** Un reto nuevo de una empresa que ya es cliente. Quién es lo sabe el servicio: no se le vuelve a preguntar. */
-  async contarReto(yo: Yo, { envioId, descripcion }: RetoDesdeZona): Promise<void> {
-    if (yo.parte !== 'cliente') throw new NotFoundException();
-    const { rows } = await this.db.pool.query<{ correo: string }>(
-      'SELECT correo FROM personas WHERE empresa_id = $1 AND nombre = $2 LIMIT 1',
-      [yo.empresaId, yo.persona],
+  async ajustar(yo: Yo, { avisarRetos, nombre }: Ajustes): Promise<void> {
+    // Los acuerdos se firman con el nombre: quien puede firmar no se lo cambia.
+    if (nombre && yo.papel !== 'equipo') throw new ForbiddenException();
+    await this.db.pool.query(
+      'UPDATE personas SET avisar_retos = coalesce($2, avisar_retos), nombre = coalesce($3, nombre) WHERE id = $1',
+      [yo.personaId, avisarRetos ?? null, nombre ?? null],
     );
-    await this.entrantes.guardarDeCliente(envioId, {
-      clienteId: yo.empresaId,
-      empresa: yo.empresa,
-      nombre: yo.persona,
-      email: rows[0]?.correo ?? '',
-      descripcion,
-    });
-    void this.entrantes.avisarPendientes();
   }
 
   async pagos(yo: Yo) {
@@ -234,7 +255,7 @@ export class ZonaService {
     }>(
       `SELECT e.id, e.nombre, e.parte,
          ARRAY(SELECT DISTINCT a.persona FROM accesos a WHERE a.empresa_id = e.id AND a.usado_at IS NOT NULL ORDER BY 1) AS personas,
-         ARRAY(SELECT x.correo FROM personas x WHERE x.empresa_id = e.id ORDER BY 1) AS correos
+         ARRAY(SELECT x.correo FROM personas x WHERE x.empresa_id = e.id AND x.papel = 'responsable' AND x.baja_at IS NULL ORDER BY 1) AS correos
        FROM empresas e ORDER BY e.nombre, e.id`,
     );
     const proyectos = await this.repo.todos();

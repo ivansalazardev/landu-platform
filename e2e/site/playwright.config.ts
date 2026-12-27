@@ -34,6 +34,12 @@ export default defineConfig({
       url: 'http://127.0.0.1:3203/',
     },
     {
+      // El buzón: lo que manda el servicio se lee aquí.
+      command: 'pnpm tsx test/correo-navegador.ts 3204 3205',
+      cwd: '../../apps/api',
+      url: 'http://127.0.0.1:3205/',
+    },
+    {
       command: 'node dist/main-retos.js',
       cwd: '../../apps/api',
       url: 'http://127.0.0.1:3201/health',
@@ -46,6 +52,12 @@ export default defineConfig({
         LICITACIONES_URL: 'http://127.0.0.1:3202',
         ANTHROPIC_API_KEY: 'clave-inventada',
         ASISTENTE_URL: 'http://127.0.0.1:3203',
+        SERVICIO_URL: 'http://127.0.0.1:3201',
+        // Quien hace de Claude en las pruebas.
+        CONEXION_ORIGENES: 'http://127.0.0.1:3206',
+        SMTP_URL: 'smtp://127.0.0.1:3204',
+        AVISOS_DE: 'landu@landu.example',
+        AVISOS_PARA: 'equipo@landu.example',
       },
     },
     { command: 'pnpm next start -p 3200', cwd: '../../apps/site', url: 'http://127.0.0.1:3200' },

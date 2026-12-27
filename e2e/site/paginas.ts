@@ -16,5 +16,6 @@ export const PRIVADAS: Record<string, string> = {
   '/panel': '/panel',
   '/panel/plataforma': '/panel/plataforma',
   '/entrar': '/entrar',
+  '/conectar': '/conectar',
   '/zona/[[...ruta]]': '/zona/retos',
 };

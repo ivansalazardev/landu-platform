@@ -85,8 +85,20 @@ test('ScoringModule evaluates 5 proposals (1 KO, 1 inflated >12%, 3 valid), logs
           estimatedHours: hours,
           monthlyRunCostEur: 190,
           teamAllocations: [
-            { role: 'Tech Lead', namedProfile: 'Ana G.', yearsExperience: 9, dedicationPct: 40, hours: Math.round(hours * 0.35) },
-            { role: 'AI Engineer', namedProfile: 'Luis P.', yearsExperience: 6, dedicationPct: 80, hours: Math.round(hours * 0.65) },
+            {
+              role: 'Tech Lead',
+              namedProfile: 'Ana G.',
+              yearsExperience: 9,
+              dedicationPct: 40,
+              hours: Math.round(hours * 0.35),
+            },
+            {
+              role: 'AI Engineer',
+              namedProfile: 'Luis P.',
+              yearsExperience: 6,
+              dedicationPct: 80,
+              hours: Math.round(hours * 0.65),
+            },
           ],
           verifiedCaseStudies: [
             'Integración SAP B1 pedidos PDF en distribución industrial.',
@@ -149,7 +161,10 @@ test('ScoringModule evaluates 5 proposals (1 KO, 1 inflated >12%, 3 valid), logs
       },
     });
     assert.equal(overrideRes.statusCode, 201);
-    const published = overrideRes.json() as { hitlApproved: boolean; top3: Array<{ breakdown: { humanOverrideDelta: number } }> };
+    const published = overrideRes.json() as {
+      hitlApproved: boolean;
+      top3: Array<{ breakdown: { humanOverrideDelta: number } }>;
+    };
     assert.equal(published.hitlApproved, true);
     assert.equal(published.top3[0]?.breakdown.humanOverrideDelta, 1.5);
   } finally {

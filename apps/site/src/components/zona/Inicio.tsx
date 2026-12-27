@@ -1,11 +1,14 @@
 import type { InicioZona } from '@landu/contracts';
 import { TOP, cuantos, nota, plazo, QUE_RETO, tareaEn } from '@/lib/zona-textos';
+import { ContarReto } from './ContarReto';
 import { Ir } from './contexto';
+import { textoPorDecidir } from './Ideas';
 import { Emblema, Icono, Marca, Vacio } from './Piezas';
 import { TarjetaProyecto } from './Proyectos';
 import { SITUACION_VIVA, TarjetaReto } from './Retos';
 
-export function Inicio({ datos: { yo, tareas, proyectos, tareasRetos, retos, reputacion: r } }: { datos: InicioZona }) {
+export function Inicio({ datos, contar }: { datos: InicioZona; contar: (texto: string) => void }) {
+  const { yo, tareas, proyectos, tareasRetos, retos, reputacion: r, ideasPorDecidir } = datos;
   const activos = proyectos.filter((p) => p.estado !== 'terminado' && p.estado !== 'cancelado');
   const vivos = retos.filter((x) => SITUACION_VIVA.includes(x.situacion)).slice(0, 4);
   const logro = r.logros.filter((l) => !l.conseguido).sort((a, b) => b.progreso / b.meta - a.progreso / a.meta)[0];
@@ -13,6 +16,7 @@ export function Inicio({ datos: { yo, tareas, proyectos, tareasRetos, retos, rep
   return (
     <>
       <h1>Hola, {yo.persona.split(' ')[0]}</h1>
+      {yo.parte === 'cliente' ? <ContarReto equipo={false} asistente={datos.asistente} contar={contar} /> : null}
       <Ir a="perfil" className="marcador">
         <Emblema progreso={r.camino?.progreso ?? null} tamano={84} />
         <span className="marcador-top">
@@ -37,8 +41,18 @@ export function Inicio({ datos: { yo, tareas, proyectos, tareasRetos, retos, rep
       </Ir>
       <section aria-label="Te toca a ti">
         <h2>Te toca a ti</h2>
-        {tareas.length || tareasRetos.length ? (
+        {tareas.length || tareasRetos.length || ideasPorDecidir ? (
           <ul className="lista">
+            {ideasPorDecidir ? (
+              <li>
+                <Ir a="ideas">
+                  <span>
+                    <b>Decide qué hacéis con las ideas nuevas</b>
+                    <span>{textoPorDecidir(ideasPorDecidir)}</span>
+                  </span>
+                </Ir>
+              </li>
+            ) : null}
             {tareasRetos.map((t) => (
               <li key={`${t.retoId}${t.que}`}>
                 <Ir a={`retos/${t.retoId}`}>

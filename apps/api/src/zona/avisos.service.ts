@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { SIN_NOMBRE } from '@landu/core';
 import type { Conexion, DbConnection } from '@landu/db';
 import type { EnviarAviso } from '../retos/correo';
 import { DB, ENVIAR_AVISO } from '../retos/retos.service';
@@ -20,6 +21,7 @@ interface Fila {
   id: string;
   persona_id: string | null;
   empresa_id: string | null;
+  empresa: string | null;
   nombre: string | null;
   correo: string | null;
   da_acceso: boolean;
@@ -54,28 +56,40 @@ export class AvisosService {
       else {
         const [filtro, valor] =
           'empresaId' in a.para
-            ? ['p.empresa_id = $4', a.para.empresaId]
-            : ["e.parte = 'proveedor' AND p.avisar_retos AND p.empresa_id <> ALL($4)", a.para.proveedoresSalvo];
+            ? ["p.empresa_id = $4 AND p.papel = 'responsable'", a.para.empresaId]
+            : 'personaId' in a.para
+              ? ['p.id = $4', a.para.personaId]
+              : ["e.parte = 'proveedor' AND p.avisar_retos AND p.empresa_id <> ALL($4)", a.para.proveedoresSalvo];
         await c.query(
           `INSERT INTO avisos (persona_id, da_acceso, asunto, texto, ruta)
-           SELECT p.id, FALSE, $1::text, $2::text, $3::text FROM personas p JOIN empresas e ON e.id = p.empresa_id WHERE ${filtro}
-             AND NOT EXISTS (SELECT 1 FROM avisos x WHERE x.persona_id = p.id AND x.enviado_at IS NULL AND x.intentos < ${INTENTOS}
-                             AND x.asunto = $1 AND x.ruta = $3)`,
-          [...datos, valor],
+           SELECT p.id, FALSE, $1::text, $2::text, $3::text FROM personas p JOIN empresas e ON e.id = p.empresa_id WHERE ${filtro} AND p.firme
+             AND NOT EXISTS (SELECT 1 FROM avisos x WHERE x.persona_id = p.id AND x.asunto = $1 AND x.ruta = $3
+                             AND ((x.enviado_at IS NULL AND x.intentos < ${INTENTOS})
+                                  OR ($5 AND x.creado_at > now() - interval '1 day')))`,
+          [...datos, valor, a.unaVezAlDia ?? false],
         );
       }
     }
   }
 
-  /** Manda un enlace para entrar a quien tenga ese correo. No dice si existe. */
-  async mandarEnlace(correo: string, asunto = 'Tu enlace para entrar en Landu', texto = ''): Promise<void> {
+  /**
+   * Manda un enlace para entrar a quien tenga ese correo. No dice si existe. Si lo han invitado varias empresas y no ha
+   * entrado con ninguna, le llega uno de cada una y elige.
+   */
+  async mandarEnlace(
+    a: { correo: string } | { personaId: string },
+    asunto = 'Tu enlace para entrar en Landu',
+    texto = '',
+  ): Promise<void> {
     if (!this.enviar) return;
     await this.db.pool.query(
       `INSERT INTO avisos (persona_id, da_acceso, asunto, texto, ruta)
-       SELECT id, TRUE, $2, $3, '' FROM personas p WHERE lower(correo) = lower($1)
+       SELECT id, TRUE, $2, $3, '' FROM personas p WHERE ${'correo' in a ? 'lower(correo) = lower($1)' : 'id = $1'} AND baja_at IS NULL
+         AND NOT EXISTS (SELECT 1 FROM personas o WHERE o.firme AND o.id <> p.id AND lower(o.correo) = lower(p.correo))
          AND NOT EXISTS (SELECT 1 FROM avisos x WHERE x.persona_id = p.id AND x.da_acceso
-                         AND x.creado_at > now() - interval '${ESPERA_ENLACE}')`,
-      [correo, asunto, texto],
+                         AND x.creado_at > now() - interval '${ESPERA_ENLACE}')
+       ORDER BY p.creada_at DESC LIMIT 5`,
+      ['correo' in a ? a.correo : a.personaId, asunto, texto],
     );
     this.empezar();
   }
@@ -97,8 +111,8 @@ export class AvisosService {
   private enviarUno(enviar: EnviarAviso): Promise<boolean> {
     return transaccion(this.db, async (c) => {
       const { rows } = await c.query<Fila>(
-        `SELECT a.id, a.persona_id, p.empresa_id, p.nombre, p.correo, a.da_acceso, a.asunto, a.texto, a.ruta
-         FROM avisos a LEFT JOIN personas p ON p.id = a.persona_id
+        `SELECT a.id, a.persona_id, p.empresa_id, e.nombre AS empresa, p.nombre, p.correo, a.da_acceso, a.asunto, a.texto, a.ruta
+         FROM avisos a LEFT JOIN personas p ON p.id = a.persona_id LEFT JOIN empresas e ON e.id = p.empresa_id
          WHERE a.enviado_at IS NULL AND a.probar_at <= now() AND a.intentos < ${INTENTOS}
          ORDER BY a.creado_at LIMIT 1 FOR UPDATE OF a SKIP LOCKED`,
       );
@@ -121,12 +135,10 @@ export class AvisosService {
         return true;
       }
       if (enlace)
-        await c.query('INSERT INTO accesos (enlace_hash, empresa_id, persona, caduca_at) VALUES ($1, $2, $3, $4)', [
-          huella(enlace),
-          a.empresa_id,
-          a.nombre,
-          new Date(Date.now() + ENLACE_MS),
-        ]);
+        await c.query(
+          'INSERT INTO accesos (enlace_hash, empresa_id, persona, caduca_at, persona_id) VALUES ($1, $2, $3, $4, $5)',
+          [huella(enlace), a.empresa_id, a.nombre, new Date(Date.now() + ENLACE_MS), a.persona_id],
+        );
       await c.query('UPDATE avisos SET enviado_at = now() WHERE id = $1', [a.id]);
       return true;
     });
@@ -135,12 +147,12 @@ export class AvisosService {
   private redactar(a: Fila, enlace: string | null): string {
     if (!a.persona_id) return [a.texto, `${this.web}/panel/plataforma`].join('\n\n');
     return [
-      `Hola, ${a.nombre!.split(' ')[0]}:`,
+      a.nombre === SIN_NOMBRE ? 'Hola:' : `Hola, ${a.nombre!.split(' ')[0]}:`,
       a.texto,
       enlace
-        ? `Entra con este enlace. Sirve una vez y caduca en 7 días:\n${this.web}/entrar#${enlace}`
+        ? `Entra en la zona de ${a.empresa} con este enlace. Sirve una vez y caduca en 7 días:\n${this.web}/entrar#${enlace}`
         : `Míralo aquí:\n${this.web}/zona/${a.ruta}`,
-      enlace ? 'Si no lo has pedido tú, no hagas nada.' : '',
+      enlace ? 'Si no lo esperabas, no hagas nada.' : '',
       'Landu',
     ]
       .filter(Boolean)

@@ -1,0 +1,97 @@
+import type { TextoIdea } from '@landu/core';
+import { useId, useState } from 'react';
+import type { BorradorGuardado } from '@/lib/asistente';
+import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
+import { faltaEnIdea } from '@/lib/zona-textos';
+import { CamposIdea } from './CamposIdea';
+
+/** El reto que ha escrito el asistente. La persona lo corrige aquí mismo y decide adónde va. */
+export function BorradorReto({
+  b,
+  api,
+  manda,
+  escribir,
+  alEnviar,
+  descartar,
+}: {
+  b: Extract<BorradorGuardado, { tipo: 'reto' }>;
+  api: ZonaApi;
+  manda: boolean;
+  escribir: (t: TextoIdea) => void;
+  alEnviar: (hecho: string) => void;
+  descartar: () => void;
+}) {
+  const id = useId();
+  const [enviando, setEnviando] = useState(false);
+  const [fallo, setFallo] = useState('');
+  if (b.enviado)
+    return (
+      <p className="borrador-asistente hecho" role="status">
+        {b.hecho}
+      </p>
+    );
+  const texto: TextoIdea = { titulo: b.titulo, descripcion: b.descripcion, alcance: b.alcance };
+  const enviar = async (aprobar: boolean) => {
+    const falta = faltaEnIdea(texto);
+    if (falta) return setFallo(falta);
+    setEnviando(true);
+    setFallo('');
+    try {
+      if (b.idea) await api.actuarIdea(b.idea.id, b.idea.version, { tipo: 'mejorar', ...texto });
+      else await api.crearIdea({ ...texto, envioId: b.id, origen: 'asistente', aprobar });
+      alEnviar(
+        b.idea
+          ? 'Cambios guardados.'
+          : aprobar
+            ? 'Enviado. Landu prepara la ficha y te avisa para que la publiques.'
+            : manda
+              ? 'Guardado en Ideas. Decides cuando quieras.'
+              : 'Propuesta. Un responsable de tu empresa la revisa y te avisamos.',
+      );
+    } catch (x) {
+      setEnviando(false);
+      setFallo((x instanceof ErrorZona && x.message) || 'No se ha podido enviar. Prueba otra vez en un momento.');
+    }
+  };
+  return (
+    <form
+      className="borrador-asistente"
+      aria-label={b.idea ? 'La idea, mejorada' : 'Un reto nuevo'}
+      onSubmit={(e) => {
+        e.preventDefault();
+        const boton = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+        void enviar(boton?.value === 'aprobar');
+      }}
+    >
+      <CamposIdea id={id} t={texto} cambiar={escribir} />
+      {b.preguntas.length ? (
+        <div>
+          <b>Si lo sabes, ayudaría añadir:</b>
+          <ul>
+            {b.preguntas.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {fallo ? (
+        <p className="error" role="alert">
+          {fallo}
+        </p>
+      ) : null}
+      <div className="botones">
+        <button type="submit" value={manda && !b.idea ? 'aprobar' : ''} className="boton" disabled={enviando}>
+          {b.idea ? 'Guardar los cambios' : manda ? 'Enviar a Landu' : 'Proponer a mi empresa'}
+        </button>
+        {manda && !b.idea ? (
+          <button type="submit" value="" className="boton suave" disabled={enviando}>
+            Guardar en Ideas
+          </button>
+        ) : null}
+        <button type="button" className="enlace" onClick={descartar} disabled={enviando}>
+          Descartar
+        </button>
+      </div>
+    </form>
+  );
+}

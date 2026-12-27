@@ -66,27 +66,36 @@ export class AltasService {
       await c.query('UPDATE solicitudes_alta SET resuelta_at = now(), empresa_id = $2 WHERE id = $1', [id, empresaId]);
       return acepta ? s.correo : null;
     });
-    if (correo) await this.avisos.mandarEnlace(correo, BIENVENIDA.asunto, BIENVENIDA.texto);
+    if (correo) await this.avisos.mandarEnlace({ correo }, BIENVENIDA.asunto, BIENVENIDA.texto);
   }
 
   /** Devuelve el enlace, que se enseña una vez: aquí solo queda su huella. Con correo, además se le manda. */
   async darAcceso(empresaId: string, { persona, correo }: AltaAcceso): Promise<{ enlace: string }> {
     const enlace = secreto();
     await transaccion(this.db, async (c) => {
+      let personaId: string | null = null;
+      if (correo) {
+        // Quien recibe el acceso de Landu es responsable, aunque antes solo propusiera ideas o estuviera de baja.
+        const alta = await c.query<{ id: string }>(
+          `INSERT INTO personas (empresa_id, nombre, correo) SELECT id, $2, $3 FROM empresas WHERE id = $1
+           ON CONFLICT (empresa_id, lower(correo)) DO UPDATE
+             SET nombre = $2, papel = 'responsable', origen = 'landu', baja_at = NULL
+           RETURNING id`,
+          [empresaId, persona, correo],
+        );
+        personaId = alta.rows[0]?.id ?? null;
+      }
       const { rowCount } = await c.query(
-        'INSERT INTO accesos (enlace_hash, empresa_id, persona, caduca_at) SELECT $1, id, $3, $4 FROM empresas WHERE id = $2',
-        [huella(enlace), empresaId, persona, new Date(Date.now() + ENLACE_MS)],
+        `INSERT INTO accesos (enlace_hash, empresa_id, persona, caduca_at, persona_id)
+         SELECT $1, id, $3, $4, $5 FROM empresas WHERE id = $2`,
+        [huella(enlace), empresaId, persona, new Date(Date.now() + ENLACE_MS), personaId],
       );
       if (!rowCount) throw new NotFoundException();
-      if (!correo) return;
-      const alta = await c.query(
-        `INSERT INTO personas (empresa_id, nombre, correo) VALUES ($1, $2, $3)
-         ON CONFLICT (lower(correo)) DO UPDATE SET nombre = $2 WHERE personas.empresa_id = $1`,
-        [empresaId, persona, correo],
-      );
-      if (!alta.rowCount) throw new ConflictException('Ese correo ya entra con otra empresa.');
+    }).catch((e: { code?: string }) => {
+      if (e.code === '23505') throw new ConflictException('Ese correo ya entra con otra empresa.');
+      throw e;
     });
-    if (correo) await this.avisos.mandarEnlace(correo, BIENVENIDA.asunto, BIENVENIDA.texto);
+    if (correo) await this.avisos.mandarEnlace({ correo }, BIENVENIDA.asunto, BIENVENIDA.texto);
     return { enlace };
   }
 }

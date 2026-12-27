@@ -1,19 +1,21 @@
 import { MAXIMO_PREGUNTA, type Borrador, type InicioZona, type Yo } from '@landu/contracts';
-import type { Parte } from '@landu/core';
 import { useEffect, useRef, useState } from 'react';
 import { recortar, type Turno } from '@/lib/asistente';
 import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
 import { cuantos } from '@/lib/zona-textos';
 import { BorradorAsistente } from './BorradorAsistente';
+import { BorradorReto } from './BorradorReto';
 import { Icono } from './Piezas';
 import { TextoAsistente } from './TextoAsistente';
 
 /** Por dónde empezar, según la pantalla que tenga delante. */
-function sugerencias(parte: Parte, ruta: string): string[] {
+function sugerencias({ parte, papel }: Yo, ruta: string): string[] {
   const [seccion, id] = ruta.split('/');
+  if (papel === 'equipo') return ['Quiero proponer un reto', '¿Qué pasa con mis ideas?'];
   if (parte === 'cliente') {
     if (seccion === 'retos' && id) return ['Compárame las propuestas', 'Ayúdame a escribir una pregunta'];
     if (seccion === 'proyectos' && id) return ['¿Cómo va este proyecto?', 'Algo no funciona, ayúdame a contarlo'];
+    if (seccion === 'ideas' && id?.includes('-')) return ['Mejora esta idea'];
     return ['¿Qué tengo pendiente?', 'Quiero contar un reto nuevo'];
   }
   if (seccion === 'retos' && id) return ['Resúmeme este reto', 'Ayúdame a preparar la propuesta'];
@@ -22,9 +24,10 @@ function sugerencias(parte: Parte, ruta: string): string[] {
   return ['¿Qué tengo pendiente?', '¿Qué retos me encajan?', 'Busca licitaciones para mí'];
 }
 
-const CLAVE = 'landu-asistente-';
+/** Cambia si cambia la forma de lo guardado: una charla de antes no se entendería. */
+const CLAVE = 'landu-asistente-2-';
 /** De cada persona: dos compañeros pueden usar el mismo ordenador. */
-const claveDe = (yo: Yo) => `${CLAVE}${yo.empresaId}-${yo.persona}`;
+const claveDe = (yo: Yo) => `${CLAVE}${yo.empresaId}-${yo.personaId ?? yo.persona}`;
 /** Se guarda en la pestaña: se borra al cerrarla o al salir. */
 function leer(yo: Yo): Turno[] {
   try {
@@ -51,6 +54,8 @@ export function Asistente({
   mostrar,
   alCambiar,
   usarPropuesta,
+  encargo,
+  alEncargar,
 }: {
   api: ZonaApi;
   datos: InicioZona;
@@ -59,6 +64,9 @@ export function Asistente({
   mostrar: (si: boolean) => void;
   alCambiar: () => void;
   usarPropuesta: (b: Extract<Borrador, { tipo: 'propuesta' }>) => void;
+  /** Algo que se le pide desde otra parte de la pantalla. */
+  encargo: string | null;
+  alEncargar: () => void;
 }) {
   const { yo } = datos;
   const abierto = !oculto;
@@ -70,7 +78,7 @@ export function Asistente({
   const boton = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
   const final = useRef<HTMLDivElement>(null);
-  const pendientes = datos.tareas.length + datos.tareasRetos.length;
+  const pendientes = datos.tareas.length + datos.tareasRetos.length + (datos.ideasPorDecidir ? 1 : 0);
 
   useEffect(() => {
     try {
@@ -120,6 +128,13 @@ export function Asistente({
       if (!foco || foco === document.body || panel.current?.contains(foco)) campo.current?.focus();
     }
   }
+  // Mientras contesta a otra cosa, el encargo espera.
+  useEffect(() => {
+    if (!encargo || pensando) return;
+    alEncargar();
+    void preguntar(encargo);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [encargo, pensando]);
   const enBorradores = (hacer: (l: Turno['borradores']) => Turno['borradores']) =>
     setTurnos((l) => l.map((t) => ({ ...t, borradores: hacer(t.borradores) })));
 
@@ -160,29 +175,46 @@ export function Asistente({
             <p>
               Hola, {yo.persona.split(' ')[0]}.{' '}
               {pendientes ? `Tienes ${cuantos(pendientes, 'cosa pendiente', 'cosas pendientes')}. ` : ''}
-              {yo.parte === 'cliente'
-                ? 'Puedo contarte cómo va todo, comparar propuestas o ayudarte a explicar un reto.'
-                : 'Puedo contarte cómo va todo, buscar retos y licitaciones o ayudarte con una propuesta.'}
+              {yo.papel === 'equipo'
+                ? 'Cuéntame en una frase qué te hace perder el tiempo y te escribo la idea.'
+                : yo.parte === 'cliente'
+                  ? 'Puedo contarte cómo va todo, comparar propuestas o ayudarte a explicar un reto.'
+                  : 'Puedo contarte cómo va todo, buscar retos y licitaciones o ayudarte con una propuesta.'}
             </p>
           </div>
           {turnos.map((t) => (
             <div key={t.id} className={t.de === 'yo' ? 'turno mio' : 'turno'}>
               <span className="solo-lector">{t.de === 'yo' ? 'Tú: ' : 'Asistente: '}</span>
               {t.de === 'yo' ? <p className="con-saltos">{t.texto}</p> : <TextoAsistente texto={t.texto} />}
-              {t.borradores.map((b) => (
-                <BorradorAsistente
-                  key={b.id}
-                  b={b}
-                  api={api}
-                  usarPropuesta={usarPropuesta}
-                  escribir={(texto) => enBorradores((l) => l.map((x) => (x.id === b.id ? { ...x, texto } : x)))}
-                  alEnviar={() => {
-                    enBorradores((l) => l.map((x) => (x.id === b.id ? { ...x, enviado: true } : x)));
-                    alCambiar();
-                  }}
-                  descartar={() => enBorradores((l) => l.filter((x) => x.id !== b.id))}
-                />
-              ))}
+              {t.borradores.map((b) =>
+                b.tipo === 'reto' ? (
+                  <BorradorReto
+                    key={b.id}
+                    b={b}
+                    api={api}
+                    manda={yo.papel === 'responsable'}
+                    escribir={(texto) => enBorradores((l) => l.map((x) => (x.id === b.id ? { ...x, ...texto } : x)))}
+                    alEnviar={(hecho) => {
+                      enBorradores((l) => l.map((x) => (x.id === b.id ? { ...x, enviado: true, hecho } : x)));
+                      alCambiar();
+                    }}
+                    descartar={() => enBorradores((l) => l.filter((x) => x.id !== b.id))}
+                  />
+                ) : (
+                  <BorradorAsistente
+                    key={b.id}
+                    b={b}
+                    api={api}
+                    usarPropuesta={usarPropuesta}
+                    escribir={(texto) => enBorradores((l) => l.map((x) => (x.id === b.id ? { ...x, texto } : x)))}
+                    alEnviar={() => {
+                      enBorradores((l) => l.map((x) => (x.id === b.id ? { ...x, enviado: true } : x)));
+                      alCambiar();
+                    }}
+                    descartar={() => enBorradores((l) => l.filter((x) => x.id !== b.id))}
+                  />
+                ),
+              )}
             </div>
           ))}
           {pensando ? (
@@ -200,7 +232,7 @@ export function Asistente({
           ) : null}
           {!pensando && !texto ? (
             <div className="sugerencias">
-              {sugerencias(yo.parte, ruta)
+              {sugerencias(yo, ruta)
                 .filter((s) => !turnos.some((t) => t.texto === s))
                 .map((s) => (
                   <button key={s} type="button" onClick={() => void preguntar(s)}>

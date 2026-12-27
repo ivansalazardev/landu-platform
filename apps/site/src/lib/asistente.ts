@@ -1,7 +1,12 @@
 import { MAXIMO_CHARLA, type Borrador, type PeticionAsistente } from '@landu/contracts';
 
 /** Se recuerda si ya está enviado: al recargar no puede volver a salir como pendiente. */
-export type BorradorGuardado = Borrador & { id: string; enviado?: boolean };
+export type BorradorGuardado = Borrador & {
+  id: string;
+  enviado?: boolean;
+  /** Lo que se le dice a la persona cuando ya está enviado. */
+  hecho?: string;
+};
 export interface Turno {
   id: string;
   de: 'yo' | 'asistente';
@@ -10,7 +15,7 @@ export interface Turno {
 }
 
 /** El servicio no guarda nada: para poder corregir un borrador, el asistente tiene que volver a leerlo. */
-function contado({ id: _, enviado, ...b }: BorradorGuardado): string {
+function contado({ id: _, hecho: __, enviado, ...b }: BorradorGuardado): string {
   return `Borrador (${enviado ? 'enviado por la persona' : 'sin enviar'}): ${JSON.stringify(b)}`;
 }
 /** Lo último de la conversación que cabe en una petición. Empieza siempre por algo que dijo la persona. */

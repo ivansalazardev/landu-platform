@@ -21,7 +21,10 @@ import {
   AltaEmpresaSchema,
   AltaProyectoSchema,
   AltaRetoSchema,
+  CambiarPersonaSchema,
   ConfianzaSchema,
+  DecidirConexionSchema,
+  DominioSchema,
   EntrarZonaSchema,
   PedirEnlaceSchema,
   PeticionAsistenteSchema,
@@ -29,14 +32,20 @@ import {
   PeticionLanduSchema,
   PeticionRetoLanduSchema,
   ResolverAltaSchema,
-  RetoDesdeZonaSchema,
+  NuevaIdeaSchema,
+  NuevaPersonaSchema,
+  PeticionIdeaSchema,
   SolicitudAltaSchema,
+  SolicitudConexionSchema,
 } from '@landu/contracts';
 import type { z } from 'zod';
 import { AsistenteService } from '../asistente/asistente.service';
+import { ConexionService } from '../conexion/conexion.service';
 import { PanelService } from '../retos/panel.service';
 import { AltasService } from './altas.service';
 import { AvisosService } from './avisos.service';
+import { IdeasService } from './ideas.service';
+import { PersonasService } from './personas.service';
 import { RetosZonaService } from './retos-zona.service';
 import { SESION_MS, ZonaService } from './zona.service';
 
@@ -53,6 +62,7 @@ const sesionDe = (cookies: string | undefined) =>
 
 /**
  * La zona de cada empresa. La sesión va en una cookie que el código de la página no puede leer.
+ * Por defecto una ruta es solo de responsables (`quien`); las que usa cualquier empleado lo dicen (`quienSea`).
  * Es `SameSite=Lax`: la web y el servicio tienen que publicarse bajo el mismo dominio (`x.es` y `api.x.es`).
  */
 @Controller('zona')
@@ -62,6 +72,9 @@ export class ZonaController {
     @Inject(RetosZonaService) private readonly retos: RetosZonaService,
     @Inject(AvisosService) private readonly avisos: AvisosService,
     @Inject(AsistenteService) private readonly asistente: AsistenteService,
+    @Inject(IdeasService) private readonly ideas: IdeasService,
+    @Inject(PersonasService) private readonly personas: PersonasService,
+    @Inject(ConexionService) private readonly conexion: ConexionService,
     @Inject(COOKIE_SEGURA) private readonly segura: boolean,
   ) {}
 
@@ -86,7 +99,8 @@ export class ZonaController {
   async pedirEnlace(@Body() cuerpo: unknown): Promise<void> {
     const { correo } = leer(PedirEnlaceSchema, cuerpo);
     if (!this.avisos.hayCorreo) throw new ServiceUnavailableException();
-    await this.avisos.mandarEnlace(correo);
+    await this.personas.admitir(correo);
+    await this.avisos.mandarEnlace({ correo });
   }
 
   @Post('salir')
@@ -102,7 +116,7 @@ export class ZonaController {
   @Get('inicio')
   @Header('Cache-Control', 'no-store')
   async inicio(@Headers('cookie') cookies: string | undefined) {
-    return this.zona.inicio(await this.zona.quien(sesionDe(cookies)));
+    return this.zona.inicio(await this.zona.quienSea(sesionDe(cookies)));
   }
 
   @Get('pagos')
@@ -130,24 +144,108 @@ export class ZonaController {
   @Put('ajustes')
   @HttpCode(204)
   async ajustar(@Headers('cookie') cookies: string | undefined, @Body() cuerpo: unknown): Promise<void> {
-    const yo = await this.zona.quien(sesionDe(cookies));
-    await this.zona.ajustar(yo, leer(AjustesSchema, cuerpo).avisarRetos);
+    const yo = await this.zona.quienSea(sesionDe(cookies));
+    await this.zona.ajustar(yo, leer(AjustesSchema, cuerpo));
   }
 
   @Post('asistente')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   async preguntar(@Headers('cookie') cookies: string | undefined, @Body() cuerpo: unknown) {
-    const yo = await this.zona.quien(sesionDe(cookies));
+    const yo = await this.zona.quienSea(sesionDe(cookies));
     return this.asistente.contestar(yo, leer(PeticionAsistenteSchema, cuerpo));
   }
 
-  /** Un reto nuevo, contado desde dentro. Llega a Landu igual que los de la web. */
-  @Post('retos')
-  @HttpCode(204)
-  async contarReto(@Headers('cookie') cookies: string | undefined, @Body() cuerpo: unknown): Promise<void> {
+  // ---------- Ideas: las propone cualquiera de la empresa ----------
+
+  @Get('ideas')
+  @Header('Cache-Control', 'no-store')
+  async verIdeas(@Headers('cookie') cookies: string | undefined) {
+    return { ideas: await this.ideas.lista(await this.zona.quienSea(sesionDe(cookies))) };
+  }
+
+  @Get('ideas/:id')
+  @Header('Cache-Control', 'no-store')
+  async verIdea(@Headers('cookie') cookies: string | undefined, @Param('id', ParseUUIDPipe) id: string) {
+    return this.ideas.una(await this.zona.quienSea(sesionDe(cookies)), id);
+  }
+
+  @Post('ideas')
+  async crearIdea(@Headers('cookie') cookies: string | undefined, @Body() cuerpo: unknown) {
+    const yo = await this.zona.quienSea(sesionDe(cookies));
+    return this.ideas.crear(yo, leer(NuevaIdeaSchema, cuerpo));
+  }
+
+  @Post('ideas/:id/acciones')
+  @HttpCode(200)
+  async actuarIdea(
+    @Headers('cookie') cookies: string | undefined,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() cuerpo: unknown,
+  ) {
+    const yo = await this.zona.quienSea(sesionDe(cookies));
+    return this.ideas.actuar(yo, id, leer(PeticionIdeaSchema, cuerpo));
+  }
+
+  // ---------- Quién entra por la empresa ----------
+
+  @Get('personas')
+  @Header('Cache-Control', 'no-store')
+  async verPersonas(@Headers('cookie') cookies: string | undefined) {
+    return this.personas.lista(await this.zona.quien(sesionDe(cookies)));
+  }
+
+  @Post('personas')
+  async invitar(@Headers('cookie') cookies: string | undefined, @Body() cuerpo: unknown) {
     const yo = await this.zona.quien(sesionDe(cookies));
-    await this.zona.contarReto(yo, leer(RetoDesdeZonaSchema, cuerpo));
+    return this.personas.invitar(yo, leer(NuevaPersonaSchema, cuerpo));
+  }
+
+  @Put('personas/:id')
+  async cambiarPersona(
+    @Headers('cookie') cookies: string | undefined,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() cuerpo: unknown,
+  ) {
+    const yo = await this.zona.quien(sesionDe(cookies));
+    return this.personas.cambiar(yo, id, leer(CambiarPersonaSchema, cuerpo).papel);
+  }
+
+  @Put('dominio')
+  async compartirDominio(@Headers('cookie') cookies: string | undefined, @Body() cuerpo: unknown) {
+    const yo = await this.zona.quien(sesionDe(cookies));
+    return this.personas.compartirDominio(yo, leer(DominioSchema, cuerpo).activo);
+  }
+
+  // ---------- Claude y ChatGPT: cada persona conecta su cuenta ----------
+
+  @Get('conexiones')
+  @Header('Cache-Control', 'no-store')
+  async verConexiones(@Headers('cookie') cookies: string | undefined) {
+    return this.conexion.lista(await this.zona.quienSea(sesionDe(cookies)));
+  }
+
+  @Post('conexiones/:id/quitar')
+  @HttpCode(200)
+  async quitarConexion(@Headers('cookie') cookies: string | undefined, @Param('id', ParseUUIDPipe) id: string) {
+    return this.conexion.quitar(await this.zona.quienSea(sesionDe(cookies)), id);
+  }
+
+  @Post('conectar')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async verSolicitud(@Headers('cookie') cookies: string | undefined, @Body() cuerpo: unknown) {
+    const yo = await this.zona.quienSea(sesionDe(cookies));
+    return this.conexion.solicitud(yo, leer(SolicitudConexionSchema, cuerpo).solicitud);
+  }
+
+  @Post('conectar/decidir')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async decidirConexion(@Headers('cookie') cookies: string | undefined, @Body() cuerpo: unknown) {
+    const yo = await this.zona.quienSea(sesionDe(cookies));
+    const { solicitud, acepta } = leer(DecidirConexionSchema, cuerpo);
+    return this.conexion.decidir(yo, solicitud, acepta);
   }
 
   @Get('retos/:id')

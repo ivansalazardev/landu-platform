@@ -17,6 +17,7 @@ const TRAZOS = {
   columnas: 'M4 9l8-5 8 5zM6 9v8M10 9v8M14 9v8M18 9v8M4 20h16',
   destello: 'M12 3l1.9 6.1L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-1.9zM19 3v4M17 5h4',
   aspa: 'M6 6l12 12M18 6L6 18',
+  bombilla: 'M9 18h6M10 21h4M12 3a6 6 0 00-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0012 3z',
   candado: 'M6 11h12v9H6zM9 11V8a3 3 0 016 0v3',
 } as const;
 export type NombreIcono = keyof typeof TRAZOS;

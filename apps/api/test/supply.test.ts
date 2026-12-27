@@ -81,11 +81,7 @@ test('POST /supply/match excludes unverified KYB/RC or zero-capacity boutiques a
     assert.equal(body.eligibleCount, 2);
     assert.equal(body.excludedCount, 2);
     assert.ok(!body.candidates.some((c) => c.organizationId === pendingOrgId));
-    assert.ok(
-      !body.candidates.some(
-        (c) => c.organizationId === '10000000-0000-4000-8000-000000000002',
-      ),
-    );
+    assert.ok(!body.candidates.some((c) => c.organizationId === '10000000-0000-4000-8000-000000000002'));
     assert.ok(body.candidates.every((c) => c.erpConnectorMatch));
     assert.ok(body.candidates.some((c) => c.antiBurnoutBoostApplied));
   } finally {

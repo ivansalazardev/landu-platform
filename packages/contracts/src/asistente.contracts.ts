@@ -1,4 +1,4 @@
-import type { TipoIncidencia } from '@landu/core';
+import type { TextoIdea, TipoIncidencia } from '@landu/core';
 import { z } from 'zod';
 
 export const MAXIMO_PREGUNTA = 2000;
@@ -43,22 +43,16 @@ export type Borrador =
       urgente: boolean;
       texto: string;
     }
-  | { tipo: 'reto'; texto: string };
+  | ({
+      tipo: 'reto';
+      /** La idea que mejora, si no es nueva, y la versión que leyó. */
+      idea: { id: string; version: number } | null;
+      /** Lo que falta por saber, para completarlo si se quiere. */
+      preguntas: string[];
+    } & TextoIdea);
 
 export interface RespuestaAsistente {
   /** Párrafos, listas con guion, **negrita** y enlaces a pantallas de la zona. */
   texto: string;
   borradores: Borrador[];
 }
-
-/** Un reto contado desde la zona, por un cliente que ya ha entrado. */
-export const RetoDesdeZonaSchema = z.object({
-  /** Lo crea el navegador; repetir un envío con el mismo id no duplica el reto. */
-  envioId: z.string().uuid(),
-  descripcion: z
-    .string()
-    .trim()
-    .min(20, 'Cuéntalo en una o dos frases para que podamos entenderlo.')
-    .max(2000, 'Resúmelo en menos de 2.000 caracteres.'),
-});
-export type RetoDesdeZona = z.infer<typeof RetoDesdeZonaSchema>;

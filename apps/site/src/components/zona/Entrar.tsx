@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { RUTAS } from '@/lib/rutas';
+import { trasEntrar } from '@/lib/conectar';
 import { ErrorZona, zonaApi } from '@/lib/zona-api';
 import { LanduLogo } from '../LanduLogo';
 import { PedirEnlace } from './PedirEnlace';
@@ -35,7 +36,7 @@ export function Entrar() {
     try {
       await zonaApi.entrar(enlace ?? '');
       history.replaceState(null, '', location.pathname);
-      router.replace('/zona');
+      router.replace(trasEntrar());
     } catch (e) {
       const estado = e instanceof ErrorZona ? e.estado : 0;
       setError(

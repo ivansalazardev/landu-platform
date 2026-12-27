@@ -1,9 +1,10 @@
 import { ConflictException, Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import type { InicioZona, PeticionAsistente, RespuestaAsistente, Yo } from '@landu/contracts';
-import { crearTapador, type Tapador } from '@landu/core';
+import { crearTapador, SIN_NOMBRE, type Idea, type Tapador } from '@landu/core';
 import type { DbConnection } from '@landu/db';
 import { LicitacionesService } from '../licitaciones/licitaciones.service';
 import { DB } from '../retos/retos.service';
+import { IdeasService } from '../zona/ideas.service';
 import { RetosZonaService } from '../zona/retos-zona.service';
 import { ZonaService } from '../zona/zona.service';
 import { caja, enTextos, euros, herramientasDe } from './herramientas';
@@ -32,22 +33,25 @@ export class AsistenteService {
     @Inject(TOPE_DIARIO) private readonly tope: number,
     @Inject(ZonaService) private readonly zona: ZonaService,
     @Inject(RetosZonaService) private readonly retos: RetosZonaService,
+    @Inject(IdeasService) private readonly ideas: IdeasService,
     @Inject(LicitacionesService) private readonly licitaciones: LicitacionesService,
   ) {}
 
   async contestar(yo: Yo, { pantalla, mensajes }: PeticionAsistente): Promise<RespuestaAsistente> {
     if (!this.modelo) throw new ServiceUnavailableException();
-    await this.contar(yo.empresaId);
+    await this.contar(yo);
 
     const inicio = await this.zona.inicio(yo);
+    const ideas = yo.parte === 'cliente' ? await this.ideas.lista(yo) : [];
     const tapador = crearTapador();
-    await this.taparNombres(yo, tapador);
+    await this.taparNombres(yo, ideas, tapador);
     const herramientas = caja(
       yo,
       {
         reto: (id) => this.retos.uno(yo, id),
         proyecto: (id) => this.zona.proyecto(yo, id),
         pagos: () => this.zona.pagos(yo),
+        idea: (id) => this.ideas.una(yo, id),
         licitaciones: async () => (await this.licitaciones.lista()).abiertas,
       },
       tapador,
@@ -61,7 +65,7 @@ export class AsistenteService {
     turnos.push({
       role: 'user',
       content: [
-        { type: 'text', text: `<contexto>\n${contexto(inicio, pantalla, tapador)}\n</contexto>` },
+        { type: 'text', text: `<contexto>\n${contexto(inicio, ideas, pantalla, tapador)}\n</contexto>` },
         { type: 'text', text: pregunta.content as string },
       ],
     });
@@ -69,8 +73,8 @@ export class AsistenteService {
     const hasta = AbortSignal.timeout(PLAZO_MS);
     for (let vuelta = 1; vuelta <= VUELTAS; vuelta++) {
       const r = await this.preguntar(yo, {
-        instrucciones: instruccionesPara(yo.parte),
-        herramientas: herramientasDe(yo.parte),
+        instrucciones: instruccionesPara(yo),
+        herramientas: herramientasDe(yo),
         turnos,
         soloContestar: vuelta === VUELTAS,
         hasta,
@@ -112,18 +116,29 @@ export class AsistenteService {
    * Todos los nombres se saben antes de mandar nada: la conversación que vuelve del navegador ya los lleva escritos. De
    * cada empresa, también las personas dadas de alta, aunque todavía no hayan hecho nada.
    */
-  private async taparNombres(yo: Yo, tapador: Tapador): Promise<void> {
-    const suyas = await this.zona.implicadas(yo);
-    const detras = await this.retos.implicadas(yo);
+  private async taparNombres(yo: Yo, ideas: Idea[], tapador: Tapador): Promise<void> {
+    // Quien solo propone ideas no sabe con quién trabaja su empresa. No se le leen: que un nombre volviera completado ya
+    // le diría que hay relación.
+    const nadie = { empresas: [], personas: [] };
+    const manda = yo.papel === 'responsable';
+    const suyas = manda ? await this.zona.implicadas(yo) : nadie;
+    const detras = manda ? await this.retos.implicadas(yo) : nadie;
     const visibles = new Set([yo.empresaId, ...suyas.empresas.map((e) => e.id)]);
     const { rows } = await this.db.pool.query<{ empresa_id: string; nombre: string }>(
-      'SELECT empresa_id, nombre FROM personas WHERE empresa_id = ANY($1)',
-      [[...visibles, ...detras.empresas.map((e) => e.id)]],
+      'SELECT empresa_id, nombre FROM personas WHERE empresa_id = ANY($1) AND nombre <> $2',
+      [[...visibles, ...detras.empresas.map((e) => e.id)], SIN_NOMBRE],
     );
     const deAlta = (visible: boolean) =>
       rows.filter((p) => visibles.has(p.empresa_id) === visible).map((p) => p.nombre);
     tapador.empresas([yo.empresa, ...suyas.empresas.map((e) => e.nombre)]);
-    tapador.personas([yo.persona, ...suyas.personas, ...deAlta(true)]);
+    tapador.personas(
+      [
+        yo.persona,
+        ...suyas.personas,
+        ...deAlta(true),
+        ...ideas.flatMap((i) => [i.autor.nombre, ...i.pasos.map((p) => p.persona)]),
+      ].filter((n) => n !== SIN_NOMBRE),
+    );
     tapador.ocultos(
       detras.empresas.map((e) => e.nombre),
       [...detras.personas, ...deAlta(false)],
@@ -148,20 +163,25 @@ export class AsistenteService {
   }
 
   /** Cuenta la pregunta y comprueba el tope en una sola orden: dos a la vez no se lo saltan. */
-  private async contar(empresaId: string): Promise<void> {
+  private async contar({ empresaId, papel }: Yo): Promise<void> {
+    const cuenta = papel === 'equipo' ? 'preguntas_equipo' : 'preguntas';
     const { rowCount } = await this.db.pool.query(
-      `INSERT INTO asistente_usos AS u (empresa_id, dia, preguntas)
+      `INSERT INTO asistente_usos AS u (empresa_id, dia, ${cuenta})
        VALUES ($1, (now() AT TIME ZONE 'Europe/Madrid')::date, 1)
-       ON CONFLICT (empresa_id, dia) DO UPDATE SET preguntas = u.preguntas + 1 WHERE u.preguntas < $2`,
+       ON CONFLICT (empresa_id, dia) DO UPDATE SET ${cuenta} = u.${cuenta} + 1 WHERE u.${cuenta} < $2`,
       [empresaId, this.tope],
     );
     if (!rowCount)
-      throw new ConflictException('Por hoy tu empresa ha llegado al máximo de preguntas. Mañana puedes seguir.');
+      throw new ConflictException(
+        papel === 'equipo'
+          ? 'Por hoy tu empresa ha llegado al máximo de preguntas. Mañana puedes seguir, o escribe tu idea a mano.'
+          : 'Por hoy tu empresa ha llegado al máximo de preguntas. Mañana puedes seguir.',
+      );
   }
 }
 
 /** Lo que tiene la persona delante, para no gastar una vuelta en preguntarlo. */
-function contexto(d: InicioZona, pantalla: string, tapador: Tapador): string {
+function contexto(d: InicioZona, ideas: Idea[], pantalla: string, tapador: Tapador): string {
   const datos = {
     hoy: dia.format(new Date()),
     pantalla: pantalla || 'inicio',
@@ -183,6 +203,9 @@ function contexto(d: InicioZona, pantalla: string, tapador: Tapador): string {
       total: euros(totalCent),
     })),
     retos: d.retos,
+    ideas: ideas
+      .slice(0, 30)
+      .map((i) => ({ id: i.id, titulo: i.titulo, estado: i.estado, propuestaPor: i.autor.nombre, desde: i.at })),
     reputacion: {
       nota: d.reputacion.nota,
       valoraciones: d.reputacion.valoraciones,

@@ -27,6 +27,13 @@ export const RetosConfigSchema = z
     ASISTENTE_TOPE_DIARIO: z.preprocess(vacioEsAusente, z.coerce.number().int().positive().default(60)),
     /** Otra dirección del modelo, para las pruebas. */
     ASISTENTE_URL: z.preprocess(vacioEsAusente, z.string().url().optional()),
+    /** Dirección pública de este servicio, para conectar Claude y ChatGPT. Sin ella no se ofrece la conexión. */
+    SERVICIO_URL: z.preprocess(vacioEsAusente, z.string().url().optional()),
+    /** De qué sitios se acepta una conexión, separados por comas. */
+    CONEXION_ORIGENES: z.preprocess(
+      vacioEsAusente,
+      z.string().default('https://claude.ai,https://claude.com,https://chatgpt.com'),
+    ),
     SMTP_URL: z.preprocess(vacioEsAusente, z.string().url().optional()),
     AVISOS_DE: z.preprocess(vacioEsAusente, z.string().email().optional()),
     AVISOS_PARA: z.preprocess(vacioEsAusente, z.string().email().optional()),
@@ -35,5 +42,14 @@ export const RetosConfigSchema = z
     (c) => [c.SMTP_URL, c.AVISOS_DE, c.AVISOS_PARA].filter(Boolean).length % 3 === 0,
     'Para avisar por correo hacen falta SMTP_URL, AVISOS_DE y AVISOS_PARA.',
   )
-  .transform((c) => ({ ...c, WEB_URL: (c.WEB_URL ?? c.CORS_ORIGIN.split(',')[0]!.trim()).replace(/\/$/, '') }));
+  .refine(
+    (c) => c.NODE_ENV !== 'production' || !c.SERVICIO_URL || c.SERVICIO_URL.startsWith('https://'),
+    'SERVICIO_URL tiene que empezar por https://.',
+  )
+  .transform((c) => ({
+    ...c,
+    SERVICIO_URL: c.SERVICIO_URL?.replace(/\/$/, ''),
+    CONEXION_ORIGENES: c.CONEXION_ORIGENES.split(',').map((o) => o.trim()),
+    WEB_URL: (c.WEB_URL ?? c.CORS_ORIGIN.split(',')[0]!.trim()).replace(/\/$/, ''),
+  }));
 export type RetosConfig = z.infer<typeof RetosConfigSchema>;

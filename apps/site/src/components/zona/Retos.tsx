@@ -59,9 +59,9 @@ export function Retos({ datos, api }: { datos: InicioZona; api: ZonaApi }) {
         <section aria-label="En marcha">
           <h2>En marcha</h2>
           {vivos.length ? <Rejilla retos={vivos} /> : <Vacio>No tienes ningún reto abierto.</Vacio>}
-          <a className="boton suave" href={RUTAS.calcular}>
+          <Ir a="ideas/nueva" className="boton suave">
             Contar otro reto
-          </a>
+          </Ir>
         </section>
         {cerrados.length ? (
           <section aria-label="Anteriores">
@@ -126,7 +126,7 @@ function Avisar({ inicial, api }: { inicial: boolean; api: ZonaApi }) {
             setSi(nuevo);
             setFallo(false);
             try {
-              await api.avisarRetos(nuevo);
+              await api.ajustar({ avisarRetos: nuevo });
             } catch {
               setSi(!nuevo);
               setFallo(true);

@@ -2,8 +2,11 @@ import type {
   Autor,
   EstadoEntrega,
   EstadoIncidencia,
+  Idea,
   IdLogro,
   Parte,
+  PasoIdea,
+  TextoIdea,
   Requisito,
   SituacionReto,
   Tarea,
@@ -110,6 +113,33 @@ export const QUE_RETO: Record<TareaReto['que'], string> = {
   evaluar: 'Evaluar propuestas',
   pasar: 'Revisar mensajes',
   ampliar: 'Sin propuestas y sin plazo: ampliar o cerrar',
+};
+/** Lo que falta para poder guardarla. El navegador no avisa si el texto ya venía escrito. */
+export function faltaEnIdea({ titulo, descripcion }: TextoIdea): string {
+  if (titulo.trim().length < 3) return 'Ponle un título de unas palabras.';
+  return descripcion.trim().length < 20 ? 'Cuenta un poco más qué pasa: con una frase completa basta.' : '';
+}
+export function situacionIdea(i: Idea): [string, Tono] {
+  if (i.reto && i.reto.estado !== 'borrador')
+    return i.reto.estado === 'cerrado' ? ['Reto cerrado', 'neutro'] : ['Publicada como reto', 'bien'];
+  return i.archivada ? ['Landu no la lleva adelante', 'ojo'] : SITUACION_IDEA[i.estado];
+}
+const SITUACION_IDEA: Record<Idea['estado'], [string, Tono]> = {
+  recibida: ['Por decidir', 'ojo'],
+  enviada: ['Aprobada, Landu prepara la ficha', 'bien'],
+  interna: ['Se resuelve en la empresa', 'neutro'],
+  resuelta: ['Resuelta en la empresa', 'bien'],
+  descartada: ['No sigue adelante', 'neutro'],
+  retirada: ['Retirada', 'neutro'],
+};
+export const PASO_IDEA: Record<PasoIdea['que'], string> = {
+  mejorada: 'Texto mejorado',
+  enviada: 'Aprobada y enviada a Landu',
+  interna: 'Lo resuelve la empresa',
+  resuelta: 'Resuelta en la empresa',
+  descartada: 'No sigue adelante',
+  retirada: 'Retirada por quien la propuso',
+  reabierta: 'Vuelve a estar por decidir',
 };
 export const SITUACION: Record<SituacionReto, [string, Tono]> = {
   por_publicar: ['Falta que lo publiques', 'ojo'],

@@ -84,7 +84,7 @@ export function PanelRetos({
             <li key={e.id} className="fila">
               <span>
                 <b>{e.empresa}</b>
-                <span className="recorta">{e.descripcion}</span>
+                <span className="recorta">{e.titulo || e.descripcion}</span>
               </span>
               <button type="button" className="enlace" onClick={() => setAbre({ de: e })}>
                 Preparar la ficha<span className="solo-lector"> de {e.empresa}</span>
@@ -165,7 +165,9 @@ function AbrirReto({
     de
       ? {
           ...VACIA,
+          titulo: de.titulo,
           descripcion: de.descripcion,
+          alcance: de.alcance,
           sector: nombreDe(SECTORES, de.sector),
           zona: zonaAmplia(de.provincia),
           presupuesto: nombreDe(PRESUPUESTOS, de.presupuesto),

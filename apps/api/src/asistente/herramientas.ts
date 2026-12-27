@@ -1,12 +1,14 @@
 import { HttpException } from '@nestjs/common';
-import type { Borrador, ProyectoZona, RetoAbierto, Yo } from '@landu/contracts';
+import { TextoIdeaSchema, type Borrador, type ProyectoZona, type RetoAbierto, type Yo } from '@landu/contracts';
 import {
+  accionesIdea,
   otraParte,
   primerAnoCent,
   resumir,
   resumirReto,
   TIPOS_INCIDENCIA,
   totalCent,
+  type Idea,
   type Pago,
   type Parte,
   type ResumenLicitacion,
@@ -21,6 +23,7 @@ export interface Fuentes {
   proyecto(id: string): Promise<ProyectoZona>;
   pagos(): Promise<Pago[]>;
   licitaciones(): Promise<ResumenLicitacion[]>;
+  idea(id: string): Promise<Idea>;
 }
 
 const formato = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
@@ -68,7 +71,13 @@ const ENTRADAS = {
     texto: texto(4000),
     corrige: z.boolean().default(false),
   }),
-  preparar_reto: z.object({ texto: z.string().trim().min(20).max(2000), corrige: z.boolean().default(false) }),
+  ver_idea: z.object({ id }),
+  preparar_reto: TextoIdeaSchema.extend({
+    alcance: TextoIdeaSchema.shape.alcance.default(''),
+    preguntas: z.array(texto(160)).max(3).default([]),
+    idea_id: id.nullish(),
+    corrige: z.boolean().default(false),
+  }),
 };
 type Nombre = keyof typeof ENTRADAS;
 
@@ -170,24 +179,43 @@ const TODAS: Record<Nombre, Herramienta & { para?: Parte }> = {
       ['proyecto_id', 'motivo', 'urgente', 'texto'],
     ),
   },
+  ver_idea: {
+    name: 'ver_idea',
+    description:
+      'Una idea que ha propuesto alguien de la empresa y lo que se ha decidido sobre ella. Úsala antes de mejorarla.',
+    input_schema: objeto({ id: cadena('Identificador de la idea') }),
+    para: 'cliente',
+  },
   preparar_reto: {
     name: 'preparar_reto',
     description:
-      'Deja escrito un reto nuevo para Landu, que preparará con él la ficha sin el nombre de la empresa. No lo envía.',
+      'Deja escrito un reto nuevo, o una versión mejor de una idea que ya existe. No lo envía: la persona lo revisa y decide.',
     input_schema: objeto(
       {
-        texto: cadena('El reto en primera persona del plural: qué pasa, cuánto, con qué herramientas y qué se espera'),
+        titulo: cadena('El problema, en menos de diez palabras'),
+        descripcion: cadena(
+          'En primera persona del plural: qué pasa hoy, cada cuánto, qué cuesta y qué se espera. De dos a cinco frases',
+        ),
+        alcance: cadena('Herramientas, volúmenes y límites que ha contado. Vacío si no ha dicho nada'),
+        preguntas: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Hasta tres datos cortos que ayudarían a un proveedor y faltan: «Cuántos pedidos al mes»',
+        },
+        idea_id: cadena('Solo si mejora una idea que ya existe: su identificador'),
         corrige: CORRIGE,
       },
-      ['texto'],
+      ['titulo', 'descripcion'],
     ),
     para: 'cliente',
   },
 };
 /** Siempre en el mismo orden: si cambia, la caché no sirve. */
-export const herramientasDe = (parte: Parte): Herramienta[] =>
+export const herramientasDe = ({ parte, papel }: Pick<Yo, 'parte' | 'papel'>): Herramienta[] =>
   Object.values(TODAS)
     .filter((h) => !h.para || h.para === parte)
+    // Quien solo propone ideas no llega a los retos ni a los proyectos de su empresa.
+    .filter((h) => papel === 'responsable' || h.name === 'preparar_reto' || h.name === 'ver_idea')
     .map(({ para: _, ...h }) => h);
 
 function verReto(z: RetoAbierto, parte: Parte) {
@@ -304,7 +332,7 @@ export class NoSePuede extends Error {}
 /** Usa las herramientas en nombre de una persona y junta los borradores que deja preparados. */
 export function caja(yo: Yo, fuentes: Fuentes, tapador: Tapador) {
   const borradores: Borrador[] = [];
-  const permitidas = new Set(herramientasDe(yo.parte).map((h) => h.name));
+  const permitidas = new Set(herramientasDe(yo).map((h) => h.name));
 
   /** `cambia`: ocupa el sitio del último igual. Si no, es otro más: se pueden contar dos retos a la vez. */
   const deja = (b: Borrador, cambia: boolean) => {
@@ -314,6 +342,7 @@ export function caja(yo: Yo, fuentes: Fuentes, tapador: Tapador) {
         'retoId' in x && x.retoId,
         'proyectoId' in x && x.proyectoId,
         'candidaturaId' in x && x.candidaturaId,
+        'idea' in x && x.idea?.id,
       ].join();
     const antes = borradores.map(sitio).lastIndexOf(sitio(b));
     if (cambia && antes >= 0) borradores.splice(antes, 1);
@@ -395,7 +424,21 @@ export function caja(yo: Yo, fuentes: Fuentes, tapador: Tapador) {
         e.corrige,
       );
     },
-    preparar_reto: async (e) => deja({ tipo: 'reto', texto: e.texto }, e.corrige),
+    ver_idea: async (e) => {
+      const i = await fuentes.idea(e.id);
+      return {
+        ...{ id: i.id, titulo: i.titulo, descripcion: i.descripcion, loQueConvieneSaber: i.alcance, estado: i.estado },
+        propuestaPor: i.autor.nombre,
+        // Sin las notas: suelen decir quién se encarga, y puede ser alguien que no está dado de alta.
+        decisiones: i.pasos.map(({ que, persona, at }) => ({ que, persona, at })),
+      };
+    },
+    preparar_reto: async ({ idea_id: ideaId, corrige, ...texto }) => {
+      const i = ideaId ? await fuentes.idea(ideaId) : null;
+      if (i && !accionesIdea(i, { id: yo.personaId, papel: yo.papel }).includes('mejorar'))
+        throw new NoSePuede('Esa idea ya está decidida y no se puede cambiar.');
+      return deja({ tipo: 'reto', idea: i && { id: i.id, version: i.version }, ...texto }, corrige || i !== null);
+    },
   };
 
   return {

@@ -26,19 +26,21 @@ Firefox. Para empezar de cero, `docker compose -f infra/producto/compose.yml dow
 
 ## Variables
 
-| Servicio                | Qué es                                                                                                                                                |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`          | Conexión a la base de datos. En AWS RDS, con `?sslmode=verify-full&sslrootcert=/app/rds.pem`: la imagen trae sus certificados                         |
-| `CORS_ORIGIN`           | Dirección de la web, `https://ejemplo.es`                                                                                                             |
-| `WEB_URL`               | La misma, para los enlaces de los correos. Solo hace falta si `CORS_ORIGIN` lleva varias                                                              |
-| `PANEL_CLAVE`           | Clave del panel, de 16 caracteres o más. Sin ella, el panel está cerrado                                                                              |
-| `IP_HEADER`             | Cabecera donde el alojamiento pone la IP de quien entra. Si trae varias, vale la última. Sin ella, el límite de intentos cuenta a todos como uno solo |
-| `SMTP_URL`              | `smtps://usuario:clave@servidor:465`                                                                                                                  |
-| `AVISOS_DE`             | Remitente de los correos                                                                                                                              |
-| `AVISOS_PARA`           | Quién recibe en Landu los retos y solicitudes nuevos                                                                                                  |
-| `LICITACIONES_CARGA`    | Con `true`, lee cada día las licitaciones de la fuente oficial. Necesita salida a `contrataciondelsectorpublico.gob.es`                               |
-| `ANTHROPIC_API_KEY`     | Clave de Anthropic para el asistente de la zona. Tiene coste por uso. Sin ella, el asistente no aparece y lo demás funciona igual                     |
-| `ASISTENTE_TOPE_DIARIO` | Preguntas al asistente por empresa y día. 60 si no se pone                                                                                            |
+| Servicio                | Qué es                                                                                                                                                                                                     |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`          | Conexión a la base de datos. En AWS RDS, con `?sslmode=verify-full&sslrootcert=/app/rds.pem`: la imagen trae sus certificados                                                                              |
+| `CORS_ORIGIN`           | Dirección de la web, `https://ejemplo.es`                                                                                                                                                                  |
+| `WEB_URL`               | La misma, para los enlaces de los correos. Solo hace falta si `CORS_ORIGIN` lleva varias                                                                                                                   |
+| `PANEL_CLAVE`           | Clave del panel, de 16 caracteres o más. Sin ella, el panel está cerrado                                                                                                                                   |
+| `IP_HEADER`             | Cabecera donde el alojamiento pone la IP de quien entra. Si trae varias, vale la última. Sin ella, el límite de intentos cuenta a todos como uno solo                                                      |
+| `SMTP_URL`              | `smtps://usuario:clave@servidor:465`                                                                                                                                                                       |
+| `AVISOS_DE`             | Remitente de los correos                                                                                                                                                                                   |
+| `AVISOS_PARA`           | Quién recibe en Landu los retos y solicitudes nuevos                                                                                                                                                       |
+| `LICITACIONES_CARGA`    | Con `true`, lee cada día las licitaciones de la fuente oficial. Necesita salida a `contrataciondelsectorpublico.gob.es`                                                                                    |
+| `ANTHROPIC_API_KEY`     | Clave de Anthropic para el asistente de la zona. Tiene coste por uso. Sin ella, el asistente no aparece y lo demás funciona igual                                                                          |
+| `ASISTENTE_TOPE_DIARIO` | Preguntas al asistente por empresa y día. 60 si no se pone                                                                                                                                                 |
+| `SERVICIO_URL`          | Dirección pública de este servicio, `https://api.ejemplo.es`. Permite proponer retos desde Claude o ChatGPT. Necesita salida a `claude.ai`, `claude.com` y `chatgpt.com`. Sin ella, la conexión no aparece |
+| `CONEXION_ORIGENES`     | De qué sitios se acepta una conexión, separados por comas. Claude y ChatGPT si no se pone                                                                                                                  |
 
 Las tres del correo van juntas. Las claves se guardan en el alojamiento, nunca en el repositorio.
 

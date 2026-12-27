@@ -5,8 +5,14 @@ void abrirModelo((r) => {
   const { herramienta, texto } = ultimo(r);
   if (herramienta)
     return { texto: 'Te lo dejo **escrito** abajo.\n- Míralo en [Retos](retos)\n- [Otra web](https://malo.example)' };
-  if (texto.includes('reto nuevo'))
-    return { usa: 'preparar_reto', con: { texto: 'Contamos a mano las cajas de cada pedido y fallan 3 de cada 100.' } };
+  const idea = /"pantalla":"ideas\/([\da-f-]{36})"/.exec(JSON.stringify(r.messages).replaceAll('\\"', '"'))?.[1];
+  const cajas = {
+    titulo: 'Las cajas se cuentan a mano',
+    descripcion: 'Contamos a mano las cajas de cada pedido y fallan 3 de cada 100.',
+    preguntas: ['Cuántos pedidos preparáis al día'],
+  };
+  if (texto === 'Mejora esta idea' && idea) return { usa: 'preparar_reto', con: { ...cajas, idea_id: idea } };
+  if (texto.includes('reto nuevo') || texto.includes('proponer un reto')) return { usa: 'preparar_reto', con: cajas };
   const reto = /"retos":\[\{"id":"([\da-f-]{36})"/.exec(JSON.stringify(r.messages).replaceAll('\\"', '"'))?.[1];
   if (texto.includes('propuesta') && reto)
     return {

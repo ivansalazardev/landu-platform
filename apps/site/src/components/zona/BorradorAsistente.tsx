@@ -4,12 +4,10 @@ import type { BorradorGuardado } from '@/lib/asistente';
 import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
 import { TIPO } from '@/lib/zona-textos';
 
-type ConTexto = Exclude<Borrador, { tipo: 'propuesta' }>;
+type ConTexto = Exclude<Borrador, { tipo: 'propuesta' | 'reto' }>;
 
 function rotulo(b: ConTexto): [titulo: string, boton: string, hecho: string] {
   switch (b.tipo) {
-    case 'reto':
-      return ['Un reto nuevo', 'Enviar a Landu', 'Enviado. Landu prepara la ficha y te avisa para que la publiques.'];
     case 'incidencia':
       return [`Incidencia en «${b.titulo}»`, 'Abrir la incidencia', 'Incidencia abierta. La otra parte ya la ve.'];
     case 'mensaje_proyecto':
@@ -23,10 +21,8 @@ function rotulo(b: ConTexto): [titulo: string, boton: string, hecho: string] {
   }
 }
 
-async function enviar(api: ZonaApi, b: ConTexto, texto: string, envioId: string): Promise<void> {
+async function enviar(api: ZonaApi, b: ConTexto, texto: string): Promise<void> {
   switch (b.tipo) {
-    case 'reto':
-      return api.contarReto(envioId, texto);
     case 'mensaje_reto':
       return void (await api.actuarReto(b.retoId, { tipo: 'mensaje', candidaturaId: b.candidaturaId, texto }));
     case 'mensaje_proyecto':
@@ -55,7 +51,7 @@ export function BorradorAsistente({
   alEnviar,
   descartar,
 }: {
-  b: BorradorGuardado;
+  b: Exclude<BorradorGuardado, { tipo: 'reto' }>;
   api: ZonaApi;
   usarPropuesta: (b: Extract<Borrador, { tipo: 'propuesta' }>) => void;
   /** Lo que cambia se guarda en la conversación: el asistente lo lee y no se pierde al recargar. */
@@ -99,7 +95,7 @@ export function BorradorAsistente({
         setEstado('enviando');
         setFallo('');
         try {
-          await enviar(api, b, b.texto.trim(), b.id);
+          await enviar(api, b, b.texto.trim());
           alEnviar();
         } catch (x) {
           setEstado('listo');
@@ -115,7 +111,7 @@ export function BorradorAsistente({
         id={campo}
         rows={6}
         required
-        maxLength={b.tipo === 'reto' ? 2000 : 4000}
+        maxLength={4000}
         value={b.texto}
         onChange={(e) => escribir(e.target.value)}
       />

@@ -21,7 +21,7 @@ import {
   type RetoZona,
 } from '@landu/core';
 import type { Conexion, DbConnection } from '@landu/db';
-import { DB } from '../retos/retos.service';
+import { DB, type DeCliente } from '../retos/retos.service';
 import { BIENVENIDA } from './altas.service';
 import { avisosDeProyecto, avisosDeReto } from './avisos';
 import { AvisosService } from './avisos.service';
@@ -29,7 +29,7 @@ import { FamaService } from './fama.service';
 import { ProyectosRepo } from './proyectos.repo';
 import { RetosRepo } from './retos.repo';
 
-type Entrante = RetoEntrante & { clienteId?: string };
+type Entrante = RetoEntrante & Partial<DeCliente>;
 
 /** Retos anónimos y propuestas. Lo que sale hacia una empresa pasa siempre por su vista: nunca el reto completo. */
 @Injectable()
@@ -148,6 +148,8 @@ export class RetosZonaService {
       entrantes: rows.map(({ id, datos: d }): RetoEntranteResumen => ({
         id,
         clienteId: d.clienteId ?? null,
+        titulo: d.titulo ?? '',
+        alcance: d.alcance ?? '',
         empresa: d.empresa,
         nombre: d.nombre,
         email: d.email,
@@ -196,7 +198,7 @@ export class RetosZonaService {
           else {
             const otra = await c.query<{ nombre: string }>(
               `SELECT e.nombre FROM personas p JOIN empresas e ON e.id = p.empresa_id
-               WHERE lower(p.correo) = lower($1) AND e.parte = 'cliente'`,
+               WHERE lower(p.correo) = lower($1) AND p.firme AND e.parte = 'cliente'`,
               [email],
             );
             if (otra.rows[0])
@@ -210,7 +212,7 @@ export class RetosZonaService {
       await this.avisos.apuntar(c, avisosDeReto(null, (await this.repo.uno(nuevo, c))!, new Date()));
       return nuevo;
     });
-    if (correo) await this.avisos.mandarEnlace(correo, BIENVENIDA.asunto, BIENVENIDA.texto);
+    if (correo) await this.avisos.mandarEnlace({ correo }, BIENVENIDA.asunto, BIENVENIDA.texto);
     this.avisos.empezar();
     return { id };
   }

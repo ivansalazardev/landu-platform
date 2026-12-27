@@ -8,3 +8,4 @@ export * from './retos.contracts.js';
 export * from './plataforma.contracts.js';
 export * from './licitaciones.contracts.js';
 export * from './asistente.contracts.js';
+export * from './ideas.contracts.js';
