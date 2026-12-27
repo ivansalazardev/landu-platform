@@ -202,6 +202,12 @@ export const condiciones = (c: Criterios): [string, string][] =>
       k === 'ambito' && c.ambito === 'zona' ? c.provincias.join(', ') || 'Cerca del cliente' : elegido(k, c),
     ]);
 
+/** Las mismas condiciones en una línea. Solo baja la primera letra: España y las provincias llevan mayúscula. */
+export const condicionesEnLinea = (c: Criterios) =>
+  condiciones(c)
+    .map(([k, v]) => `${k}: ${c.ambito === 'zona' && k === 'Proveedores' ? v : v.charAt(0).toLowerCase() + v.slice(1)}`)
+    .join('. ');
+
 /** Lo que un proveedor cuenta de sí mismo. */
 export const PERFIL = {
   ofrece: [

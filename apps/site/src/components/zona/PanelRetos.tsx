@@ -16,7 +16,7 @@ import {
 } from '@landu/core';
 import { useState } from 'react';
 import { PRESUPUESTOS, SECTORES } from '@/lib/problemas';
-import { condiciones, cuantos, fecha, fechaHora, peso, QUE_RETO, resumenPerfil } from '@/lib/zona-textos';
+import { condicionesEnLinea, cuantos, fecha, fechaHora, peso, QUE_RETO, resumenPerfil } from '@/lib/zona-textos';
 import { zonaAmplia } from '@/lib/zonas';
 import { CamposCriterios } from './CamposCriterios';
 import { CamposPersona, PERSONA_NUEVA } from './CamposPersona';
@@ -79,10 +79,7 @@ function CamposFicha({ id, ficha, cambiar }: { id: string; ficha: FichaReto; cam
     </>
   );
 }
-const queSeBusca = (c: Criterios) =>
-  condiciones(c)
-    .map(([k, v]) => `${k}: ${v.toLowerCase()}`)
-    .join('. ') || 'Sin condiciones';
+const queSeBusca = (c: Criterios) => condicionesEnLinea(c) || 'Sin condiciones';
 
 /** Lo que ha adjuntado el cliente. Landu lo abre y decide si lo ven los proveedores. */
 export interface DeArchivos {

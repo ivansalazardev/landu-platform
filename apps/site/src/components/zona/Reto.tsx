@@ -2,7 +2,7 @@ import type { RetoAbierto, Yo } from '@landu/contracts';
 import type { AccionReto, Parte, RetoZona } from '@landu/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
-import { condiciones, fecha, peso, SITUACION } from '@/lib/zona-textos';
+import { condiciones, condicionesEnLinea, fecha, peso, SITUACION } from '@/lib/zona-textos';
 import { resumirReto } from '@landu/core';
 import { CamposCriterios } from './CamposCriterios';
 import { CharlaReto } from './CharlaReto';
@@ -158,10 +158,8 @@ function Ficha({ z, api }: { z: RetoAbierto; api: ZonaApi }) {
       {r.persona ? (
         <>
           <h2>A quién se busca</h2>
-          <p>
-            Una persona que sepa hacer esto
-            {r.persona.dedicacion ? `, con esta dedicación: ${r.persona.dedicacion}` : ''}:
-          </p>
+          {r.persona.dedicacion ? <p>Dedicación: {r.persona.dedicacion}</p> : null}
+          <p>Tiene que saber hacer esto:</p>
           <ul>
             {r.persona.habilidades.map((h) => (
               <li key={h}>{h}</li>
@@ -286,13 +284,13 @@ function AQuien({
   const [paraTodos, setParaTodos] = useState(r.paraTodos);
   const cambiado = paraTodos !== r.paraTodos || JSON.stringify(criterios) !== JSON.stringify(r.criterios);
   useEffect(() => alTocar?.(cambiado), [alTocar, cambiado]);
-  const elegidos = condiciones(r.criterios).map(([k, v]) => `${k}: ${v.toLowerCase()}`);
+  const elegidos = condicionesEnLinea(r.criterios);
   return (
     <details className="caso">
       <summary>
         <b>A quién le llega</b>
         <span>
-          {r.paraTodos ? 'A todos los proveedores que encajen' : 'Solo a los que se inviten'}. {elegidos.join('. ')}
+          {r.paraTodos ? 'A todos los proveedores que encajen' : 'Solo a los que se inviten'}. {elegidos}
         </span>
       </summary>
       <form
