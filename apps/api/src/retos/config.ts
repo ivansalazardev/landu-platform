@@ -21,6 +21,12 @@ export const RetosConfigSchema = z
     LICITACIONES_CARGA: z.preprocess((v) => v === 'true', z.boolean()).default(false),
     /** Otra dirección de la fuente, para las pruebas. */
     LICITACIONES_URL: z.preprocess(vacioEsAusente, z.string().url().optional()),
+    /** Clave de la API de Anthropic. Sin ella no hay asistente. */
+    ANTHROPIC_API_KEY: z.preprocess(vacioEsAusente, z.string().optional()),
+    /** Preguntas al asistente que puede hacer cada empresa en un día. */
+    ASISTENTE_TOPE_DIARIO: z.preprocess(vacioEsAusente, z.coerce.number().int().positive().default(60)),
+    /** Otra dirección del modelo, para las pruebas. */
+    ASISTENTE_URL: z.preprocess(vacioEsAusente, z.string().url().optional()),
     SMTP_URL: z.preprocess(vacioEsAusente, z.string().url().optional()),
     AVISOS_DE: z.preprocess(vacioEsAusente, z.string().email().optional()),
     AVISOS_PARA: z.preprocess(vacioEsAusente, z.string().email().optional()),

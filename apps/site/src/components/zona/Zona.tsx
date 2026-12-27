@@ -1,12 +1,13 @@
 'use client';
 
-import type { InicioZona } from '@landu/contracts';
+import type { Borrador, InicioZona } from '@landu/contracts';
 import type { Parte } from '@landu/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RUTAS } from '@/lib/rutas';
 import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
 import { TOP } from '@/lib/zona-textos';
 import { LanduLogo } from '../LanduLogo';
+import { Asistente, olvidarCharlas } from './Asistente';
 import { Ayudas } from './Ayudas';
 import { Ir, NavegacionCtx } from './contexto';
 import { Inicio } from './Inicio';
@@ -65,6 +66,10 @@ export function Zona({
   const [estado, setEstado] = useState<'cargando' | 'fuera' | 'error' | 'bien'>('cargando');
   const [noSale, setNoSale] = useState(false);
   const [subida, setSubida] = useState(false);
+  const [conAsistente, setConAsistente] = useState(false);
+  /** Cambia cuando algo se ha enviado desde el asistente: la pantalla abierta vuelve a pedir sus datos. */
+  const [recarga, setRecarga] = useState(0);
+  const [propuesta, setPropuesta] = useState<Extract<Borrador, { tipo: 'propuesta' }> | null>(null);
   const cabeza = useRef<HTMLElement>(null);
   const primera = useRef(true);
 
@@ -75,10 +80,14 @@ export function Zona({
       setEstado('bien');
       if (esTopNuevo(d)) setSubida(true);
     } catch (e) {
-      setEstado(e instanceof ErrorZona && e.estado === 401 ? 'fuera' : 'error');
+      const fuera = e instanceof ErrorZona && e.estado === 401;
+      if (fuera) olvidarCharlas();
+      setEstado(fuera ? 'fuera' : 'error');
     }
   }, [api]);
 
+  // Donde cabe al lado, el asistente ya está abierto. Si la persona lo cierra, sigue cerrado al moverse por la zona.
+  useEffect(() => setConAsistente(window.matchMedia('(min-width: 1400px)').matches), []);
   const [seccion = '', proyectoId, pestana] = ruta.split('/');
   useEffect(() => void cargar(), [cargar, seccion, proyectoId]);
   // Al cambiar de pantalla, el lector y el teclado siguen desde el contenido nuevo.
@@ -122,6 +131,7 @@ export function Zona({
       return;
     }
     setNoSale(false);
+    olvidarCharlas();
     setDatos(null);
     setEstado('fuera');
   };
@@ -183,7 +193,17 @@ export function Zona({
           {seccion === '' ? <Inicio datos={datos} /> : null}
           {seccion === 'retos' && !proyectoId ? <Retos datos={datos} api={api} /> : null}
           {seccion === 'retos' && proyectoId ? (
-            <Reto key={proyectoId} api={api} id={proyectoId} parte={yo.parte} ir={ir} alCambiar={cargar} />
+            <Reto
+              key={proyectoId}
+              api={api}
+              id={proyectoId}
+              parte={yo.parte}
+              ir={ir}
+              alCambiar={cargar}
+              recarga={recarga}
+              preparada={propuesta?.retoId === proyectoId ? propuesta : null}
+              alUsarla={() => setPropuesta(null)}
+            />
           ) : null}
           {seccion === 'ayudas' && yo.parte === 'cliente' ? <Ayudas /> : null}
           {seccion === 'proyectos' && !proyectoId ? <Proyectos proyectos={datos.proyectos} parte={yo.parte} /> : null}
@@ -195,6 +215,7 @@ export function Zona({
               parte={yo.parte}
               pestana={pestana}
               alCambiar={cargar}
+              recarga={recarga}
             />
           ) : null}
           {seccion === 'pagos' ? <Pagos api={api} parte={yo.parte} /> : null}
@@ -208,6 +229,26 @@ export function Zona({
             </>
           ) : null}
         </main>
+        {datos.asistente ? (
+          <Asistente
+            key={yo.empresaId + yo.persona}
+            api={api}
+            datos={datos}
+            ruta={ruta}
+            oculto={!conAsistente}
+            mostrar={setConAsistente}
+            alCambiar={() => {
+              setRecarga((n) => n + 1);
+              void cargar();
+            }}
+            usarPropuesta={(b) => {
+              setPropuesta(b);
+              ir(`retos/${b.retoId}`);
+              // En pantallas estrechas tapa el formulario.
+              if (window.matchMedia('(max-width: 1100px)').matches) setConAsistente(false);
+            }}
+          />
+        ) : null}
       </div>
     </NavegacionCtx.Provider>
   );

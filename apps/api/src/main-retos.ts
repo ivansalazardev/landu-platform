@@ -4,6 +4,8 @@ import { Module, type DynamicModule } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { createDbConnection } from '@landu/db';
+import { AsistenteService, MODELO, TOPE_DIARIO } from './asistente/asistente.service';
+import { crearModelo } from './asistente/modelo';
 import { HealthController } from './health/health.controller';
 import { CargaService, LECTOR } from './licitaciones/carga.service';
 import { LectorFuente, URL_OFICIAL } from './licitaciones/fuente';
@@ -18,6 +20,7 @@ import { DB, ENVIAR_AVISO, RetosService } from './retos/retos.service';
 import { AltasService } from './zona/altas.service';
 import { AvisosService, WEB_URL } from './zona/avisos.service';
 import { FamaService } from './zona/fama.service';
+import { HAY_ASISTENTE } from './zona/marcas';
 import { ProyectosRepo } from './zona/proyectos.repo';
 import { RetosRepo } from './zona/retos.repo';
 import { RetosZonaService } from './zona/retos-zona.service';
@@ -74,6 +77,10 @@ class RetosAppModule {
         ZonaService,
         LicitacionesService,
         CargaService,
+        AsistenteService,
+        { provide: MODELO, useFactory: () => crearModelo(config) },
+        { provide: HAY_ASISTENTE, useValue: Boolean(config.ANTHROPIC_API_KEY) },
+        { provide: TOPE_DIARIO, useValue: config.ASISTENTE_TOPE_DIARIO },
         { provide: LECTOR, useValue: new LectorFuente(config.LICITACIONES_URL ?? URL_OFICIAL) },
         { provide: WEB_URL, useValue: config.WEB_URL },
         { provide: COOKIE_SEGURA, useValue: config.NODE_ENV === 'production' },

@@ -26,12 +26,14 @@ export function Proyecto({
   parte,
   pestana = '',
   alCambiar,
+  recarga,
 }: {
   api: ZonaApi;
   id: string;
   parte: Parte;
   pestana?: string;
   alCambiar: () => Promise<void>;
+  recarga: number;
 }) {
   const [z, setZ] = useState<ProyectoZona | null>(null);
   const [aviso, setAviso] = useState('');
@@ -48,7 +50,7 @@ export function Proyecto({
       );
     }
   }, [api, id]);
-  useEffect(() => void cargar(), [cargar]);
+  useEffect(() => void cargar(), [cargar, recarga]);
 
   // En el móvil las pestañas no caben: la elegida se trae a la vista.
   const pestanas = useRef<HTMLElement>(null);

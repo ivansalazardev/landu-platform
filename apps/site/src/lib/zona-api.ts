@@ -1,4 +1,12 @@
-import type { InicioZona, ProyectoZona, RelacionZona, RetoAbierto, SolicitudAlta } from '@landu/contracts';
+import type {
+  InicioZona,
+  PeticionAsistente,
+  ProyectoZona,
+  RelacionZona,
+  RespuestaAsistente,
+  RetoAbierto,
+  SolicitudAlta,
+} from '@landu/contracts';
 import type { Accion, AccionReto, Pago } from '@landu/core';
 
 /** `mensaje` solo viene cuando el servicio explica el motivo a la persona. */
@@ -17,6 +25,9 @@ export interface ZonaApi {
   pedirEnlace(correo: string): Promise<void>;
   salir(): Promise<void>;
   avisarRetos(si: boolean): Promise<void>;
+  preguntar(p: PeticionAsistente): Promise<RespuestaAsistente>;
+  /** `envioId` lo crea la página: repetir el envío no duplica el reto. */
+  contarReto(envioId: string, descripcion: string): Promise<void>;
   reto(id: string): Promise<RetoAbierto>;
   actuarReto(id: string, accion: AccionReto): Promise<RetoAbierto>;
   inicio(): Promise<InicioZona>;
@@ -51,6 +62,8 @@ export const zonaApi: ZonaApi = {
   pedirEnlace: (correo) => pedir('POST', '/pedir-enlace', { correo }),
   salir: () => pedir('POST', '/salir'),
   avisarRetos: (avisarRetos) => pedir('PUT', '/ajustes', { avisarRetos }),
+  preguntar: (p) => pedir('POST', '/asistente', p),
+  contarReto: (envioId, descripcion) => pedir('POST', '/retos', { envioId, descripcion }),
   reto: (id) => pedir('GET', `/retos/${encodeURIComponent(id)}`),
   actuarReto: (id, accion) => pedir('POST', `/retos/${encodeURIComponent(id)}/acciones`, accion),
   inicio: () => pedir('GET', '/inicio'),

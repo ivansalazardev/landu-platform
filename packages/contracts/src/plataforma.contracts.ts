@@ -227,6 +227,8 @@ export interface InicioZona {
   retos: ResumenReto[];
   /** `null` si la persona no tiene correo dado de alta. */
   avisarRetos: boolean | null;
+  /** Si el asistente está encendido. */
+  asistente: boolean;
 }
 export interface ProyectoZona {
   proyecto: Proyecto;
@@ -272,7 +274,8 @@ export interface PlataformaPanel {
   hayCorreo: boolean;
 }
 /** Lo justo para preparar la ficha anónima. */
-export type RetoEntranteResumen = { id: string } & Pick<
-  RetoEntrante,
-  'empresa' | 'nombre' | 'email' | 'descripcion' | 'sector' | 'provincia' | 'presupuesto'
->;
+export type RetoEntranteResumen = {
+  id: string;
+  /** La empresa, si lo ha contado desde su zona. */
+  clienteId: string | null;
+} & Pick<RetoEntrante, 'empresa' | 'nombre' | 'email' | 'descripcion' | 'sector' | 'provincia' | 'presupuesto'>;

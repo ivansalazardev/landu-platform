@@ -1,0 +1,245 @@
+import { MAXIMO_PREGUNTA, type Borrador, type InicioZona, type Yo } from '@landu/contracts';
+import type { Parte } from '@landu/core';
+import { useEffect, useRef, useState } from 'react';
+import { recortar, type Turno } from '@/lib/asistente';
+import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
+import { cuantos } from '@/lib/zona-textos';
+import { BorradorAsistente } from './BorradorAsistente';
+import { Icono } from './Piezas';
+import { TextoAsistente } from './TextoAsistente';
+
+/** Por dónde empezar, según la pantalla que tenga delante. */
+function sugerencias(parte: Parte, ruta: string): string[] {
+  const [seccion, id] = ruta.split('/');
+  if (parte === 'cliente') {
+    if (seccion === 'retos' && id) return ['Compárame las propuestas', 'Ayúdame a escribir una pregunta'];
+    if (seccion === 'proyectos' && id) return ['¿Cómo va este proyecto?', 'Algo no funciona, ayúdame a contarlo'];
+    return ['¿Qué tengo pendiente?', 'Quiero contar un reto nuevo'];
+  }
+  if (seccion === 'retos' && id) return ['Resúmeme este reto', 'Ayúdame a preparar la propuesta'];
+  if (seccion === 'proyectos' && id) return ['¿Qué me falta por entregar?', 'Escribe un mensaje para el cliente'];
+  if (seccion === 'perfil') return ['¿Qué me falta para ser Top Landu?'];
+  return ['¿Qué tengo pendiente?', '¿Qué retos me encajan?', 'Busca licitaciones para mí'];
+}
+
+const CLAVE = 'landu-asistente-';
+/** De cada persona: dos compañeros pueden usar el mismo ordenador. */
+const claveDe = (yo: Yo) => `${CLAVE}${yo.empresaId}-${yo.persona}`;
+/** Se guarda en la pestaña: se borra al cerrarla o al salir. */
+function leer(yo: Yo): Turno[] {
+  try {
+    return JSON.parse(sessionStorage.getItem(claveDe(yo)) ?? '[]') as Turno[];
+  } catch {
+    return [];
+  }
+}
+/** Al salir o al caducar la sesión. */
+export function olvidarCharlas(): void {
+  try {
+    for (const k of Object.keys(sessionStorage)) if (k.startsWith(CLAVE)) sessionStorage.removeItem(k);
+  } catch {
+    // Sin almacenamiento no hay nada que borrar.
+  }
+}
+
+/** Siempre a mano en la zona. Contesta con lo que la persona puede ver y deja textos preparados; enviar, envía ella. */
+export function Asistente({
+  api,
+  datos,
+  ruta,
+  oculto,
+  mostrar,
+  alCambiar,
+  usarPropuesta,
+}: {
+  api: ZonaApi;
+  datos: InicioZona;
+  ruta: string;
+  oculto: boolean;
+  mostrar: (si: boolean) => void;
+  alCambiar: () => void;
+  usarPropuesta: (b: Extract<Borrador, { tipo: 'propuesta' }>) => void;
+}) {
+  const { yo } = datos;
+  const abierto = !oculto;
+  const [turnos, setTurnos] = useState<Turno[]>(() => leer(yo));
+  const [texto, setTexto] = useState('');
+  const [pensando, setPensando] = useState(false);
+  const [fallo, setFallo] = useState('');
+  const campo = useRef<HTMLTextAreaElement>(null);
+  const boton = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const final = useRef<HTMLDivElement>(null);
+  const pendientes = datos.tareas.length + datos.tareasRetos.length;
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(claveDe(yo), JSON.stringify(turnos.slice(-40)));
+    } catch {
+      // Sin almacenamiento, la conversación dura lo que dure la página.
+    }
+  }, [turnos, yo]);
+  useEffect(() => {
+    if (abierto) final.current?.scrollIntoView({ block: 'nearest' });
+  }, [abierto, turnos.length, pensando]);
+
+  const abrir = () => {
+    mostrar(true);
+    requestAnimationFrame(() => campo.current?.focus());
+  };
+  const cerrar = () => {
+    mostrar(false);
+    requestAnimationFrame(() => boton.current?.focus());
+  };
+
+  async function preguntar(pregunta: string) {
+    const limpia = pregunta.trim();
+    if (!limpia || pensando) return;
+    const mia: Turno = { id: crypto.randomUUID(), de: 'yo', texto: limpia, borradores: [] };
+    setTurnos((t) => [...t, mia]);
+    setTexto('');
+    setFallo('');
+    setPensando(true);
+    try {
+      const r = await api.preguntar({ pantalla: ruta.slice(0, 120), mensajes: recortar([...turnos, mia]) });
+      const borradores = r.borradores.map((b) => ({ ...b, id: crypto.randomUUID() }));
+      setTurnos((t) => [...t, { id: crypto.randomUUID(), de: 'asistente', texto: r.texto, borradores }]);
+    } catch (e) {
+      // Lo escrito vuelve al campo para no perderlo.
+      setTurnos((t) => t.filter((x) => x.id !== mia.id));
+      setTexto(limpia);
+      setFallo(
+        (e instanceof ErrorZona && e.message) ||
+          'Ahora mismo no puedo contestar. Prueba otra vez en un momento o escribe a Landu desde tu reto o proyecto.',
+      );
+      if (e instanceof ErrorZona && e.estado === 401) alCambiar();
+    } finally {
+      setPensando(false);
+      // Mientras contestaba, la persona puede haberse puesto a escribir en otro sitio.
+      const foco = document.activeElement;
+      if (!foco || foco === document.body || panel.current?.contains(foco)) campo.current?.focus();
+    }
+  }
+  const enBorradores = (hacer: (l: Turno['borradores']) => Turno['borradores']) =>
+    setTurnos((l) => l.map((t) => ({ ...t, borradores: hacer(t.borradores) })));
+
+  return (
+    <>
+      <button type="button" ref={boton} className="asistente-abrir" hidden={abierto} onClick={abrir}>
+        <Icono de="destello" />
+        Pregunta al asistente
+      </button>
+      {/* Cerrado sigue en la página: no se pierde lo que se estaba escribiendo. */}
+      <aside
+        ref={panel}
+        className="asistente"
+        hidden={oculto}
+        aria-label="Asistente de Landu"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') cerrar();
+        }}
+        onClick={(e) => {
+          // En pantallas estrechas tapa la pantalla a la que lleva el enlace.
+          if ((e.target as Element).closest('a') && window.matchMedia('(max-width: 1100px)').matches) mostrar(false);
+        }}
+      >
+        <header>
+          <Icono de="destello" />
+          <h2>Asistente</h2>
+          {turnos.length ? (
+            <button type="button" className="enlace" onClick={() => setTurnos([])} disabled={pensando}>
+              Empezar de nuevo
+            </button>
+          ) : null}
+          <button type="button" className="cerrar" aria-label="Cerrar el asistente" onClick={cerrar}>
+            <Icono de="aspa" />
+          </button>
+        </header>
+        <div className="charla-asistente" role="log" aria-label="Conversación" tabIndex={0}>
+          <div className="turno">
+            <p>
+              Hola, {yo.persona.split(' ')[0]}.{' '}
+              {pendientes ? `Tienes ${cuantos(pendientes, 'cosa pendiente', 'cosas pendientes')}. ` : ''}
+              {yo.parte === 'cliente'
+                ? 'Puedo contarte cómo va todo, comparar propuestas o ayudarte a explicar un reto.'
+                : 'Puedo contarte cómo va todo, buscar retos y licitaciones o ayudarte con una propuesta.'}
+            </p>
+          </div>
+          {turnos.map((t) => (
+            <div key={t.id} className={t.de === 'yo' ? 'turno mio' : 'turno'}>
+              <span className="solo-lector">{t.de === 'yo' ? 'Tú: ' : 'Asistente: '}</span>
+              {t.de === 'yo' ? <p className="con-saltos">{t.texto}</p> : <TextoAsistente texto={t.texto} />}
+              {t.borradores.map((b) => (
+                <BorradorAsistente
+                  key={b.id}
+                  b={b}
+                  api={api}
+                  usarPropuesta={usarPropuesta}
+                  escribir={(texto) => enBorradores((l) => l.map((x) => (x.id === b.id ? { ...x, texto } : x)))}
+                  alEnviar={() => {
+                    enBorradores((l) => l.map((x) => (x.id === b.id ? { ...x, enviado: true } : x)));
+                    alCambiar();
+                  }}
+                  descartar={() => enBorradores((l) => l.filter((x) => x.id !== b.id))}
+                />
+              ))}
+            </div>
+          ))}
+          {pensando ? (
+            <p className="pensando" role="status">
+              <i />
+              <i />
+              <i />
+              <span>Mirando tus datos…</span>
+            </p>
+          ) : null}
+          {fallo ? (
+            <p className="aviso mal" role="alert">
+              {fallo}
+            </p>
+          ) : null}
+          {!pensando && !texto ? (
+            <div className="sugerencias">
+              {sugerencias(yo.parte, ruta)
+                .filter((s) => !turnos.some((t) => t.texto === s))
+                .map((s) => (
+                  <button key={s} type="button" onClick={() => void preguntar(s)}>
+                    {s}
+                  </button>
+                ))}
+            </div>
+          ) : null}
+          <div ref={final} />
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void preguntar(texto);
+          }}
+        >
+          <label htmlFor="pregunta-asistente" className="solo-lector">
+            Escribe al asistente
+          </label>
+          <textarea
+            id="pregunta-asistente"
+            ref={campo}
+            rows={2}
+            maxLength={MAXIMO_PREGUNTA}
+            placeholder="Escribe aquí"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return;
+              e.preventDefault();
+              void preguntar(texto);
+            }}
+          />
+          <button type="submit" className="boton" disabled={pensando || !texto.trim()}>
+            Preguntar
+          </button>
+          <p>Es una inteligencia artificial y puede equivocarse. No lee vuestros mensajes ni envía nada por ti.</p>
+        </form>
+      </aside>
+    </>
+  );
+}

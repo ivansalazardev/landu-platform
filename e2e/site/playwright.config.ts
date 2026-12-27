@@ -28,6 +28,12 @@ export default defineConfig({
       url: 'http://127.0.0.1:3202/',
     },
     {
+      // El modelo del asistente, también inventado.
+      command: 'pnpm tsx test/modelo-navegador.ts 3203',
+      cwd: '../../apps/api',
+      url: 'http://127.0.0.1:3203/',
+    },
+    {
       command: 'node dist/main-retos.js',
       cwd: '../../apps/api',
       url: 'http://127.0.0.1:3201/health',
@@ -38,6 +44,8 @@ export default defineConfig({
         PANEL_CLAVE: CLAVE_PRUEBA,
         LICITACIONES_CARGA: 'true',
         LICITACIONES_URL: 'http://127.0.0.1:3202',
+        ANTHROPIC_API_KEY: 'clave-inventada',
+        ASISTENTE_URL: 'http://127.0.0.1:3203',
       },
     },
     { command: 'pnpm next start -p 3200', cwd: '../../apps/site', url: 'http://127.0.0.1:3200' },

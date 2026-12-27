@@ -29,6 +29,8 @@ import { FamaService } from './fama.service';
 import { ProyectosRepo } from './proyectos.repo';
 import { RetosRepo } from './retos.repo';
 
+type Entrante = RetoEntrante & { clienteId?: string };
+
 /** Retos anónimos y propuestas. Lo que sale hacia una empresa pasa siempre por su vista: nunca el reto completo. */
 @Injectable()
 export class RetosZonaService {
@@ -50,6 +52,21 @@ export class RetosZonaService {
     return {
       retos: todos.flatMap((r) => this.ver(yo, r) ?? []).map((r) => resumirReto(r, yo.parte, ahora)),
       tareasRetos: todos.flatMap((r) => tareasReto(r, ahora)).filter((t) => t.empresaId === yo.empresaId),
+    };
+  }
+
+  /** Quién hay detrás de los retos que ve, aunque aún no pueda saberlo: para que no llegue a la IA dentro de un texto. */
+  async implicadas(yo: Yo): Promise<{ empresas: EmpresaRef[]; personas: string[] }> {
+    const suyos = (
+      await (yo.parte === 'cliente' ? this.repo.deCliente(yo.empresaId) : this.repo.deProveedor(yo.empresaId))
+    ).filter((r) => this.ver(yo, r));
+    const candidaturas = yo.parte === 'cliente' ? suyos.flatMap((r) => r.candidaturas) : [];
+    return {
+      empresas: [...suyos.map((r) => r.cliente), ...candidaturas.map((c) => c.proveedor)],
+      personas: [
+        ...candidaturas.flatMap((c) => c.propuestas.map((p) => p.persona)),
+        ...suyos.flatMap((r) => r.mensajes).flatMap((m) => (m.de === 'landu' ? [] : m.persona)),
+      ],
     };
   }
 
@@ -121,7 +138,7 @@ export class RetosZonaService {
   async panel() {
     const ahora = new Date();
     const retos = await this.repo.todos();
-    const { rows } = await this.db.pool.query<{ id: string; datos: RetoEntrante }>(
+    const { rows } = await this.db.pool.query<{ id: string; datos: Entrante }>(
       `SELECT e.id, e.datos FROM retos_entrantes e WHERE e.archivado_at IS NULL
          AND NOT EXISTS (SELECT 1 FROM retos r WHERE r.entrante_id = e.id) ORDER BY e.recibido_at DESC LIMIT 200`,
     );
@@ -130,6 +147,7 @@ export class RetosZonaService {
       tareasRetos: retos.flatMap((r) => tareasReto(r, ahora)).filter((t) => t.para === 'landu'),
       entrantes: rows.map(({ id, datos: d }): RetoEntranteResumen => ({
         id,
+        clienteId: d.clienteId ?? null,
         empresa: d.empresa,
         nombre: d.nombre,
         email: d.email,
@@ -158,11 +176,16 @@ export class RetosZonaService {
           'La ficha dice quién es el cliente. Quita el nombre de la empresa, correos, webs y teléfonos.',
         );
       if (a.entranteId) {
-        const { rows } = await c.query<{ datos: RetoEntrante }>(
+        const { rows } = await c.query<{ datos: Entrante }>(
           'SELECT e.datos FROM retos_entrantes e WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM retos WHERE entrante_id = e.id) FOR UPDATE',
           [a.entranteId],
         );
         if (!rows[0]) throw new ConflictException('Ese reto ya está abierto en la plataforma.');
+        const suyo = rows[0].datos.clienteId;
+        if (suyo && suyo !== a.clienteId)
+          throw new ConflictException(
+            `Este reto lo ha contado ${rows[0].datos.empresa} desde su zona. Elígela en la lista.`,
+          );
         if (!a.clienteId) {
           const { nombre, email } = rows[0].datos;
           const alta = await c.query(

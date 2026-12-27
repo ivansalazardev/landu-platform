@@ -15,6 +15,7 @@ import type {
   PlataformaPanel,
   ProyectoZona,
   RelacionZona,
+  RetoDesdeZona,
   Yo,
 } from '@landu/contracts';
 import {
@@ -36,11 +37,13 @@ import {
   type Accion,
   type AccionLandu,
   type Contexto,
+  type EmpresaRef,
   type Parte,
   type Proyecto,
 } from '@landu/core';
 import type { DbConnection } from '@landu/db';
-import { DB } from '../retos/retos.service';
+import { DB, RetosService } from '../retos/retos.service';
+import { HAY_ASISTENTE } from './marcas';
 import { AltasService } from './altas.service';
 import { avisosDeProyecto } from './avisos';
 import { AvisosService, huella, secreto } from './avisos.service';
@@ -60,6 +63,8 @@ export class ZonaService {
     @Inject(AltasService) private readonly altas: AltasService,
     @Inject(AvisosService) private readonly avisos: AvisosService,
     @Inject(FamaService) private readonly fama: FamaService,
+    @Inject(RetosService) private readonly entrantes: RetosService,
+    @Inject(HAY_ASISTENTE) private readonly hayAsistente: boolean,
   ) {}
 
   // ---------- Entrar ----------
@@ -110,6 +115,24 @@ export class ZonaService {
       reputacion: calcularReputacion(proyectos, yo.parte, ahora),
       ...(await this.retos.inicio(yo)),
       avisarRetos: await this.avisarRetos(yo),
+      asistente: this.hayAsistente,
+    };
+  }
+
+  /** Con quién trabaja y quién aparece en sus proyectos. */
+  async implicadas(yo: Yo): Promise<{ empresas: EmpresaRef[]; personas: string[] }> {
+    const proyectos = await this.repo.deEmpresas([yo.empresaId]);
+    return {
+      empresas: proyectos.flatMap((p) => [p.cliente, p.proveedor]),
+      personas: proyectos.flatMap((p) =>
+        [
+          p.firmas.cliente?.persona,
+          p.firmas.proveedor?.persona,
+          p.cancelacion?.persona,
+          ...p.mensajes.map((m) => (m.de === 'landu' ? null : m.persona)),
+          ...p.entregas.flatMap((e) => e.envios.map((v) => v.revisadoPor)),
+        ].flatMap((x) => x ?? []),
+      ),
     };
   }
 
@@ -129,6 +152,23 @@ export class ZonaService {
       yo.persona,
       avisarRetos,
     ]);
+  }
+
+  /** Un reto nuevo de una empresa que ya es cliente. Quién es lo sabe el servicio: no se le vuelve a preguntar. */
+  async contarReto(yo: Yo, { envioId, descripcion }: RetoDesdeZona): Promise<void> {
+    if (yo.parte !== 'cliente') throw new NotFoundException();
+    const { rows } = await this.db.pool.query<{ correo: string }>(
+      'SELECT correo FROM personas WHERE empresa_id = $1 AND nombre = $2 LIMIT 1',
+      [yo.empresaId, yo.persona],
+    );
+    await this.entrantes.guardarDeCliente(envioId, {
+      clienteId: yo.empresaId,
+      empresa: yo.empresa,
+      nombre: yo.persona,
+      email: rows[0]?.correo ?? '',
+      descripcion,
+    });
+    void this.entrantes.avisarPendientes();
   }
 
   async pagos(yo: Yo) {

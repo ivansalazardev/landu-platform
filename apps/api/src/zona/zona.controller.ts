@@ -24,13 +24,16 @@ import {
   ConfianzaSchema,
   EntrarZonaSchema,
   PedirEnlaceSchema,
+  PeticionAsistenteSchema,
   PeticionAccionSchema,
   PeticionLanduSchema,
   PeticionRetoLanduSchema,
   ResolverAltaSchema,
+  RetoDesdeZonaSchema,
   SolicitudAltaSchema,
 } from '@landu/contracts';
 import type { z } from 'zod';
+import { AsistenteService } from '../asistente/asistente.service';
 import { PanelService } from '../retos/panel.service';
 import { AltasService } from './altas.service';
 import { AvisosService } from './avisos.service';
@@ -58,6 +61,7 @@ export class ZonaController {
     @Inject(ZonaService) private readonly zona: ZonaService,
     @Inject(RetosZonaService) private readonly retos: RetosZonaService,
     @Inject(AvisosService) private readonly avisos: AvisosService,
+    @Inject(AsistenteService) private readonly asistente: AsistenteService,
     @Inject(COOKIE_SEGURA) private readonly segura: boolean,
   ) {}
 
@@ -128,6 +132,22 @@ export class ZonaController {
   async ajustar(@Headers('cookie') cookies: string | undefined, @Body() cuerpo: unknown): Promise<void> {
     const yo = await this.zona.quien(sesionDe(cookies));
     await this.zona.ajustar(yo, leer(AjustesSchema, cuerpo).avisarRetos);
+  }
+
+  @Post('asistente')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async preguntar(@Headers('cookie') cookies: string | undefined, @Body() cuerpo: unknown) {
+    const yo = await this.zona.quien(sesionDe(cookies));
+    return this.asistente.contestar(yo, leer(PeticionAsistenteSchema, cuerpo));
+  }
+
+  /** Un reto nuevo, contado desde dentro. Llega a Landu igual que los de la web. */
+  @Post('retos')
+  @HttpCode(204)
+  async contarReto(@Headers('cookie') cookies: string | undefined, @Body() cuerpo: unknown): Promise<void> {
+    const yo = await this.zona.quien(sesionDe(cookies));
+    await this.zona.contarReto(yo, leer(RetoDesdeZonaSchema, cuerpo));
   }
 
   @Get('retos/:id')

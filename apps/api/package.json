@@ -13,6 +13,7 @@
     "start:retos": "node dist/main-retos.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
     "@fastify/rate-limit": "^10.3.0",
     "@landu/contracts": "workspace:*",
     "@landu/core": "workspace:*",

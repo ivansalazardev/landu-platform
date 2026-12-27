@@ -163,7 +163,7 @@ Un saludo.`;
       <div className="ficha-edicion">
         <h2>{reto.empresa}</h2>
         <p className="contacto">
-          {reto.nombre}, <a href={`mailto:${reto.email}`}>{reto.email}</a>
+          {reto.nombre}, {reto.email ? <a href={`mailto:${reto.email}`}>{reto.email}</a> : 'sin correo'}
           {reto.telefono ? `, ${reto.telefono}` : ''}
         </p>
         <dl className="datos">

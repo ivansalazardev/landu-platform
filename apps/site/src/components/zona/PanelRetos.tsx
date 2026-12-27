@@ -173,7 +173,7 @@ function AbrirReto({
       : VACIA,
   );
   const [paraTodos, setParaTodos] = useState(true);
-  const [clienteId, setClienteId] = useState('');
+  const [clienteId, setClienteId] = useState(de?.clienteId ?? '');
   const [clienteNuevo, setClienteNuevo] = useState(de?.empresa ?? '');
   const [proponerAntes, setProponerAntes] = useState(enDosSemanas);
   return (

@@ -1,16 +1,21 @@
+import type { Borrador } from '@landu/contracts';
 import type { Propuesta } from '@landu/core';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { aCentimos, leerLineas, LINEA_VACIA, LineasEntrega, type Linea } from './LineasEntrega';
 
+/** La que escribe el asistente: sin importes ni fechas, que los pone siempre la persona. */
+export type Preparada = Extract<Borrador, { tipo: 'propuesta' }>;
 const enEuros = (cent: number) => String(cent / 100).replace('.', ',');
 
 export function FormPropuesta({
   previa,
+  preparada,
   enviar,
   cancelar,
   ocupado,
 }: {
   previa?: Propuesta;
+  preparada: Preparada | null;
   enviar: (p: Propuesta) => Promise<boolean>;
   cancelar: () => void;
   ocupado: boolean;
@@ -30,6 +35,24 @@ export function FormPropuesta({
     })) ?? [LINEA_VACIA],
   );
   const [error, setError] = useState('');
+  // Cambia los textos y respeta los importes y las fechas que ya estén puestos.
+  useEffect(() => {
+    if (!preparada) return;
+    const { solucion, parecido, condiciones, entregas } = preparada;
+    setF((f) => ({
+      ...f,
+      solucion,
+      parecido: parecido || f.parecido,
+      condiciones: condiciones || f.condiciones,
+    }));
+    setLineas((antes) =>
+      entregas.map((e, i) => {
+        const suya =
+          antes.find((l) => l.titulo === e.titulo) ?? (antes.length === entregas.length ? antes[i] : undefined);
+        return { ...(suya ?? LINEA_VACIA), titulo: e.titulo, criterios: e.criterios.join('\n') };
+      }),
+    );
+  }, [preparada]);
   const area = (clave: 'solucion' | 'parecido' | 'condiciones', etiqueta: string, filas: number, maximo: number) => (
     <div className="campo">
       <label htmlFor={clave}>{etiqueta}</label>

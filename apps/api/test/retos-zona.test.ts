@@ -225,12 +225,15 @@ test('del reto anónimo al acuerdo, contra PostgreSQL', async (t) => {
     const evaluar = { tipo: 'evaluar', candidaturaId: c1, vuelta: 1, resultado: 'presentada', motivo: '' };
     assert.equal((await decide(evaluar)).estado, 200);
     assert.equal((await decide(evaluar)).estado, 409);
+    // Si el primer aviso aún no ha salido, el segundo se junta con él: se espera para verlos por separado.
+    assert.deepEqual(await llegan(), [
+      'ana@nora.example: Tienes una propuesta nueva',
+      'marta@uno.example: El cliente ya puede ver tu propuesta',
+    ]);
     assert.equal((await decide({ ...evaluar, candidaturaId: c2 })).estado, 200);
     assert.deepEqual(await llegan(), [
       'ana@nora.example: Tienes una propuesta nueva',
-      'ana@nora.example: Tienes una propuesta nueva',
       'marta@dos.example: El cliente ya puede ver tu propuesta',
-      'marta@uno.example: El cliente ya puede ver tu propuesta',
     ]);
     const comparar = await ve(cliente);
     assert.deepEqual(

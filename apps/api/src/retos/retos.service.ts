@@ -30,6 +30,33 @@ export class RetosService {
     );
   }
 
+  /** El que cuenta un cliente desde su zona. Lo que no ha dicho se queda sin contestar. */
+  async guardarDeCliente(
+    envioId: string,
+    datos: Pick<RetoEntrante, 'empresa' | 'nombre' | 'email' | 'descripcion'> & { clienteId: string },
+  ): Promise<void> {
+    const vacio: Omit<RetoEntrante, 'envioId' | keyof typeof datos> = {
+      problema: 'otro',
+      intentos: '',
+      cifras: {},
+      costeAnualEur: null,
+      quienDecide: '',
+      presupuesto: '',
+      fechaDecision: '',
+      provincia: '',
+      sector: '',
+      plantilla: '',
+      yaComprometido: '',
+      telefono: '',
+      aceptaContacto: true,
+    };
+    await this.db.pool.query(
+      `INSERT INTO retos_entrantes (envio_id, problema, datos) VALUES ($1, $2, $3)
+       ON CONFLICT (envio_id) DO NOTHING`,
+      [envioId, vacio.problema, JSON.stringify({ ...vacio, ...datos })],
+    );
+  }
+
   /**
    * Avisa de los retos que aún no se han avisado. Un fallo del correo no pierde el reto:
    * queda pendiente y se reintenta. Dos servidores a la vez no avisan dos veces del mismo.

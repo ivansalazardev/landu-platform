@@ -1,6 +1,6 @@
 import type { RetoAbierto } from '@landu/contracts';
 import type { AccionReto, FichaReto, Parte, RetoZona } from '@landu/core';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
 import { fecha, SITUACION } from '@/lib/zona-textos';
 import { resumirReto } from '@landu/core';
@@ -8,7 +8,7 @@ import { CharlaReto } from './CharlaReto';
 import { Comparar } from './Comparar';
 import { Ir, type HacerReto } from './contexto';
 import { EnviarTexto } from './EnviarTexto';
-import { FormPropuesta } from './FormPropuesta';
+import { FormPropuesta, type Preparada } from './FormPropuesta';
 import { Marca, MarcaTop } from './Piezas';
 import { VerPropuesta } from './VerPropuesta';
 
@@ -18,12 +18,19 @@ export function Reto({
   parte,
   ir,
   alCambiar,
+  recarga,
+  preparada,
+  alUsarla,
 }: {
   api: ZonaApi;
   id: string;
   parte: Parte;
   ir: (ruta: string) => void;
   alCambiar: () => Promise<void>;
+  recarga: number;
+  /** La que ha dejado escrita el asistente para este reto. */
+  preparada: Preparada | null;
+  alUsarla: () => void;
 }) {
   const [z, setZ] = useState<RetoAbierto | null>(null);
   const [aviso, setAviso] = useState('');
@@ -40,7 +47,7 @@ export function Reto({
       );
     }
   }, [api, id]);
-  useEffect(() => void cargar(), [cargar]);
+  useEffect(() => void cargar(), [cargar, recarga]);
 
   async function hacer(a: AccionReto): Promise<boolean> {
     setOcupado(true);
@@ -89,7 +96,11 @@ export function Reto({
         ) : null}
         {r.proyectoId ? <Ir a={`proyectos/${r.proyectoId}`}>Abrir el proyecto</Ir> : null}
       </div>
-      {parte === 'cliente' ? <DelCliente {...props} /> : <DelProveedor {...props} />}
+      {parte === 'cliente' ? (
+        <DelCliente {...props} />
+      ) : (
+        <DelProveedor {...props} preparada={preparada} alUsarla={alUsarla} />
+      )}
     </>
   );
 }
@@ -214,9 +225,26 @@ function Cerrar({ hacer, ocupado }: { hacer: HacerReto; ocupado: boolean }) {
   );
 }
 
-function DelProveedor({ z, hacer, ocupado, error }: Props) {
+function DelProveedor({
+  z,
+  hacer,
+  ocupado,
+  error,
+  preparada,
+  alUsarla,
+}: Props & { preparada: Preparada | null; alUsarla: () => void }) {
   const { reto: r } = z;
   const [abre, setAbre] = useState<'propuesta' | 'no' | null>(null);
+  const formulario = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!preparada) return;
+    setAbre('propuesta');
+    requestAnimationFrame(() => formulario.current?.scrollIntoView({ block: 'start' }));
+  }, [preparada]);
+  const cerrar = () => {
+    setAbre(null);
+    alUsarla();
+  };
   const mia = r.candidaturas[0];
   const ultima = mia?.propuestas.at(-1);
   const e = ultima?.evaluacion;
@@ -249,16 +277,19 @@ function DelProveedor({ z, hacer, ocupado, error }: Props) {
       ) : null}
       {error}
       {abre === 'propuesta' ? (
-        <FormPropuesta
-          previa={ultima}
-          ocupado={ocupado}
-          cancelar={() => setAbre(null)}
-          enviar={async (propuesta) => {
-            const bien = await hacer({ tipo: 'proponer', propuesta });
-            if (bien) setAbre(null);
-            return bien;
-          }}
-        />
+        <div ref={formulario}>
+          <FormPropuesta
+            previa={ultima}
+            preparada={preparada}
+            ocupado={ocupado}
+            cancelar={cerrar}
+            enviar={async (propuesta) => {
+              const bien = await hacer({ tipo: 'proponer', propuesta });
+              if (bien) cerrar();
+              return bien;
+            }}
+          />
+        </div>
       ) : null}
       {abre === 'no' ? (
         <EnviarTexto

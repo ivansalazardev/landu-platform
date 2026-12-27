@@ -73,7 +73,7 @@ export function redactarAviso(reto: RetoEntrante, recibido: Date): Aviso {
       '',
       ...lineas.map(([k, v]) => `${k}: ${v || 'sin contestar'}`),
     ].join('\n'),
-    responderA: { name: reto.nombre, address: reto.email },
+    responderA: reto.email ? { name: reto.nombre, address: reto.email } : undefined,
   };
 }
 
