@@ -57,15 +57,12 @@ test('un reto entero: ficha anónima, propuestas evaluadas, comparación y elecc
     await expect(p.getByText('Cliente confidencial')).toBeVisible();
     expect(await p.content()).not.toContain(CLIENTE);
     await p.getByRole('button', { name: 'Preparar una propuesta' }).click();
-    await p.getByLabel(/Qué haríais/).fill('Leemos cada correo y dejamos el pedido creado. Escríbeme a yo@example.com');
+    await p.getByLabel(/Qué haríais/).fill('Leemos cada correo y dejamos el pedido creado. Más en yo@example.com');
     await p.getByLabel('Nombre', { exact: true }).fill('Lectura en marcha');
     await p.getByLabel('Importe en euros, sin IVA').fill(i ? '4.000' : '12.000');
     await p.getByLabel('Fecha', { exact: true }).fill('2099-01-15');
     await p.getByLabel(/Se da por buena si/).fill('Lee 9 de cada 10 pedidos');
     await p.getByLabel(/Cuota al mes/).fill(i ? '100' : '');
-    await p.getByRole('button', { name: 'Enviar a Landu' }).click();
-    await expect(p.locator('.aviso.mal')).toContainText('Quita un correo');
-    await p.getByLabel(/Qué haríais/).fill('Leemos cada correo y dejamos el pedido creado.');
     await p.getByRole('button', { name: 'Enviar a Landu' }).click();
     await expect(p.getByText('Landu la está evaluando')).toBeVisible();
   }
@@ -95,6 +92,8 @@ test('un reto entero: ficha anónima, propuestas evaluadas, comparación y elecc
   await revisar(cliente, 'pregunta sin propuestas');
   for (const nombre of EQUIPOS) {
     const caja = enMesa.getByRole('article', { name: nombre });
+    // El proveedor puede dejar sus datos: Landu lo ve antes de pasarla.
+    await expect(caja).toContainText('Lleva un correo');
     await caja.getByRole('button', { name: 'Presentar al cliente' }).click();
     await expect(caja.getByText('Presentada al cliente')).toBeVisible();
   }

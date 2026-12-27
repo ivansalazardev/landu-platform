@@ -79,8 +79,13 @@ export class RetosZonaService {
     const reto = r && this.ver(yo, r);
     if (!r || !reto) throw new NotFoundException();
     if (yo.parte === 'proveedor') {
-      const cliente = (await this.fama.publicas([r.cliente.id], 'cliente'))(r.cliente.id).nivel;
-      return { reto, cliente, proveedores: {}, puedeProponer: puedeProponer(reto, reto.candidaturas[0], new Date()) };
+      const clienteTop = (await this.fama.publicas([r.cliente.id], 'cliente'))(r.cliente.id).top;
+      return {
+        reto,
+        clienteTop,
+        proveedoresTop: [],
+        puedeProponer: puedeProponer(reto, reto.candidaturas[0], new Date()),
+      };
     }
     const visibles = new Set(reto.candidaturas.map((c) => c.id));
     const suyos = r.candidaturas.filter((c) => visibles.has(c.id));
@@ -90,9 +95,9 @@ export class RetosZonaService {
     );
     return {
       reto,
-      cliente: null,
+      clienteTop: false,
       puedeProponer: false,
-      proveedores: Object.fromEntries(suyos.map((c) => [c.id, publicas(c.proveedor.id).nivel])),
+      proveedoresTop: suyos.filter((c) => publicas(c.proveedor.id).top).map((c) => c.id),
     };
   }
 

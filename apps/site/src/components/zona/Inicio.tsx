@@ -1,5 +1,5 @@
 import type { InicioZona } from '@landu/contracts';
-import { NIVEL, cuantos, nota, plazo, QUE_RETO, tareaEn } from '@/lib/zona-textos';
+import { TOP, cuantos, nota, plazo, QUE_RETO, tareaEn } from '@/lib/zona-textos';
 import { Ir } from './contexto';
 import { Emblema, Icono, Marca, Vacio } from './Piezas';
 import { TarjetaProyecto } from './Proyectos';
@@ -14,14 +14,10 @@ export function Inicio({ datos: { yo, tareas, proyectos, tareasRetos, retos, rep
     <>
       <h1>Hola, {yo.persona.split(' ')[0]}</h1>
       <Ir a="perfil" className="marcador">
-        <Emblema nivel={r.nivel} progreso={r.siguiente?.progreso ?? null} tamano={84} />
-        <span className="marcador-nivel">
-          <b>{NIVEL[yo.parte][r.nivel]}</b>
-          <span>
-            {r.siguiente
-              ? `${r.siguiente.progreso} % del camino a «${NIVEL[yo.parte][r.siguiente.nivel]}»`
-              : 'El nivel más alto'}
-          </span>
+        <Emblema progreso={r.camino?.progreso ?? null} tamano={84} />
+        <span className="marcador-top">
+          <b>{r.camino ? `Tu camino a ${TOP}` : `Eres ${TOP}`}</b>
+          <span>{r.camino ? `Llevas el ${r.camino.progreso} %` : 'Cumples todo lo que hace falta'}</span>
         </span>
         <span className="dato">
           <b>{r.nota === null ? '–' : nota(r.nota)}</b>

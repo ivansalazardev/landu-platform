@@ -30,17 +30,17 @@ const PASOS: [string, string][] = [
   ],
   [
     'El cliente elige',
-    'Entonces sabéis quién es cada uno y tu propuesta se convierte en el acuerdo, sin volver a escribirla.',
+    'Entonces sabes qué empresa es y tu propuesta se convierte en el acuerdo, sin volver a escribirla.',
   ],
 ];
 const DUDAS: [string, string][] = [
   [
     '¿Por qué no se dice qué empresa es?',
-    'Contar un problema interno es delicado, y muchas empresas solo lo hacen si nadie sabe que es suyo. Tampoco el cliente sabe quién eres tú hasta que elige: compara soluciones, no nombres.',
+    'Contar un problema interno es delicado, y muchas empresas solo lo hacen si nadie sabe que es suyo. Lo sabrás si el cliente elige tu propuesta.',
   ],
   [
     '¿Qué pasa después de firmar?',
-    'Las entregas, las incidencias y las valoraciones se llevan en Landu. Quien cumple mejora su nivel, y el cliente ve ese nivel cuando compara propuestas.',
+    'Las entregas, las incidencias y las valoraciones se llevan en Landu. Quien mejor trabaja gana la distinción Top Landu: seis valoraciones en un año con una media de 4,4 o más, el 90 % de las entregas a tiempo y ninguna incidencia sin solución por su parte. El cliente la ve cuando compara propuestas.',
   ],
   [
     '¿También para software propio?',

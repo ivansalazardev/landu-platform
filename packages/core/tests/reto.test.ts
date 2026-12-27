@@ -4,6 +4,7 @@ import {
   actuarReto,
   acuerdoDe,
   pistas,
+  seIdentifica,
   presentada,
   primerAnoCent,
   reabrir,
@@ -173,11 +174,24 @@ test('nada de lo que sale del servicio dice quién es quién hasta que se elige'
   assert.equal(g.ve(TRES), null, 'ya no está disponible');
 });
 
+test('el proveedor puede decir quién es, y Landu lo ve antes de pasarlo al cliente', () => {
+  const g = abierto();
+  const firmada = propuesta({ solucion: 'En Equipo Uno lo hacemos', parecido: 'Ver equipo.com o ana@equipo.com' });
+  assert.deepEqual(seIdentifica(firmada, 'Equipo Uno SL'), ['correo', 'web', 'nombre']);
+  assert.deepEqual(seIdentifica(propuesta(), 'Equipo Uno SL'), []);
+  g.hace(UNO, { tipo: 'proponer', propuesta: firmada });
+  g.hace(UNO, { tipo: 'mensaje', candidaturaId: null, texto: 'Soy Ana, de Equipo Uno: 600 12 34 56' });
+  assert.deepEqual(g.ve(CLIENTE)!.candidaturas, []);
+  assert.deepEqual(g.ve(CLIENTE)!.mensajes, []);
+  g.evalua('presentada');
+  assert.match(JSON.stringify(g.ve(CLIENTE)), /En Equipo Uno lo hacemos/);
+  // El reto sigue sin decir de quién es.
+  assert.equal(g.ve(UNO)!.cliente.nombre, 'Cliente confidencial');
+});
+
 test('Landu evalúa antes de que el cliente vea la propuesta', () => {
   const g = abierto();
   assert.equal(resumirReto(g.ve(UNO)!, 'proveedor', g.ahora).situacion, 'disponible');
-  g.no(UNO, { tipo: 'proponer', propuesta: propuesta({ parecido: 'Ver equipo.com' }) }, /dirección web/);
-  g.no(UNO, { tipo: 'proponer', propuesta: propuesta({ solucion: 'En Equipo Uno lo hacemos' }) }, /nombre/);
   g.no(UNO, { tipo: 'proponer', propuesta: propuesta({ entregas: [] }) }, /al menos una/);
   const [a, b] = propuesta().entregas as [Propuesta['entregas'][0], Propuesta['entregas'][0]];
   g.no(UNO, { tipo: 'proponer', propuesta: propuesta({ entregas: [b, a] }) }, /orden de fecha/);

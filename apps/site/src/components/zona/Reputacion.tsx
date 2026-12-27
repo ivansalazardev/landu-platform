@@ -12,7 +12,7 @@ import {
   INCIDENCIA,
   LOGRO,
   mesCorto,
-  NIVEL,
+  TOP,
   nota,
   requisito,
   TIPO,
@@ -78,26 +78,24 @@ export function Reputacion({ api, datos: { yo, reputacion: r } }: { api: ZonaApi
       ) : null}
       {proveedor ? <Relaciones api={api} parte="proveedor" /> : null}
       <p className="nota-pie">
-        La nota y los porcentajes cuentan el último año. Los demás ven tu nivel y, a partir de tres valoraciones, tu
-        nota y tus plazos. Las opiniones y las incidencias solo las ves tú.
+        La nota y los porcentajes cuentan el último año. Los demás ven si eres {TOP} y, a partir de tres valoraciones,
+        tu nota y tus plazos. Las opiniones y las incidencias solo las ves tú.
       </p>
     </>
   );
 }
 
 function Cabecera({ r }: { r: Datos }) {
-  const nombres = NIVEL[r.parte];
   return (
-    <section aria-label="Tu nivel y tu nota" className="reputacion">
-      <div className="nivel">
-        <Emblema nivel={r.nivel} progreso={r.siguiente?.progreso ?? null} />
+    <section aria-label={`${TOP} y tu nota`} className="reputacion">
+      <div className="hacia-top">
+        <Emblema progreso={r.camino?.progreso ?? null} />
         <div>
-          <span>Tu nivel</span>
-          <h2>{nombres[r.nivel]}</h2>
+          <h2>{r.camino ? `Tu camino a ${TOP}` : `Eres ${TOP}`}</h2>
           <p>
-            {r.siguiente
-              ? `Llevas el ${r.siguiente.progreso} % del camino a «${nombres[r.siguiente.nivel]}».`
-              : 'Es el nivel más alto. Se mantiene cumpliendo lo mismo cada año.'}
+            {r.camino
+              ? `Llevas el ${r.camino.progreso} %. Es la distinción de quienes mejor trabajan en Landu, y ${r.parte === 'proveedor' ? 'los clientes la ven junto a tus propuestas' : 'los proveedores la ven en tus retos'}.`
+              : `${r.parte === 'proveedor' ? 'Los clientes lo ven junto a tus propuestas' : 'Los proveedores lo ven en tus retos'}. Se mantiene mientras cumplas lo mismo en el último año.`}
           </p>
         </div>
       </div>
@@ -121,11 +119,11 @@ function Cabecera({ r }: { r: Datos }) {
           </>
         )}
       </div>
-      {r.siguiente ? (
+      {r.camino ? (
         <div className="subir">
-          <h3>Para llegar a «{nombres[r.siguiente.nivel]}»</h3>
+          <h3>Lo que hace falta</h3>
           <ul>
-            {r.siguiente.requisitos.map((q) => (
+            {r.camino.requisitos.map((q) => (
               <li key={q.que} className={q.cumple ? 'si' : ''}>
                 <span className="fila">
                   <span>
@@ -346,7 +344,7 @@ function Relaciones({ api, parte }: { api: ZonaApi; parte: Datos['parte'] }) {
             {deConfianza.map((r) => (
               <li key={r.empresa.id}>
                 <b className="titulo">{r.empresa.nombre}</b>
-                <Fama de={r.reputacion} parte={cliente ? 'proveedor' : 'cliente'} />
+                <Fama de={r.reputacion} />
                 <span>
                   {cuantos(r.proyectos, 'proyecto', 'proyectos')} contigo desde {new Date(r.desde).getFullYear()}
                   {r.tuNota === null ? '' : `. Tu nota: ${nota(r.tuNota)}`}

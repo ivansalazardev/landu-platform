@@ -119,15 +119,14 @@ function sinPistas(textos: string[], nombres: string[]): void {
   const halladas = pistas(textos.join('\n'), nombres);
   exige(
     !halladas.length,
-    `Quita ${halladas.map((p) => PISTA[p]).join(' y ')}: hasta que se elige una propuesta, ninguno sabe quién es el otro.`,
+    `Quita ${halladas.map((p) => PISTA[p]).join(' y ')}: hasta que se elige una propuesta no se dice qué empresa hay detrás del reto.`,
   );
 }
-const textosDe = (p: Propuesta) => [
-  p.solucion,
-  p.parecido,
-  p.condiciones,
-  ...p.entregas.flatMap((e) => [e.titulo, ...e.criterios]),
-];
+/** Lo que en una propuesta dice quién es el proveedor. Se admite: solo sirve para que Landu lo sepa al evaluarla. */
+export const seIdentifica = (p: Propuesta, proveedor: string): Pista[] =>
+  pistas([p.solucion, p.parecido, p.condiciones, ...p.entregas.flatMap((e) => [e.titulo, ...e.criterios])].join('\n'), [
+    proveedor,
+  ]);
 export const textosFicha = (f: FichaReto) => [f.titulo, f.descripcion, f.alcance, f.sector, f.zona, f.presupuesto];
 
 const CAMBIADO = 'Ha cambiado mientras lo mirabas. Revísalo y vuelve a intentarlo.';
@@ -221,7 +220,6 @@ export function actuarReto(r: RetoZona, quien: Quien, accion: AccionReto | Accio
         'Las entregas van por orden de fecha.',
       );
       exige(totalCent(accion.propuesta) + cuotaMesCent > 0, 'Pon el precio.');
-      sinPistas(textosDe(accion.propuesta), [c.proveedor.nombre]);
       c.rechazo = null;
       c.propuestas.push({
         ...accion.propuesta,
@@ -288,7 +286,8 @@ export function actuarReto(r: RetoZona, quien: Quien, accion: AccionReto | Accio
             presentada(c) || n.mensajes.some((m) => m.candidaturaId === hilo && m.paso === 'pasado'),
             'Ese proveedor no participa en este reto.',
           );
-        sinPistas([accion.texto], [quien.parte === 'cliente' ? n.cliente.nombre : c.proveedor.nombre]);
+        // El proveedor puede decir quién es: antes de llegar al cliente lo lee Landu. El cliente, no.
+        if (quien.parte === 'cliente') sinPistas([accion.texto], [n.cliente.nombre]);
       }
       n.mensajes.push({
         id: ctx.nuevoId(),

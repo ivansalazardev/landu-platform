@@ -220,7 +220,7 @@ test('la zona privada contra PostgreSQL', async (t) => {
     z = await bien(proveedor, suya);
     assert.equal(z.proyecto.valoraciones.cliente?.comentario, 'Secreto de momento');
     const { reputacion } = (await proveedor('GET', '/inicio')).cuerpo as InicioZona;
-    assert.deepEqual([reputacion.nota, reputacion.nivel, reputacion.mes.resueltas], [4.7, 'nuevo', 1]);
+    assert.deepEqual([reputacion.nota, reputacion.top, reputacion.mes.resueltas], [4.7, false, 1]);
     assert.equal(z.otra.nota, null, 'con una valoración, la nota no se enseña a los demás');
 
     // De confianza: solo con quien se ha trabajado.

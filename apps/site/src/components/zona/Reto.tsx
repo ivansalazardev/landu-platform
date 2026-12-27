@@ -2,14 +2,14 @@ import type { RetoAbierto } from '@landu/contracts';
 import type { AccionReto, FichaReto, Parte, RetoZona } from '@landu/core';
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
-import { fecha, NIVEL, SITUACION } from '@/lib/zona-textos';
+import { fecha, SITUACION } from '@/lib/zona-textos';
 import { resumirReto } from '@landu/core';
 import { CharlaReto } from './CharlaReto';
 import { Comparar } from './Comparar';
 import { Ir, type HacerReto } from './contexto';
 import { EnviarTexto } from './EnviarTexto';
 import { FormPropuesta } from './FormPropuesta';
-import { Marca } from './Piezas';
+import { Marca, MarcaTop } from './Piezas';
 import { VerPropuesta } from './VerPropuesta';
 
 export function Reto({
@@ -227,12 +227,11 @@ function DelProveedor({ z, hacer, ocupado, error }: Props) {
     <>
       <div className="con-quien quien-es">
         <b>{r.cliente.nombre}</b>
-        {z.cliente ? <Marca tono={z.cliente === 'nuevo' ? 'neutro' : 'bien'}>{NIVEL.cliente[z.cliente]}</Marca> : null}
+        {z.clienteTop ? <MarcaTop /> : null}
       </div>
       {elegido ? null : (
         <p className="nota-pie">
-          Sabrás qué empresa es si elige tu propuesta. Hasta entonces, no pongas nombres, correos, teléfonos ni webs:
-          tampoco sabe quién eres tú.
+          Landu revisa tu propuesta y se la pasa al cliente. Sabrás qué empresa es si elige la tuya.
         </p>
       )}
       <Ficha r={r} />

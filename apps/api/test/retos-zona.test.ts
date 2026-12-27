@@ -207,11 +207,10 @@ test('del reto anónimo al acuerdo, contra PostgreSQL', async (t) => {
 
     // Proponen los dos. Landu evalúa antes de que llegue al cliente.
     const conWeb = { ...PROPUESTA, parecido: 'Está en equipouno.com' };
-    const rechazo = await hace(equipoUno, { tipo: 'proponer', propuesta: conWeb });
-    assert.deepEqual([rechazo.estado, /dirección web/.test(rechazo.cuerpo.message)], [409, true]);
     assert.equal((await hace(cliente, { tipo: 'proponer', propuesta: PROPUESTA })).estado, 409);
     assert.equal((await hace(equipoUno, { tipo: 'evaluar' })).estado, 400, 'evaluar no es cosa suya');
-    assert.equal((await hace(equipoUno, { tipo: 'proponer', propuesta: PROPUESTA })).estado, 200);
+    // El proveedor puede dejar su web: Landu decide si la pasa.
+    assert.equal((await hace(equipoUno, { tipo: 'proponer', propuesta: conWeb })).estado, 200);
     const cara = { ...PROPUESTA, cuotaMesCent: 0 };
     assert.equal((await hace(equipoDos, { tipo: 'proponer', propuesta: cara })).estado, 200);
     assert.equal(JSON.stringify(await ve(equipoDos)).includes('Equipo Uno'), false, 'no se ven entre ellos');
@@ -241,9 +240,9 @@ test('del reto anónimo al acuerdo, contra PostgreSQL', async (t) => {
         { id: '', nombre: 'Proveedor B' },
       ],
     );
-    // Solo el nivel: la nota exacta o cuántas valoraciones tiene dirían quién es a quien ya lo conoce.
-    assert.deepEqual(comparar.proveedores, { [c1]: 'nuevo', [c2]: 'nuevo' });
-    assert.equal((await ve(equipoUno)).cliente, 'nuevo');
+    // Solo si es Top Landu: la nota exacta o cuántas valoraciones tiene dirían quién es a quien ya lo conoce.
+    assert.deepEqual(comparar.proveedoresTop, []);
+    assert.equal((await ve(equipoUno)).clienteTop, false);
     for (const secreto of ['Equipo Uno', 'Marta', 'uno.example'])
       assert.equal(JSON.stringify(comparar).includes(secreto), false, secreto);
 

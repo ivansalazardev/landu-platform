@@ -81,8 +81,8 @@ export function Retos({ datos, api }: { datos: InicioZona; api: ZonaApi }) {
     <>
       <h1>Retos</h1>
       <p className="entradilla">
-        Los publican empresas que buscan proveedor. Landu evalúa cada propuesta antes de enseñársela al cliente, y
-        ninguno sabe quién es el otro hasta que elige.
+        Los publican empresas que buscan proveedor. Landu evalúa cada propuesta antes de pasársela al cliente. Si elige
+        la tuya, sabrás qué empresa es.
       </p>
       <section aria-label="Abiertos">
         <h2>Abiertos</h2>

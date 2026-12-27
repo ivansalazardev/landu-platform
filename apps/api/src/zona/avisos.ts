@@ -121,7 +121,7 @@ export function avisosDeReto(antes: RetoZona | null, r: RetoZona, ahora: Date, d
       pon(
         m.de === 'cliente' ? cliente : { empresaId: proveedor! },
         'No hemos pasado tu mensaje',
-        ' Escríbelo sin datos que digan quién eres.',
+        m.de === 'cliente' ? ' Escríbelo sin datos que digan quién eres.' : ' Si hace falta, escríbelo de otra manera.',
       );
     else if (proveedor) pon(m.de === 'cliente' ? { empresaId: proveedor } : cliente, 'Tienes un mensaje nuevo');
     else pon(m.de === 'landu' ? cliente : 'landu', 'Tienes un mensaje nuevo');

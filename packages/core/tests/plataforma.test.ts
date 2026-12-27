@@ -281,9 +281,9 @@ function historial(cuantos: number, nota: (i: number) => number, cliente = (i: n
 }
 const HOY = new Date('2027-01-25T10:00:00Z');
 
-test('sin historial no hay nota ni nivel, y con menos de tres valoraciones no se enseña a otros', () => {
+test('sin historial no hay nota ni distinción, y con menos de tres valoraciones no se enseña a otros', () => {
   const vacia = calcularReputacion([], 'proveedor', HOY);
-  assert.deepEqual([vacia.nota, vacia.nivel, vacia.faltan, vacia.aTiempo.porcentaje], [null, 'nuevo', 3, null]);
+  assert.deepEqual([vacia.nota, vacia.top, vacia.faltan, vacia.aTiempo.porcentaje], [null, false, 3, null]);
   assert.equal(vacia.tendencia.length, 6);
   assert.deepEqual([vacia.tendencia[0]!.mes, vacia.tendencia[5]!.mes], ['2026-08', '2027-01']);
 
@@ -292,37 +292,36 @@ test('sin historial no hay nota ni nivel, y con menos de tres valoraciones no se
     'proveedor',
     HOY,
   );
-  assert.deepEqual([dos.nota, dos.nivel, dos.faltan], [5, 'nuevo', 1]);
-  assert.deepEqual(publica(dos), { nota: null, valoraciones: 2, nivel: 'nuevo', aTiempo: null });
+  assert.deepEqual([dos.nota, dos.top, dos.faltan], [5, false, 1]);
+  assert.deepEqual(publica(dos), { nota: null, valoraciones: 2, top: false, aTiempo: null });
 });
 
-test('el nivel sube con todos los requisitos y dice qué falta', () => {
+test('se es Top Landu cumpliéndolo todo a la vez, y se dice qué falta', () => {
   const r = calcularReputacion(
     historial(6, (i) => (i < 4 ? 4 : 5)),
     'proveedor',
     HOY,
   );
   assert.equal(r.nota, 4.3, 'se redondea hacia abajo');
-  assert.equal(r.nivel, 'fiable');
-  assert.equal(r.siguiente!.nivel, 'destacado');
+  assert.equal(r.top, false);
   assert.deepEqual(
-    r.siguiente!.requisitos.filter((q) => !q.cumple).map((q) => q.que),
+    r.camino!.requisitos.filter((q) => !q.cumple).map((q) => q.que),
     ['nota'],
   );
-  assert.ok(r.siguiente!.progreso > 90 && r.siguiente!.progreso < 100);
+  assert.ok(r.camino!.progreso > 90 && r.camino!.progreso < 100);
   const tope = calcularReputacion(
-    historial(12, () => 5),
+    historial(6, () => 5),
     'proveedor',
     HOY,
   );
-  assert.deepEqual([tope.nivel, tope.siguiente], ['referente', null]);
+  assert.deepEqual([tope.top, tope.camino], [true, null]);
   // Pasado un año, la nota deja de contar y hay que volver a ganarla.
   const despues = calcularReputacion(
     historial(12, () => 5),
     'proveedor',
     new Date('2028-03-01T10:00:00Z'),
   );
-  assert.deepEqual([despues.nivel, despues.nota], ['nuevo', null]);
+  assert.deepEqual([despues.top, despues.nota], [false, null]);
   assert.equal(despues.logros.find((l) => l.id === 'pleno')!.conseguido, true, 'los logros no se pierden');
 });
 
@@ -368,7 +367,7 @@ test('las incidencias del mes, las que siguen abiertas y las que no se resolvier
     r.sinSolucion.map((i) => i.id),
     [sinArreglo],
   );
-  assert.equal(r.siguiente!.requisitos.find((q) => q.que === 'sin_solucion')!.cumple, false);
+  assert.equal(r.camino!.requisitos.find((q) => q.que === 'sin_solucion')!.cumple, false);
   // Meses después sigue contando como abierta aunque ya no sea del mes.
   const luego = calcularReputacion([g.p], 'proveedor', new Date('2027-06-01T10:00:00Z'));
   assert.equal(luego.mes.abiertas, 0);

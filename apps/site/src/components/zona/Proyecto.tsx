@@ -97,7 +97,7 @@ export function Proyecto({
       <h1>{p.titulo}</h1>
       <div className="con-quien">
         <b>Con {p[otra].nombre}</b>
-        <Fama de={z.otra} parte={otra} />
+        <Fama de={z.otra} />
         {cancelado(p) ? <Marca tono="neutro">Cancelado</Marca> : null}
       </div>
       <nav ref={pestanas} className="pestanas" aria-label="Partes del proyecto">

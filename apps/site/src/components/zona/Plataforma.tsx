@@ -270,7 +270,7 @@ export function Plataforma({
                           {e.correos.length ? `. Correos: ${e.correos.join(', ')}` : ''}
                         </span>
                       </span>
-                      <Fama de={e.reputacion} parte={e.parte} />
+                      <Fama de={e.reputacion} />
                     </div>
                     <Acceso crear={(acceso) => api.crearAcceso(sesion, e.id, acceso)} alFallar={fallo} />
                   </li>

@@ -1,7 +1,5 @@
-import type { Nivel, Parte } from '@landu/core';
-import { NIVELES } from '@landu/core';
 import type { CSSProperties, ReactNode } from 'react';
-import { NIVEL, nota as textoNota, type Tono } from '@/lib/zona-textos';
+import { TOP, nota as textoNota, type Tono } from '@/lib/zona-textos';
 
 const TRAZOS = {
   casa: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
@@ -44,9 +42,9 @@ export function Estrellas({ nota }: { nota: number }) {
   );
 }
 
-/** Emblema del nivel: un prisma con tantas caras encendidas como niveles ganados, y el avance alrededor. */
-export function Emblema({ nivel, progreso, tamano = 132 }: { nivel: Nivel; progreso: number | null; tamano?: number }) {
-  const n = NIVELES.indexOf(nivel);
+/** Un prisma que se enciende según se avanza, con el avance alrededor. Sin `progreso`, ya es Top Landu. */
+export function Emblema({ progreso, tamano = 132 }: { progreso: number | null; tamano?: number }) {
+  const n = progreso === null ? 3 : Math.floor(progreso / 34);
   const vuelta = 2 * Math.PI * 54;
   const parte = progreso === null ? 1 : progreso / 100;
   return (
@@ -67,14 +65,10 @@ export function Emblema({ nivel, progreso, tamano = 132 }: { nivel: Nivel; progr
   );
 }
 
-/** Nota y nivel de la otra parte, tal como los ven los demás. */
-export function Fama({
-  de,
-  parte,
-}: {
-  de: { nota: number | null; valoraciones: number; nivel: Nivel; aTiempo: number | null };
-  parte: Parte;
-}) {
+export const MarcaTop = () => <span className="sello top">{TOP}</span>;
+
+/** Nota de la otra parte, tal como la ven los demás. Quien no es Top Landu no lleva ninguna etiqueta. */
+export function Fama({ de }: { de: { nota: number | null; valoraciones: number; top: boolean } }) {
   return (
     <p className="fama">
       {de.nota === null ? (
@@ -85,7 +79,7 @@ export function Fama({
           <span>{de.valoraciones} valoraciones</span>
         </>
       )}
-      <Marca tono={de.nivel === 'nuevo' ? 'neutro' : 'bien'}>{NIVEL[parte][de.nivel]}</Marca>
+      {de.top ? <MarcaTop /> : null}
     </p>
   );
 }

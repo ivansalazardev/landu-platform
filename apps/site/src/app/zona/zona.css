@@ -190,6 +190,11 @@
   background: #fcebd5;
   color: #7a3d04;
 }
+.sello.top {
+  background: var(--noche);
+  color: #8ff0d0;
+  white-space: nowrap;
+}
 .sello.mal {
   background: #fae1e1;
   color: #832020;
@@ -300,10 +305,10 @@
   text-decoration: none;
   line-height: 1.35;
 }
-.marcador-nivel {
+.marcador-top {
   display: grid;
 }
-.marcador-nivel b {
+.marcador-top b {
   color: #fff;
   font: 600 1.5rem/1.2 var(--titular);
 }
@@ -414,16 +419,16 @@
   background: var(--noche);
   color: #c3d2d4;
 }
-.nivel {
+.hacia-top {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 16px 26px;
 }
-.nivel > div {
+.hacia-top > div {
   flex: 1 1 200px;
 }
-.zona .nivel h2 {
+.zona .hacia-top h2 {
   margin-block: 2px 8px;
   color: #fff;
   font-size: 2.2rem;

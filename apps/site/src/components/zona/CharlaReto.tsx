@@ -30,7 +30,11 @@ export function CharlaReto({
               <span>
                 {m.persona}. {fechaHora(m.at)}
                 {m.paso === 'pendiente' ? '. Landu lo lee antes de pasarlo' : ''}
-                {m.paso === 'retenido' ? '. No lo hemos pasado: escríbelo sin datos que digan quién eres' : ''}
+                {m.paso === 'retenido'
+                  ? parte === 'cliente'
+                    ? '. No lo hemos pasado: escríbelo sin datos que digan quién eres'
+                    : '. No lo hemos pasado al cliente'
+                  : ''}
               </span>
               <p>{m.texto}</p>
             </li>

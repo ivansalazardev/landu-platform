@@ -3,7 +3,6 @@ import type {
   EstadoEntrega,
   EstadoIncidencia,
   IdLogro,
-  Nivel,
   Parte,
   Requisito,
   SituacionReto,
@@ -129,15 +128,7 @@ export const SITUACION: Record<SituacionReto, [string, Tono]> = {
   cerrado: ['Cerrado', 'neutro'],
 };
 
-export const NIVEL: Record<Parte, Record<Nivel, string>> = {
-  proveedor: { nuevo: 'Nuevo', fiable: 'Fiable', destacado: 'Destacado', referente: 'Referente' },
-  cliente: {
-    nuevo: 'Nuevo',
-    fiable: 'Buen cliente',
-    destacado: 'Cliente destacado',
-    referente: 'Cliente de referencia',
-  },
-};
+export const TOP = 'Top Landu';
 
 export function requisito(r: Requisito, parte: Parte): string {
   switch (r.que) {

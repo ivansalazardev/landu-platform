@@ -1,10 +1,11 @@
 'use client';
 
 import type { InicioZona } from '@landu/contracts';
-import { NIVELES, type Parte } from '@landu/core';
+import type { Parte } from '@landu/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RUTAS } from '@/lib/rutas';
 import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
+import { TOP } from '@/lib/zona-textos';
 import { LanduLogo } from '../LanduLogo';
 import { Ayudas } from './Ayudas';
 import { Ir, NavegacionCtx } from './contexto';
@@ -35,16 +36,15 @@ const MENU: Record<Parte, [ruta: string, nombre: string, icono: NombreIcono][]> 
     ['perfil', 'Reputación', 'estrella'],
   ],
 };
-const NIVEL_VISTO = 'landu-nivel-visto';
+const TOP_VISTO = 'landu-top-visto';
 
-/** Dice si se ha subido de nivel desde la última visita en este navegador. */
-function haSubido(d: InicioZona): boolean {
+/** Dice si ha pasado a ser Top Landu desde la última visita en este navegador. */
+function esTopNuevo(d: InicioZona): boolean {
   try {
-    const clave = `${NIVEL_VISTO}-${d.yo.empresaId}`;
-    const ahora = NIVELES.indexOf(d.reputacion.nivel);
+    const clave = `${TOP_VISTO}-${d.yo.empresaId}`;
     const antes = localStorage.getItem(clave);
-    localStorage.setItem(clave, String(ahora));
-    return antes !== null && ahora > Number(antes);
+    localStorage.setItem(clave, d.reputacion.top ? 'si' : 'no');
+    return antes === 'no' && d.reputacion.top;
   } catch {
     return false;
   }
@@ -73,7 +73,7 @@ export function Zona({
       const d = await api.inicio();
       setDatos(d);
       setEstado('bien');
-      if (haSubido(d)) setSubida(true);
+      if (esTopNuevo(d)) setSubida(true);
     } catch (e) {
       setEstado(e instanceof ErrorZona && e.estado === 401 ? 'fuera' : 'error');
     }
@@ -172,9 +172,9 @@ export function Zona({
           ) : null}
           {subida ? (
             <div className="subida" role="status">
-              <b>¡Has subido de nivel!</b>
-              <span>Todo lo que has cumplido este año ya se nota.</span>
-              <Ir a="perfil">Ver qué ha cambiado</Ir>
+              <b>¡Ya eres {TOP}!</b>
+              <span>Has cumplido todo lo que hace falta y los demás ya lo ven.</span>
+              <Ir a="perfil">Ver mi reputación</Ir>
               <button type="button" className="enlace" onClick={() => setSubida(false)}>
                 Cerrar
               </button>

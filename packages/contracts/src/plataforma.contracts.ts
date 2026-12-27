@@ -5,7 +5,6 @@ import {
   type AccionReto,
   type AccionRetoLandu,
   type Pago,
-  type Nivel,
   type Parte,
   type Proyecto,
   type Relacion,
@@ -205,12 +204,12 @@ export interface RetoAbierto {
   /** Si el proveedor puede enviar una propuesta ahora. */
   puedeProponer: boolean;
   /**
-   * El nivel de cada proveedor, por candidatura. Solo para el cliente. La nota exacta o el número de valoraciones
+   * Qué candidaturas son de un proveedor Top Landu. Solo para el cliente. La nota exacta o el número de valoraciones
    * no se dan: quien ya conoce a esa empresa la reconocería.
    */
-  proveedores: Record<string, Nivel>;
-  /** El nivel del cliente. Solo para el proveedor. */
-  cliente: Nivel | null;
+  proveedoresTop: string[];
+  /** Si el cliente es Top Landu. Solo para el proveedor. */
+  clienteTop: boolean;
 }
 
 export interface Yo {

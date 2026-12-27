@@ -16,7 +16,7 @@ import {
   type Valoracion,
 } from './proyecto.js';
 
-/** Con menos valoraciones, una sola pesaría demasiado: la nota no se enseña a los demás ni da nivel. */
+/** Con menos valoraciones, una sola pesaría demasiado: la nota no se enseña a los demás. */
 export const MIN_VALORACIONES = 3;
 const DIA = 86_400_000;
 /** La nota y los porcentajes miran el último año: un mal comienzo no pesa para siempre. */
@@ -24,13 +24,11 @@ const VENTANA = 365 * DIA;
 const MES = 30 * DIA;
 const MESES_TENDENCIA = 6;
 
-export const NIVELES = ['nuevo', 'fiable', 'destacado', 'referente'] as const;
-export type Nivel = (typeof NIVELES)[number];
-const EXIGE: Record<Exclude<Nivel, 'nuevo'>, { valoraciones: number; nota: number; aTiempo: number }> = {
-  fiable: { valoraciones: MIN_VALORACIONES, nota: 4, aTiempo: 80 },
-  destacado: { valoraciones: 6, nota: 4.4, aTiempo: 90 },
-  referente: { valoraciones: 12, nota: 4.7, aTiempo: 95 },
-};
+/**
+ * Una sola distinción, «Top Landu», y ninguna etiqueta para quien no la tiene: un nivel intermedio se lee como un
+ * suspenso. Hay que cumplirlo todo a la vez.
+ */
+const EXIGE_TOP = { valoraciones: 6, nota: 4.4, aTiempo: 90 };
 
 export interface Requisito {
   que: 'valoraciones' | 'nota' | 'a_tiempo' | 'sin_solucion';
@@ -75,8 +73,9 @@ export interface Reputacion {
   sinCerrar: IncidenciaRecibida[];
   /** Las que Landu cerró sin solución en el último año. */
   sinSolucion: IncidenciaRecibida[];
-  nivel: Nivel;
-  siguiente: { nivel: Nivel; requisitos: Requisito[]; progreso: number } | null;
+  top: boolean;
+  /** Lo que falta para ser Top Landu. `null` si ya lo es. */
+  camino: { requisitos: Requisito[]; progreso: number } | null;
   logros: Logro[];
   opiniones: { proyecto: string; de: string; comentario: string; nota: number; repetiria: boolean; at: string }[];
 }
@@ -84,12 +83,12 @@ export interface Reputacion {
 export interface ReputacionPublica {
   nota: number | null;
   valoraciones: number;
-  nivel: Nivel;
+  top: boolean;
   aTiempo: number | null;
 }
 
 const media = (n: number[]) => (n.length ? n.reduce((a, b) => a + b, 0) / n.length : null);
-/** Se redondea hacia abajo para no alcanzar un nivel por el redondeo. */
+/** Se redondea hacia abajo para no llegar a la meta por el redondeo. */
 const unDecimal = (n: number | null) => (n === null ? null : Math.floor(n * 10 + 1e-9) / 10);
 const notaDe = (v: Valoracion) => media(Object.values(v.puntos))!;
 const porcentaje = (bien: number, total: number) => (total ? Math.floor((bien / total) * 100) : null);
@@ -192,28 +191,25 @@ export function calcularReputacion(proyectos: Proyecto[], parte: Parte, ahora: D
 
   const pct = porcentaje(bien, delAno.length);
   const notaCorta = unDecimal(nota);
-  const requisitos = (n: Exclude<Nivel, 'nuevo'>): Requisito[] => {
-    const r = EXIGE[n];
-    return [
-      { que: 'valoraciones', actual: ultimas.length, meta: r.valoraciones, cumple: ultimas.length >= r.valoraciones },
-      { que: 'nota', actual: notaCorta, meta: r.nota, cumple: notaCorta !== null && notaCorta >= r.nota },
-      { que: 'a_tiempo', actual: pct, meta: r.aTiempo, cumple: pct !== null && pct >= r.aTiempo },
-      { que: 'sin_solucion', actual: atribuidas, meta: 0, cumple: atribuidas === 0 },
-    ];
-  };
-  let nivel: Nivel = 'nuevo';
-  let siguiente: Reputacion['siguiente'] = null;
-  for (const n of ['fiable', 'destacado', 'referente'] as const) {
-    const lista = requisitos(n);
-    if (lista.every((r) => r.cumple)) {
-      nivel = n;
-      continue;
-    }
-    const avance = (r: Requisito) => (r.cumple ? 1 : r.meta === 0 ? 0 : Math.min(1, (r.actual ?? 0) / r.meta));
-    const progreso = Math.min(99, Math.floor(media(lista.map(avance))! * 100));
-    siguiente = { nivel: n, requisitos: lista, progreso };
-    break;
-  }
+  const requisitos: Requisito[] = [
+    {
+      que: 'valoraciones',
+      actual: ultimas.length,
+      meta: EXIGE_TOP.valoraciones,
+      cumple: ultimas.length >= EXIGE_TOP.valoraciones,
+    },
+    {
+      que: 'nota',
+      actual: notaCorta,
+      meta: EXIGE_TOP.nota,
+      cumple: notaCorta !== null && notaCorta >= EXIGE_TOP.nota,
+    },
+    { que: 'a_tiempo', actual: pct, meta: EXIGE_TOP.aTiempo, cumple: pct !== null && pct >= EXIGE_TOP.aTiempo },
+    { que: 'sin_solucion', actual: atribuidas, meta: 0, cumple: atribuidas === 0 },
+  ];
+  const top = requisitos.every((r) => r.cumple);
+  const avance = (r: Requisito) => (r.cumple ? 1 : r.meta === 0 ? 0 : Math.min(1, (r.actual ?? 0) / r.meta));
+  const camino = top ? null : { requisitos, progreso: Math.min(99, Math.floor(media(requisitos.map(avance))! * 100)) };
 
   const porOtra = new Map<string, number>();
   for (const p of proyectos.filter(firmado)) porOtra.set(p[otra].id, (porOtra.get(p[otra].id) ?? 0) + 1);
@@ -250,8 +246,8 @@ export function calcularReputacion(proyectos: Proyecto[], parte: Parte, ahora: D
     incidenciasMes: delMes.map(aFila),
     sinCerrar: recibidas.filter(({ i }) => estaAbierta(i)).map(aFila),
     sinSolucion: sinSolucion.map(aFila),
-    nivel,
-    siguiente,
+    top,
+    camino,
     logros: [
       logro('primera', cumple.filter((c) => c.bien).length, 1),
       logro('racha', mejorRacha(cumple), 5),
@@ -274,7 +270,7 @@ export function calcularReputacion(proyectos: Proyecto[], parte: Parte, ahora: D
 export const publica = (r: Reputacion): ReputacionPublica => ({
   nota: r.faltan ? null : r.nota,
   valoraciones: r.valoraciones,
-  nivel: r.nivel,
+  top: r.top,
   aTiempo: r.faltan ? null : r.aTiempo.porcentaje,
 });
 

@@ -1,5 +1,13 @@
 import type { AltaReto, EmpresaPanel, PeticionRetoLandu, PlataformaPanel, RetoEntranteResumen } from '@landu/contracts';
-import type { Candidatura, Evaluacion, FichaReto, RetoZona } from '@landu/core';
+import {
+  pistas,
+  seIdentifica,
+  type Candidatura,
+  type Evaluacion,
+  type FichaReto,
+  type Pista,
+  type RetoZona,
+} from '@landu/core';
 import { useState } from 'react';
 import { PRESUPUESTOS, SECTORES } from '@/lib/problemas';
 import { cuantos, fecha, fechaHora, QUE_RETO } from '@/lib/zona-textos';
@@ -372,6 +380,19 @@ const RESULTADO: Record<Evaluacion, string> = {
   descartada: 'Descartada',
 };
 
+const PISTA: Record<Pista, string> = {
+  nombre: 'su nombre',
+  correo: 'un correo',
+  telefono: 'un teléfono',
+  web: 'una web',
+};
+/** No impide nada: solo avisa a Landu de lo que verá el cliente si lo pasa. */
+function SeIdentifica({ halladas }: { halladas: Pista[] }) {
+  if (!halladas.length) return null;
+  const lista = new Intl.ListFormat('es').format(halladas.map((p) => PISTA[p]));
+  return <p className="consejo">Lleva {lista}. Si lo pasas, el cliente sabrá qué proveedor es antes de elegir.</p>;
+}
+
 function UnaCandidatura({
   c,
   r,
@@ -410,6 +431,7 @@ function UnaCandidatura({
           <VerPropuesta p={p} />
         </details>
       ) : null}
+      {porEvaluar ? <SeIdentifica halladas={seIdentifica(p, c.proveedor.nombre)} /> : null}
       {porEvaluar ? (
         <Evaluar
           ocupado={ocupado}
@@ -427,6 +449,9 @@ function UnaCandidatura({
                 {m.paso === 'retenido' ? '. No se pasó' : ''}
               </span>
               <p>{m.texto}</p>
+              {m.paso === 'pendiente' && m.de === 'proveedor' ? (
+                <SeIdentifica halladas={pistas(m.texto, [c.proveedor.nombre])} />
+              ) : null}
               {m.paso === 'pendiente' ? (
                 <div className="botones">
                   {([true, false] as const).map((pasa) => (

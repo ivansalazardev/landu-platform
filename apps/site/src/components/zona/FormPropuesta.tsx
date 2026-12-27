@@ -59,7 +59,7 @@ export function FormPropuesta({
       }}
     >
       {area('solucion', 'Qué haríais y cómo quedaría resuelto', 6, 6000)}
-      {area('parecido', 'Un trabajo parecido que hayáis hecho, sin nombres', 3, 3000)}
+      {area('parecido', 'Un trabajo parecido que hayáis hecho', 3, 3000)}
       <LineasEntrega lineas={lineas} cambiar={setLineas} />
       <div className="par">
         <div className="campo">

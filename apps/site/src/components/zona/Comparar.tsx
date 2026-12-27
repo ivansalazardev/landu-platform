@@ -1,10 +1,10 @@
 import type { RetoAbierto } from '@landu/contracts';
 import { presentada, primerAnoCent, totalCent } from '@landu/core';
 import { useState, type ReactNode } from 'react';
-import { cuantos, dinero, fecha, NIVEL } from '@/lib/zona-textos';
+import { cuantos, dinero, fecha, TOP } from '@/lib/zona-textos';
 import { CharlaReto } from './CharlaReto';
 import type { HacerReto } from './contexto';
-import { Marca, Vacio } from './Piezas';
+import { Marca, MarcaTop, Vacio } from './Piezas';
 import { VerPropuesta } from './VerPropuesta';
 
 /** Las propuestas, una al lado de otra y con las mismas filas. */
@@ -13,7 +13,7 @@ export function Comparar({ z, hacer, ocupado }: { z: RetoAbierto; hacer: HacerRe
   const [elige, setElige] = useState<string | null>(null);
   const filas = r.candidaturas.flatMap((c) => {
     const p = presentada(c);
-    return p ? [{ c, p, nivel: z.proveedores[c.id]! }] : [];
+    return p ? [{ c, p, top: z.proveedoresTop.includes(c.id) }] : [];
   });
   // Quien pregunta antes de proponer, o se ha retirado: también hay que poder contestarle.
   const preguntas = r.candidaturas
@@ -73,7 +73,6 @@ export function Comparar({ z, hacer, ocupado }: { z: RetoAbierto; hacer: HacerRe
         </>
       ),
     ],
-    ['Nivel en Landu', ({ nivel }) => NIVEL.proveedor[nivel]],
   ];
   return (
     <section aria-label="Propuestas">
@@ -81,14 +80,18 @@ export function Comparar({ z, hacer, ocupado }: { z: RetoAbierto; hacer: HacerRe
       {r.estado === 'abierto' ? (
         <p className="entradilla">
           Landu las ha revisado. Los precios van sin IVA. Al elegir sabréis quién es cada uno, y el proyecto no empieza
-          hasta que los dos aceptéis el acuerdo. El nivel resume las notas de otros clientes, si entrega a tiempo y si
-          le quedan incidencias sin resolver.
+          hasta que los dos aceptéis el acuerdo.
+          {filas.some((f) => f.top)
+            ? ` ${TOP} es quien tiene mejores notas de otros clientes, entrega a tiempo y no deja incidencias sin resolver.`
+            : ''}
         </p>
       ) : null}
       <div className="comparar" style={{ '--n': filas.length } as React.CSSProperties}>
         {filas.map((f) => (
           <article key={f.c.id} className={r.elegidaId === f.c.id ? 'elegida' : ''} aria-label={f.c.proveedor.nombre}>
-            <h3>{f.c.proveedor.nombre}</h3>
+            <h3>
+              {f.c.proveedor.nombre} {f.top ? <MarcaTop /> : null}
+            </h3>
             <dl>
               {datos.map(([k, valor]) => (
                 <div key={k}>
