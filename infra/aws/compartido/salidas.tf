@@ -6,6 +6,10 @@ output "subredes_publicas" {
   value = aws_subnet.publica[*].id
 }
 
+output "subredes_privadas" {
+  value = aws_subnet.privada[*].id
+}
+
 output "grupo_subredes_bd" {
   value = aws_db_subnet_group.privada.name
 }

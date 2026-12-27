@@ -39,6 +39,8 @@ module "landu" {
           IP_HEADER   = "x-forwarded-for"
           # Lee cada día las licitaciones publicadas.
           LICITACIONES_CARGA = "true"
+          SERVICIO_URL       = "https://${var.landu.dominio_api}"
+          ARCHIVOS_DIR       = "/archivos"
         },
         var.landu.correo == null ? {} : {
           AVISOS_DE   = var.landu.correo.de
@@ -47,6 +49,7 @@ module "landu" {
       )
       secretos      = concat(["PANEL_CLAVE"], var.landu.correo == null ? [] : ["SMTP_URL"])
       base_de_datos = true
+      archivos      = "/archivos"
     }
   }
 

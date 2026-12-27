@@ -136,6 +136,33 @@ run "cada_direccion_se_valida_y_apunta_al_balanceador" {
   }
 }
 
+run "los_archivos_se_conservan_y_solo_los_ve_el_servicio" {
+  command = apply
+
+  assert {
+    condition     = keys(module.landu.revision.archivos) == ["api"] && module.landu.revision.archivos["api"].encrypted
+    error_message = "El disco de archivos es del servicio y tiene que estar cifrado."
+  }
+
+  assert {
+    condition     = module.landu.revision.copias_archivos["api"].backup_policy[0].status == "ENABLED"
+    error_message = "Los archivos necesitan copias, igual que la base de datos."
+  }
+
+  assert {
+    condition     = alltrue([for r in module.landu.revision.entrada_archivos : r.cidr_ipv4 == null])
+    error_message = "Al disco se entra por grupo de seguridad, nunca por dirección."
+  }
+
+  assert {
+    condition = (
+      jsondecode(module.landu.revision.tareas["api"].container_definitions)[0].mountPoints[0].containerPath == "/archivos" &&
+      length(jsondecode(module.landu.revision.tareas["web"].container_definitions)[0].mountPoints) == 0
+    )
+    error_message = "El disco va montado en /archivos, solo en el servicio."
+  }
+}
+
 run "con_correo_pide_su_clave" {
   command = apply
 

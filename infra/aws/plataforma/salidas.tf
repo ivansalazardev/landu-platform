@@ -10,6 +10,10 @@ output "revision" {
     entrada_servicios = aws_vpc_security_group_ingress_rule.desde_balanceador
     servicios         = aws_ecs_service.servicio
     secretos          = local.secretos
+    archivos          = aws_efs_file_system.archivos
+    copias_archivos   = aws_efs_backup_policy.archivos
+    entrada_archivos  = aws_vpc_security_group_ingress_rule.archivos
+    tareas            = aws_ecs_task_definition.servicio
   }
   sensitive = true
 }

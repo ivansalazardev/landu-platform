@@ -27,6 +27,8 @@ resource "aws_lb" "entrada" {
   subnets                    = aws_subnet.publica[*].id
   drop_invalid_header_fields = true
   enable_deletion_protection = true
+  # Los envíos de archivos grandes pueden quedarse un rato sin mandar nada.
+  idle_timeout = 300
 }
 
 resource "aws_acm_certificate" "plataforma" {

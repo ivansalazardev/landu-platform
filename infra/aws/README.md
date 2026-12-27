@@ -4,7 +4,7 @@ La infraestructura del producto en Terraform, preparada para varias plataformas.
 `infra/producto/`, que llega con el PR 47.
 
 - `compartido/`: red, balanceador, certificados, alertas y límite de gasto. Una vez para todas.
-- `plataforma/`: contenedores, base de datos, claves y permisos de una plataforma. Una vez por plataforma.
+- `plataforma/`: contenedores, base de datos, disco de archivos, claves y permisos. Una vez por plataforma.
 
 Las plataformas comparten la red y el balanceador, para no pagarlos varias veces. No comparten base de datos, claves,
 permisos ni contenedores, y ninguna puede entrar en la base de datos de otra.

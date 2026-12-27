@@ -59,12 +59,13 @@ resource "aws_vpc_security_group_egress_rule" "salida" {
 resource "aws_lb_target_group" "servicio" {
   for_each = var.servicios
 
-  name                 = "${var.nombre}-${each.key}"
-  port                 = each.value.puerto
-  protocol             = "HTTP"
-  target_type          = "ip"
-  vpc_id               = var.compartido.vpc_id
-  deregistration_delay = 30
+  name        = "${var.nombre}-${each.key}"
+  port        = each.value.puerto
+  protocol    = "HTTP"
+  target_type = "ip"
+  vpc_id      = var.compartido.vpc_id
+  # Al publicar, lo que se está enviando a la versión anterior tiene este tiempo para acabar.
+  deregistration_delay = each.value.archivos == null ? 30 : 300
 
   health_check {
     path = each.value.salud
@@ -151,11 +152,29 @@ resource "aws_ecs_task_definition" "servicio" {
     operating_system_family = "LINUX"
   }
 
+  dynamic "volume" {
+    for_each = each.value.archivos == null ? [] : [1]
+
+    content {
+      name = "archivos"
+
+      efs_volume_configuration {
+        file_system_id     = aws_efs_file_system.archivos[each.key].id
+        transit_encryption = "ENABLED"
+
+        authorization_config {
+          access_point_id = aws_efs_access_point.archivos[each.key].id
+        }
+      }
+    }
+  }
+
   container_definitions = jsonencode([{
     name         = each.key
     image        = "${aws_ecr_repository.imagen[each.key].repository_url}:${coalesce(var.version_, "pendiente")}"
     essential    = true
     portMappings = [{ containerPort = each.value.puerto }]
+    mountPoints  = each.value.archivos == null ? [] : [{ sourceVolume = "archivos", containerPath = each.value.archivos }]
     environment  = [for clave, valor in each.value.variables : { name = clave, value = valor }]
     secrets      = [for clave, arn in local.secretos[each.key] : { name = clave, valueFrom = arn }]
     logConfiguration = {
@@ -202,5 +221,5 @@ resource "aws_ecs_service" "servicio" {
     container_port   = each.value.puerto
   }
 
-  depends_on = [aws_lb_listener_rule.servicio, aws_iam_role_policy.secretos]
+  depends_on = [aws_lb_listener_rule.servicio, aws_iam_role_policy.secretos, aws_efs_mount_target.archivos]
 }

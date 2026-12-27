@@ -16,6 +16,7 @@ variable "compartido" {
   type = object({
     vpc_id             = string
     subredes_publicas  = list(string)
+    subredes_privadas  = list(string)
     grupo_subredes_bd  = string
     cluster_arn        = string
     escucha_https_arn  = string
@@ -41,6 +42,8 @@ variable "servicios" {
     variables     = optional(map(string), {})
     secretos      = optional(list(string), [])
     base_de_datos = optional(bool, false)
+    # Carpeta que se conserva al cambiar de versión. Como mucho, un servicio por plataforma.
+    archivos = optional(string)
   }))
 }
 
