@@ -61,3 +61,12 @@ test('un nombre que la persona aún no puede saber no sale, y tampoco se le comp
   assert.doesNotMatch(t.tapar(texto), /equipo uno|Ajeno/i);
   assert.equal(t.destapar(t.tapar(texto)), texto);
 });
+
+test('un identificador dentro de un enlace no es un IBAN ni un teléfono', () => {
+  const t = crearTapador();
+  for (const id of ['ab12cdef-1234-4abc-8def-0123456789ab', '00000000-0000-4000-ab12-612345678901']) {
+    const enlace = `[Abrir la idea](ideas/${id})`;
+    assert.equal(t.tapar(enlace), enlace);
+  }
+  assert.equal(t.tapar('Paga a ES91 2100 0418 4502 0005 1332'), 'Paga a [[1]]');
+});

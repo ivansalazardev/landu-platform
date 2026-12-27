@@ -11,6 +11,8 @@ import { Ir, type HacerReto } from './contexto';
 import { EnviarTexto } from './EnviarTexto';
 import { FormPropuesta, type Preparada } from './FormPropuesta';
 import { Marca, MarcaTop } from './Piezas';
+import { Prueba, useRespuestas } from './Prueba';
+import { VerCandidato } from './VerCandidato';
 import { VerPropuesta } from './VerPropuesta';
 
 export function Reto({
@@ -22,6 +24,7 @@ export function Reto({
   recarga,
   preparada,
   alUsarla,
+  asistente,
 }: {
   api: ZonaApi;
   id: string;
@@ -32,6 +35,8 @@ export function Reto({
   /** La que ha dejado escrita el asistente para este reto. */
   preparada: Preparada | null;
   alUsarla: () => void;
+  /** Si hay IA para repreguntar sobre una prueba. */
+  asistente: boolean;
 }) {
   const [z, setZ] = useState<RetoAbierto | null>(null);
   const [aviso, setAviso] = useState('');
@@ -50,15 +55,16 @@ export function Reto({
   }, [api, id]);
   useEffect(() => void cargar(), [cargar, recarga]);
 
-  async function hacer(a: AccionReto): Promise<boolean> {
+  /** `null` si no ha salido bien. */
+  async function guardar(pide: () => Promise<RetoAbierto>, despues?: (z: RetoAbierto) => void) {
     setOcupado(true);
     setAviso('');
     try {
-      const nuevo = await api.actuarReto(id, a);
+      const nuevo = await pide();
       setZ(nuevo);
       await alCambiar();
-      if (a.tipo === 'elegir') ir(`proyectos/${nuevo.reto.proyectoId}/acuerdo`);
-      return true;
+      despues?.(nuevo);
+      return nuevo;
     } catch (e) {
       const estado = e instanceof ErrorZona ? e.estado : 0;
       if (estado === 409) await cargar();
@@ -69,11 +75,17 @@ export function Reto({
             ? 'Hay algún dato sin rellenar o demasiado largo. Revísalo.'
             : 'No se ha podido guardar. Prueba otra vez en un momento.'),
       );
-      return false;
+      return null;
     } finally {
       setOcupado(false);
     }
   }
+  const hacer = async (a: AccionReto) =>
+    (await guardar(
+      () => api.actuarReto(id, a),
+      (nuevo) => a.tipo === 'elegir' && ir(`proyectos/${nuevo.reto.proyectoId}/acuerdo`),
+    )) !== null;
+  const entrevistar = (respuestas: string[]) => guardar(() => api.entrevistar(id, respuestas));
 
   const error = aviso ? (
     <p className="aviso mal" role="alert">
@@ -100,7 +112,12 @@ export function Reto({
       {parte === 'cliente' ? (
         <DelCliente {...props} />
       ) : (
-        <DelProveedor {...props} preparada={preparada} alUsarla={alUsarla} />
+        <DelProveedor
+          {...props}
+          preparada={preparada}
+          alUsarla={alUsarla}
+          entrevistar={asistente ? entrevistar : null}
+        />
       )}
     </>
   );
@@ -133,6 +150,27 @@ function Ficha({ z, api }: { z: RetoAbierto; api: ZonaApi }) {
         <>
           <h2>Lo que conviene saber</h2>
           <p className="con-saltos">{r.alcance}</p>
+        </>
+      ) : null}
+      {r.persona ? (
+        <>
+          <h2>A quién se busca</h2>
+          <p>
+            Una persona que sepa hacer esto
+            {r.persona.dedicacion ? `, con esta dedicación: ${r.persona.dedicacion}` : ''}:
+          </p>
+          <ul>
+            {r.persona.habilidades.map((h) => (
+              <li key={h}>{h}</li>
+            ))}
+          </ul>
+          <h2>La prueba</h2>
+          {r.persona.caso ? <p className="con-saltos">{r.persona.caso}</p> : null}
+          <ol>
+            {r.persona.preguntas.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ol>
         </>
       ) : null}
       {r.requisitos ? (
@@ -261,7 +299,13 @@ function AQuien({
           void hacer({ tipo: 'configurar', criterios, paraTodos });
         }}
       >
-        <CamposCriterios c={criterios} cambiar={setCriterios} paraTodos={paraTodos} cambiarParaTodos={setParaTodos} />
+        <CamposCriterios
+          persona={r.persona !== null}
+          c={criterios}
+          cambiar={setCriterios}
+          paraTodos={paraTodos}
+          cambiarParaTodos={setParaTodos}
+        />
         {r.estado === 'abierto' ? (
           <p className="nota-pie">Quien ya está invitado o ha mandado una propuesta la conserva.</p>
         ) : null}
@@ -319,21 +363,32 @@ function DelProveedor({
   error,
   preparada,
   alUsarla,
-}: Props & { preparada: Preparada | null; alUsarla: () => void }) {
+  entrevistar,
+}: Props & {
+  preparada: Preparada | null;
+  alUsarla: () => void;
+  entrevistar: ((respuestas: string[]) => Promise<RetoAbierto | null>) | null;
+}) {
   const { reto: r } = z;
-  const [abre, setAbre] = useState<'propuesta' | 'no' | null>(null);
+  const [abre, setAbre] = useState<'prueba' | 'propuesta' | 'no' | null>(null);
+  const mia = r.candidaturas[0];
+  const ultima = mia?.propuestas.at(-1);
+  const preguntas = [
+    ...(r.persona?.preguntas ?? []).map((pregunta) => ({ pregunta, ia: false })),
+    ...(mia?.repreguntas ?? []).map((pregunta) => ({ pregunta, ia: true })),
+  ];
+  const { respuestas, responder, olvidar } = useRespuestas(r.id, preguntas, ultima?.candidato ?? null);
+  const pideLaPrueba = r.persona !== null;
   const formulario = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!preparada) return;
-    setAbre('propuesta');
+    setAbre(pideLaPrueba ? 'prueba' : 'propuesta');
     requestAnimationFrame(() => formulario.current?.scrollIntoView({ block: 'start' }));
-  }, [preparada]);
+  }, [preparada, pideLaPrueba]);
   const cerrar = () => {
     setAbre(null);
     alUsarla();
   };
-  const mia = r.candidaturas[0];
-  const ultima = mia?.propuestas.at(-1);
   const e = ultima?.evaluacion;
   const elegido = r.elegidaId !== null;
   // También con el plazo de proponer terminado.
@@ -359,20 +414,56 @@ function DelProveedor({
               <p className="con-saltos">{e.motivo}</p>
             </div>
           ) : null}
-          {abre === 'propuesta' ? null : <VerPropuesta p={ultima} />}
+          {abre === 'propuesta' || abre === 'prueba' ? null : (
+            <>
+              {ultima.candidato ? <VerCandidato c={ultima.candidato} r={r} /> : null}
+              <VerPropuesta p={ultima} />
+            </>
+          )}
         </section>
       ) : null}
       {error}
+      {abre === 'prueba' ? (
+        <div ref={formulario}>
+          <Prueba
+            caso={r.persona?.caso ?? ''}
+            preguntas={preguntas}
+            respuestas={respuestas}
+            responder={responder}
+            conIA={entrevistar !== null && !mia?.repreguntas}
+            ocupado={ocupado}
+            cancelar={cerrar}
+            seguir={async () => {
+              const antes = preguntas.length;
+              const nuevo = entrevistar && !mia?.repreguntas ? await entrevistar(respuestas.map((x) => x.trim())) : z;
+              // Con preguntas nuevas se queda aquí hasta que las conteste.
+              if (
+                nuevo &&
+                antes === r.persona!.preguntas.length + (nuevo.reto.candidaturas[0]?.repreguntas?.length ?? 0)
+              )
+                setAbre('propuesta');
+            }}
+          />
+        </div>
+      ) : null}
       {abre === 'propuesta' ? (
         <div ref={formulario}>
           <FormPropuesta
+            persona={pideLaPrueba}
             previa={ultima}
             preparada={preparada}
             ocupado={ocupado}
             cancelar={cerrar}
             enviar={async (propuesta) => {
-              const bien = await hacer({ tipo: 'proponer', propuesta });
-              if (bien) cerrar();
+              const bien = await hacer({
+                tipo: 'proponer',
+                propuesta,
+                ...(pideLaPrueba ? { respuestas } : {}),
+              });
+              if (bien) {
+                cerrar();
+                olvidar();
+              }
               return bien;
             }}
           />
@@ -395,8 +486,16 @@ function DelProveedor({
       {(z.puedeProponer || puedeIrse) && abre === null ? (
         <div className="botones">
           {z.puedeProponer ? (
-            <button type="button" className={ultima ? 'boton suave' : 'boton'} onClick={() => setAbre('propuesta')}>
-              {ultima ? 'Enviar otra versión' : 'Preparar una propuesta'}
+            <button
+              type="button"
+              className={ultima ? 'boton suave' : 'boton'}
+              onClick={() => setAbre(pideLaPrueba ? 'prueba' : 'propuesta')}
+            >
+              {ultima
+                ? 'Enviar otra versión'
+                : pideLaPrueba
+                  ? 'Hacer la prueba y presentarme'
+                  : 'Preparar una propuesta'}
             </button>
           ) : null}
           {puedeIrse ? (

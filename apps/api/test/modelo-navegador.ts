@@ -3,6 +3,7 @@ import { abrirModelo, ultimo } from './modelo-prueba';
 /** El modelo de las pruebas de navegador: `tsx test/modelo-navegador.ts 3203`. Contesta según lo que se le pida. */
 void abrirModelo((r) => {
   const { herramienta, texto } = ultimo(r);
+  if (texto.includes('"prueba"')) return { texto: '¿Y si un lunes es festivo?' };
   if (herramienta)
     return { texto: 'Te lo dejo **escrito** abajo.\n- Míralo en [Retos](retos)\n- [Otra web](https://malo.example)' };
   const idea = /"pantalla":"ideas\/([\da-f-]{36})"/.exec(JSON.stringify(r.messages).replaceAll('\\"', '"'))?.[1];

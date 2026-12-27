@@ -11,6 +11,7 @@ export * from './domains/plataforma/proyecto.js';
 export * from './domains/plataforma/reputacion.js';
 export * from './domains/plataforma/vistas.js';
 export * from './domains/plataforma/contacto.js';
+export * from './domains/plataforma/persona.js';
 export * from './domains/plataforma/busqueda.js';
 export * from './domains/plataforma/reto.js';
 export * from './domains/plataforma/tapar.js';

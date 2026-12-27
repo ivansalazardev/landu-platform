@@ -233,7 +233,17 @@ function verReto(z: RetoAbierto, parte: Parte) {
     aQuienLlega: { ...r.criterios, soloInvitados: !r.paraTodos },
     propuestasHasta: r.proponerAntes,
     ...(parte === 'proveedor' ? { puedeProponer: z.puedeProponer, clienteTopLandu: z.clienteTop } : {}),
-    propuestas: r.candidaturas.flatMap((c) => {
+    ...(r.persona
+      ? {
+          buscaUnaPersona: {
+            queTieneQueSaberHacer: r.persona.habilidades,
+            dedicacion: r.persona.dedicacion,
+            llevaPrueba: true,
+          },
+        }
+      : {}),
+    // Entre personas no compara la IA: de quien se presenta no se le cuenta nada.
+    propuestas: (r.persona && parte === 'cliente' ? [] : r.candidaturas).flatMap((c) => {
       const p = c.propuestas.at(-1);
       if (!p) return [];
       return [

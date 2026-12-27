@@ -1,6 +1,13 @@
-import { ConflictException, Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
-import type { InicioZona, PeticionAsistente, RespuestaAsistente, Yo } from '@landu/contracts';
-import { crearTapador, SIN_NOMBRE, type Idea, type Tapador } from '@landu/core';
+import {
+  ConflictException,
+  HttpException,
+  Inject,
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import type { InicioZona, PeticionAsistente, RespuestaAsistente, RetoAbierto, Yo } from '@landu/contracts';
+import { crearTapador, MAX_REPREGUNTAS, SIN_NOMBRE, type Idea, type Tapador } from '@landu/core';
 import type { DbConnection } from '@landu/db';
 import { LicitacionesService } from '../licitaciones/licitaciones.service';
 import { DB } from '../retos/retos.service';
@@ -8,7 +15,7 @@ import { IdeasService } from '../zona/ideas.service';
 import { RetosZonaService } from '../zona/retos-zona.service';
 import { ZonaService } from '../zona/zona.service';
 import { caja, enTextos, euros, herramientasDe } from './herramientas';
-import { instruccionesPara } from './instrucciones';
+import { ENTREVISTA, instruccionesPara } from './instrucciones';
 import type { Bloque, Modelo, Turno } from './modelo';
 
 export const MODELO = Symbol('MODELO');
@@ -110,6 +117,46 @@ export class AsistenteService {
     }
     this.log.error('El asistente no ha llegado a contestar.');
     throw new ServiceUnavailableException();
+  }
+
+  /**
+   * Lee la prueba de quien se presenta a un reto y le pregunta por lo que ha contestado. No puntúa, no compara y no
+   * descarta: eso lo hacen personas. Se le pregunta una vez. Si la IA no contesta, sigue sin repreguntas.
+   */
+  async repreguntar(yo: Yo, id: string, respuestas: string[]): Promise<RetoAbierto> {
+    const z = await this.retos.uno(yo, id);
+    const { titulo, descripcion, persona, candidaturas } = z.reto;
+    if (!persona || !z.puedeProponer) throw new ConflictException('Este reto ya no admite propuestas.');
+    if (respuestas.length !== persona.preguntas.length || respuestas.some((r) => !r))
+      throw new ConflictException('Falta contestar alguna pregunta de la prueba.');
+    if (!this.modelo || candidaturas[0]?.repreguntas) return z;
+    let preguntas: string[];
+    try {
+      await this.contar(yo);
+      const tapador = crearTapador();
+      await this.taparNombres(yo, [], tapador);
+      const { habilidades, caso } = persona;
+      const prueba = persona.preguntas.map((pregunta, i) => ({ pregunta, respuesta: respuestas[i] }));
+      const r = await this.preguntar(yo, {
+        instrucciones: ENTREVISTA,
+        herramientas: [],
+        turnos: [
+          {
+            role: 'user',
+            content: JSON.stringify(
+              enTextos({ reto: { titulo, descripcion }, habilidades, caso, prueba }, tapador.tapar),
+            ),
+          },
+        ],
+        soloContestar: true,
+        hasta: AbortSignal.timeout(PLAZO_MS),
+      });
+      preguntas = r.stop_reason === 'end_turn' ? enPreguntas(r.content).map(tapador.destapar) : [];
+    } catch (e) {
+      if (e instanceof HttpException) return z;
+      throw e;
+    }
+    return preguntas.length ? this.retos.actuar(yo, id, { tipo: 'repreguntar', preguntas }) : z;
   }
 
   /**
@@ -223,6 +270,14 @@ function paraSeguir(bloques: Bloque[]): Bloque[] {
   const interno = ['thinking', 'redacted_thinking', 'tool_use'];
   return bloques.filter((b, i) => i >= corte || !interno.includes(b.type));
 }
+
+/** Una por línea. Lo que no sea una pregunta corta no se le enseña a nadie. */
+const enPreguntas = (bloques: Bloque[]): string[] =>
+  bloques
+    .flatMap((b) => (b.type === 'text' ? b.text.split('\n') : []))
+    .map((l) => l.replace(/^[\s\-*•\d.)]+/, '').trim())
+    .filter((l) => l.endsWith('?') && l.length > 10 && l.length <= 300)
+    .slice(0, MAX_REPREGUNTAS);
 
 async function enOrden<A, B>(lista: A[], hacer: (a: A) => Promise<B>): Promise<B[]> {
   const hechos: B[] = [];

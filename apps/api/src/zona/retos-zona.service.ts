@@ -24,6 +24,7 @@ import {
   textosFicha,
   vistaCliente,
   vistaProveedor,
+  type AccionEntrevista,
   type AccionReto,
   type AccionRetoLandu,
   type EmpresaRef,
@@ -88,7 +89,7 @@ export class RetosZonaService {
     return this.paraZona(yo, r);
   }
 
-  async actuar(yo: Yo, id: string, accion: AccionReto): Promise<RetoAbierto> {
+  async actuar(yo: Yo, id: string, accion: AccionReto | AccionEntrevista): Promise<RetoAbierto> {
     const empresa = { id: yo.empresaId, nombre: yo.empresa };
     const quien: Quien =
       yo.parte === 'proveedor' ? { parte: 'proveedor', empresa, perfil: yo.perfil } : { parte: 'cliente', empresa };
@@ -191,7 +192,7 @@ export class RetosZonaService {
 
   /** Si el cliente es nuevo y escribió desde la web, se le da acceso: si no, nadie podría publicar la ficha. */
   async crear(alta: AltaReto): Promise<{ id: string }> {
-    const a = { ...alta, criterios: this.regla(() => revisarCriterios(alta.criterios)) };
+    const a = { ...alta, criterios: this.regla(() => revisarCriterios(alta.criterios, alta.ficha.persona)) };
     if (!admitePropuestas(a, new Date()))
       throw new ConflictException('La fecha para recibir propuestas ya ha pasado. Pon otra.');
     let correo: string | null = null;

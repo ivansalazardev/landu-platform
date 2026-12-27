@@ -3,7 +3,7 @@ import { FUERA_DE_ESPANA, type PerfilProveedor } from '@landu/core';
 import { PERFIL } from '@/lib/zona-textos';
 
 /** Tal como se escribe, antes de comprobarlo. */
-export type PerfilEscrito = Record<keyof PerfilProveedor, string>;
+export type PerfilEscrito = Record<Exclude<keyof PerfilProveedor, 'habilidades' | 'casos'>, string>;
 export const PERFIL_VACIO: PerfilEscrito = {
   ofrece: 'proyectos',
   tipo: 'empresa',

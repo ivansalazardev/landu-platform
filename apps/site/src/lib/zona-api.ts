@@ -56,6 +56,8 @@ export interface ZonaApi {
   decidirConexion(solicitud: string, acepta: boolean): Promise<{ ir: string }>;
   reto(id: string): Promise<RetoAbierto>;
   actuarReto(id: string, accion: AccionReto): Promise<RetoAbierto>;
+  /** La IA lee la prueba y puede preguntar más. */
+  entrevistar(id: string, respuestas: string[]): Promise<RetoAbierto>;
   inicio(): Promise<InicioZona>;
   pagos(): Promise<Pago[]>;
   relaciones(): Promise<RelacionZona[]>;
@@ -135,6 +137,7 @@ export const zonaApi: ZonaApi = {
   decidirConexion: (solicitud, acepta) => pedir('POST', '/conectar/decidir', { solicitud, acepta }),
   reto: (id) => pedir('GET', `/retos/${encodeURIComponent(id)}`),
   actuarReto: (id, accion) => pedir('POST', `/retos/${encodeURIComponent(id)}/acciones`, accion),
+  entrevistar: (id, respuestas) => pedir('POST', `/retos/${encodeURIComponent(id)}/entrevista`, { respuestas }),
   inicio: () => pedir('GET', '/inicio'),
   pagos: () => pedir('GET', '/pagos'),
   relaciones: () => pedir('GET', '/relaciones'),

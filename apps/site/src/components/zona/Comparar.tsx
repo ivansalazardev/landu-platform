@@ -1,10 +1,11 @@
 import type { RetoAbierto } from '@landu/contracts';
-import { presentada, primerAnoCent, totalCent } from '@landu/core';
+import { afinidad, presentada, primerAnoCent, totalCent } from '@landu/core';
 import { useState, type ReactNode } from 'react';
 import { cuantos, dinero, fecha, TOP } from '@/lib/zona-textos';
 import { CharlaReto } from './CharlaReto';
 import type { HacerReto } from './contexto';
 import { Marca, MarcaTop, Vacio } from './Piezas';
+import { VerCandidato } from './VerCandidato';
 import { VerPropuesta } from './VerPropuesta';
 
 /** Las propuestas, una al lado de otra y con las mismas filas. */
@@ -49,7 +50,26 @@ export function Comparar({ z, hacer, ocupado }: { z: RetoAbierto; hacer: HacerRe
   const barata = costes[0] === costes[1] ? null : costes[0];
   type Fila = (typeof filas)[number];
   const varias = filas.length > 1;
+  const pedidas = r.persona?.habilidades ?? [];
+  const deLaPersona: [string, (f: Fila) => ReactNode][] = [
+    ['Experiencia', ({ p }) => cuantos(p.candidato?.anos ?? 0, 'año', 'años')],
+    [
+      'De lo que pedís, sabe hacer',
+      ({ p }) => {
+        const { habilidades } = afinidad(r, p.candidato);
+        return `${habilidades.length} de ${pedidas.length}${habilidades.length ? `: ${habilidades.join(', ')}` : ''}`;
+      },
+    ],
+    [
+      'Casos parecidos',
+      ({ p }) => {
+        const { casos } = afinidad(r, p.candidato);
+        return casos.length ? casos.map((c) => c.problema).join('. ') : 'Ninguno que se parezca en las palabras';
+      },
+    ],
+  ];
   const datos: [string, (f: Fila) => ReactNode][] = [
+    ...(r.persona ? deLaPersona : []),
     [
       'Coste del primer año',
       ({ p }) => (
@@ -84,6 +104,7 @@ export function Comparar({ z, hacer, ocupado }: { z: RetoAbierto; hacer: HacerRe
           {filas.some((f) => f.top)
             ? ` ${TOP} es quien tiene mejores notas de otros clientes, entrega a tiempo y no deja incidencias sin resolver.`
             : ''}
+          {r.persona ? ' La experiencia y los casos son lo que cuenta cada uno. Leed su prueba antes de elegir.' : ''}
         </p>
       ) : null}
       <div className="comparar" style={{ '--n': filas.length } as React.CSSProperties}>
@@ -130,8 +151,11 @@ export function Comparar({ z, hacer, ocupado }: { z: RetoAbierto; hacer: HacerRe
       {filas.map((f) => (
         <details key={f.c.id} className="caso">
           <summary>
-            <b>{f.c.proveedor.nombre}: propuesta completa y preguntas</b>
+            <b>
+              {f.c.proveedor.nombre}: {r.persona ? 'su prueba, su propuesta' : 'propuesta completa'} y preguntas
+            </b>
           </summary>
+          {f.p.candidato ? <VerCandidato c={f.p.candidato} r={r} /> : null}
           <VerPropuesta p={f.p} />
           <CharlaReto
             r={r}

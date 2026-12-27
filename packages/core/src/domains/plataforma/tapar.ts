@@ -95,10 +95,10 @@ export function crearTapador(): Tapador {
       regla(palabra, visible ? palabra : null, i === 0);
     });
   };
-  /** Lo que ya es una marca no se vuelve a mirar. */
+  /** Lo que ya es una marca no se vuelve a mirar. Un identificador de la plataforma, tampoco: parece un IBAN. */
   const fueraDeMarcas = (texto: string, cambia: (t: string) => string) =>
     texto
-      .split(/(\[\[\d+\]\])/)
+      .split(/(\[\[\d+\]\]|\b[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\b)/i)
       .map((t, i) => (i % 2 ? t : cambia(t)))
       .join('');
   return {

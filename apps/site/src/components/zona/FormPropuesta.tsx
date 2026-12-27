@@ -13,12 +13,15 @@ export function FormPropuesta({
   enviar,
   cancelar,
   ocupado,
+  persona = false,
 }: {
   previa?: Propuesta;
   preparada: Preparada | null;
   enviar: (p: Propuesta) => Promise<boolean>;
   cancelar: () => void;
   ocupado: boolean;
+  /** Si el reto busca a una persona, habla de ti y no de vosotros. */
+  persona?: boolean;
 }) {
   const [f, setF] = useState({
     solucion: previa?.solucion ?? '',
@@ -81,8 +84,13 @@ export function FormPropuesta({
         await enviar({ solucion, parecido, condiciones, cuotaMesCent, entregas });
       }}
     >
-      {area('solucion', 'Qué haríais y cómo quedaría resuelto', 6, 6000)}
-      {area('parecido', 'Un trabajo parecido que hayáis hecho', 3, 3000)}
+      {area(
+        'solucion',
+        persona ? 'Qué harías y cómo quedaría resuelto' : 'Qué haríais y cómo quedaría resuelto',
+        6,
+        6000,
+      )}
+      {persona ? null : area('parecido', 'Un trabajo parecido que hayáis hecho', 3, 3000)}
       <LineasEntrega lineas={lineas} cambiar={setLineas} />
       <div className="par">
         <div className="campo">

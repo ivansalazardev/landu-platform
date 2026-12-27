@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { PRESUPUESTOS, PROVINCIAS, SECTORES } from '@/lib/problemas';
 import type { ZonaApi } from '@/lib/zona-api';
 import { CamposCriterios } from './CamposCriterios';
+import { CamposPersona, PERSONA_NUEVA } from './CamposPersona';
 
 const EN_TRES_SEMANAS = 21 * 86_400_000;
 const dia = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -12,28 +13,31 @@ const dia = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 export function FormBusqueda({
   api,
   previa,
+  persona,
   ocupado,
   enviar,
 }: {
   api: ZonaApi;
   /** Lo que pidió la otra vez, si vuelve a buscar. */
   previa: Busqueda | null;
+  /** Si busca a una persona concreta, con su prueba. */
+  persona: boolean;
   ocupado: boolean;
   enviar: (b: Busqueda) => Promise<boolean>;
 }) {
-  const [b, setB] = useState<Busqueda>(
-    () =>
-      previa ?? {
-        criterios: { ...CUALQUIERA, ambito: 'nacional' },
-        paraTodos: true,
-        invitados: [],
-        sector: '',
-        provincia: '',
-        presupuesto: '',
-        requisitos: '',
-        proponerAntes: dia(Date.now() + EN_TRES_SEMANAS),
-      },
-  );
+  const [b, setB] = useState<Busqueda>(() => ({
+    ...(previa ?? {
+      criterios: { ...CUALQUIERA, ambito: 'nacional' },
+      paraTodos: true,
+      invitados: [],
+      sector: '',
+      provincia: '',
+      presupuesto: '',
+      requisitos: '',
+      proponerAntes: dia(Date.now() + EN_TRES_SEMANAS),
+    }),
+    persona: persona ? (previa?.persona ?? PERSONA_NUEVA) : null,
+  }));
   // `null`: no se han podido leer. Los que ya estaban elegidos se mandan igual.
   const [conocidos, setConocidos] = useState<RelacionZona[] | null>([]);
   useEffect(() => void api.relaciones().then(setConocidos, () => setConocidos(null)), [api]);
@@ -51,7 +55,9 @@ export function FormBusqueda({
         void enviar(b);
       }}
     >
+      {b.persona ? <CamposPersona id="busqueda-" p={b.persona} cambiar={(p) => setB({ ...b, persona: p })} /> : null}
       <CamposCriterios
+        persona={persona}
         c={b.criterios}
         cambiar={(criterios) => setB({ ...b, criterios })}
         paraTodos={b.paraTodos}

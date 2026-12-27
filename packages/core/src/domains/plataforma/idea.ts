@@ -128,7 +128,10 @@ export function actuarIdea(
       paso('aceptada');
       return n;
     case 'buscar':
-      n.busqueda = { ...accion.busqueda, criterios: revisarCriterios(accion.busqueda.criterios) };
+      n.busqueda = {
+        ...accion.busqueda,
+        criterios: revisarCriterios(accion.busqueda.criterios, accion.busqueda.persona),
+      };
       exige(n.busqueda.proponerAntes >= diaMadrid(ctx.ahora), 'La fecha para recibir propuestas ya ha pasado.');
       n.estado = 'enviada';
       paso('enviada');

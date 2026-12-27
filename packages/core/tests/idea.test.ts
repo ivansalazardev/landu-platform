@@ -47,6 +47,7 @@ const idea: Idea = {
   archivada: false,
 };
 const busqueda: Busqueda = {
+  persona: null,
   criterios: CUALQUIERA,
   paraTodos: true,
   invitados: [],
@@ -152,6 +153,8 @@ test('un proveedor encaja si cumple todo lo que se pide', () => {
     provincia: 'Bizkaia',
     trabajo: 'remoto',
     anos: 3,
+    habilidades: [],
+    casos: [],
   };
   assert.equal(encaja(CUALQUIERA, null), true);
   assert.deepEqual(

@@ -1,3 +1,4 @@
+import type { Caso, PedidoPersona } from './persona.js';
 import { exige } from './proyecto.js';
 
 /** Las condiciones con las que se busca a alguien de fuera. Deciden qué proveedores ven el reto. */
@@ -34,6 +35,8 @@ export interface PerfilProveedor {
   trabajo: 'ambos' | 'remoto' | 'presencial';
   /** Años de experiencia. */
   anos: number;
+  habilidades: string[];
+  casos: Caso[];
 }
 
 /** Por qué un proveedor no entra en lo que se busca. Vacío si encaja. */
@@ -57,13 +60,17 @@ export function noEncaja(c: Criterios, p: PerfilProveedor | null): (keyof Criter
 export const encaja = (c: Criterios, p: PerfilProveedor | null) => !noEncaja(c, p).length;
 
 /** Deja los criterios sin contradicciones. */
-export function revisarCriterios(c: Criterios): Criterios {
+export function revisarCriterios(c: Criterios, persona: PedidoPersona | null): Criterios {
   exige(c.ambito !== 'zona' || c.provincias.length, 'Elige al menos una provincia o amplía el ámbito.');
-  return { ...c, provincias: c.ambito === 'zona' ? [...new Set(c.provincias)] : [] };
+  // A una persona se la contrata como freelance. Da igual qué tipo de proveedor sea para lo demás.
+  const soloPersonas = persona ? ({ solucion: 'cualquiera', tipo: 'freelance' } as const) : {};
+  return { ...c, ...soloPersonas, provincias: c.ambito === 'zona' ? [...new Set(c.provincias)] : [] };
 }
 
 /** Lo que pide el cliente a Landu cuando decide buscar fuera. */
 export interface Busqueda {
+  /** Si lo que se busca es una persona concreta. */
+  persona: PedidoPersona | null;
   criterios: Criterios;
   /** Si lo ven todos los que cumplen los criterios o solo los que se elijan. */
   paraTodos: boolean;

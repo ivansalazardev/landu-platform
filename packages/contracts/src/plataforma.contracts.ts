@@ -22,7 +22,7 @@ import {
   type TareaReto,
 } from '@landu/core';
 import { z } from 'zod';
-import { CriteriosSchema, Fecha, PerfilSchema, requisitosSchema } from './busqueda.contracts.js';
+import { CriteriosSchema, Fecha, PerfilSchema, PersonaSchema, requisitosSchema } from './busqueda.contracts.js';
 import type { RetoEntrante } from './retos.contracts.js';
 
 const texto = (max: number) => z.string().trim().min(1, 'Escribe algo antes de enviarlo.').max(max);
@@ -131,9 +131,13 @@ const FichaSchema = z.object({
   zona: z.string().trim().max(80),
   presupuesto: z.string().trim().max(80),
   requisitos: requisitosSchema.default(''),
+  persona: PersonaSchema.nullable().default(null),
 });
 const candidaturaId = id;
 const vuelta = z.number().int().positive();
+/** Lo que contesta a la prueba quien se presenta. */
+const respuestas = z.array(z.string().trim().max(3000, 'Resume cada respuesta en menos de 3.000 caracteres.')).max(12);
+export const EntrevistaSchema = z.object({ respuestas });
 export const AccionRetoSchema = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('publicar'), version }),
   z.object({ tipo: z.literal('configurar'), criterios: CriteriosSchema, paraTodos: z.boolean() }),
@@ -148,6 +152,7 @@ export const AccionRetoSchema = z.discriminatedUnion('tipo', [
       cuotaMesCent: z.number().int().nonnegative().max(100_000_000),
       entregas: EntregasSchema,
     }),
+    respuestas: respuestas.optional(),
   }),
   z.object({ tipo: z.literal('rechazar'), motivo: texto(1000) }),
   z.object({ tipo: z.literal('mensaje'), candidaturaId: candidaturaId.nullable(), texto: texto(4000) }),

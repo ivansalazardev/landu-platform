@@ -8,7 +8,7 @@ export const metadata = publica({
   ruta: '/proveedores',
   titulo: 'Retos de empresas para proveedores tecnológicos · Landu',
   descripcion:
-    'Consultoras y empresas de software: accede a retos reales de empresas, prepara tu solución y preséntala. Landu evalúa cada propuesta antes de que llegue al cliente.',
+    'Consultoras, empresas de software y freelance: accede a retos reales de empresas, prepara tu solución y preséntala. Landu evalúa cada propuesta antes de que llegue al cliente.',
 });
 
 const PASOS: [string, string][] = [
@@ -43,6 +43,10 @@ const DUDAS: [string, string][] = [
     'Las entregas, las incidencias y las valoraciones se llevan en Landu. Quien mejor trabaja gana la distinción Top Landu: seis valoraciones en un año con una media de 4,4 o más, el 90 % de las entregas a tiempo y ninguna incidencia sin solución por su parte. El cliente la ve cuando compara propuestas.',
   ],
   [
+    '¿Y si soy freelance?',
+    'También hay retos que buscan a una persona concreta. Cuentas en tu perfil qué sabes hacer y qué casos has resuelto, y te presentas con una prueba corta sobre el problema real, pensada para contestarse en menos de una hora. Landu lee tu prueba antes de pasarla, y el cliente te elige por lo que demuestras. Es trabajo por encargo, no una oferta de empleo.',
+  ],
+  [
     '¿También para software propio?',
     'Sí. Puedes proponer una cuota mensual, un proyecto o las dos cosas. El cliente compara el coste del primer año de todas las propuestas.',
   ],
@@ -57,8 +61,8 @@ export default function Page() {
           <div className="ancho">
             <h1>Retos de empresas que buscan a alguien como tú</h1>
             <p className="entrada">
-              Para consultoras y empresas de software. Ves el reto con detalle, preparas tu solución y Landu se la
-              presenta al cliente si encaja.
+              Para consultoras, empresas de software y freelance. Ves el reto con detalle, preparas tu solución y Landu
+              se la presenta al cliente si encaja.
             </p>
             <a className="boton claro" href="#acceso">
               Pedir acceso

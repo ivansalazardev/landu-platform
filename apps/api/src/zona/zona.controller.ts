@@ -26,6 +26,7 @@ import {
   CompartirSchema,
   ConfianzaSchema,
   DecidirConexionSchema,
+  EntrevistaSchema,
   DominioSchema,
   EntrarZonaSchema,
   PedirEnlaceSchema,
@@ -335,6 +336,18 @@ export class ZonaController {
   ) {
     const yo = await this.zona.quien(sesionDe(cookies));
     return this.retos.actuar(yo, id, leer(AccionRetoSchema, cuerpo));
+  }
+
+  /** La IA lee la prueba de quien se presenta y le pregunta por lo que ha contestado. */
+  @Post('retos/:id/entrevista')
+  @HttpCode(200)
+  async entrevistar(
+    @Headers('cookie') cookies: string | undefined,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() cuerpo: unknown,
+  ) {
+    const yo = await this.zona.quien(sesionDe(cookies));
+    return this.asistente.repreguntar(yo, id, leer(EntrevistaSchema, cuerpo).respuestas);
   }
 
   @Get('proyectos/:id')

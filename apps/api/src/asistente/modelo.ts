@@ -38,8 +38,9 @@ export function crearModelo(config: Pick<RetosConfig, 'ANTHROPIC_API_KEY' | 'ASI
         fallbacks: 'default',
         // Las instrucciones y las herramientas son iguales para todos: se leen de la caché, mucho más barata.
         system: [{ type: 'text', text: instrucciones, cache_control: { type: 'ephemeral' } }],
-        tools: herramientas,
-        tool_choice: { type: soloContestar ? 'none' : 'auto' },
+        ...(herramientas.length
+          ? { tools: herramientas, tool_choice: { type: soloContestar ? ('none' as const) : ('auto' as const) } }
+          : {}),
         messages: turnos,
       },
       { signal: hasta },

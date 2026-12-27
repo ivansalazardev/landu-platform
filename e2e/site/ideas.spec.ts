@@ -305,6 +305,99 @@ test('un empleado propone, también desde Claude, y un responsable decide', asyn
   }
 });
 
+test('buscar a una persona: prueba, repreguntas y elección', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const { pide, sesion } = await landu();
+  const nombre = `Hornos ${Date.now()}`;
+  const alta = async (empresa: string, parte: string) =>
+    (await pide('/empresas', { nombre: empresa, parte })).empresas.find((e: { nombre: string }) => e.nombre === empresa)
+      .id as string;
+  const ana = await entrarEnZona(browser, pide, await alta(nombre, 'cliente'), 'Ana Prueba');
+  const marta = await entrarEnZona(browser, pide, await alta(`Marta ${nombre}`, 'proveedor'), 'Marta Prueba');
+  const errores = [...vigilar(ana), ...vigilar(marta)];
+  const titulo = `Previsión de hornadas ${Date.now()}`;
+
+  await ana.getByRole('navigation', { name: 'Tu zona' }).getByRole('link', { name: 'Ideas' }).click();
+  await ana.getByRole('link', { name: 'Escribirla a mano' }).click();
+  await ana.getByLabel('El problema, en una línea').fill(titulo);
+  await ana.getByLabel(/^Qué pasa/).fill('Horneamos a ojo y cada día tiramos pan que no se vende.');
+  await ana.getByRole('button', { name: 'Guardar y elegir cómo se resuelve' }).click();
+  await ana.getByRole('button', { name: /^Con una persona concreta/ }).click();
+  const busca = ana.getByRole('form', { name: 'A quién buscáis' });
+  await expect(busca.getByRole('group', { name: 'Empresa o freelance' })).toHaveCount(0);
+  await busca.getByLabel(/^Qué tiene que saber hacer/).fill('Python, previsión de demanda');
+  await busca.getByLabel(/^Cuánto tiempo hace falta/).fill('Un día a la semana');
+  await busca.getByLabel(/^Un caso concreto/).fill('Tenemos las ventas de dos años por tienda y día.');
+  await busca.getByLabel(/^Preguntas, una por línea/).fill('¿Qué mirarías primero?\n¿Cómo sabrías que funciona?');
+  await repasa(ana);
+  await busca.getByRole('button', { name: 'Enviar a Landu' }).click();
+  await expect(ana.getByText('Buscando fuera, Landu prepara la ficha')).toBeVisible();
+
+  const mesa = await mesaDeLandu(browser, sesion);
+  await mesa.getByRole('button', { name: `Preparar la ficha de ${nombre}` }).click();
+  const ficha = mesa.getByRole('form', { name: 'Ficha del reto' });
+  await expect(ficha.getByLabel(/^Qué tiene que saber hacer/)).toHaveValue('Python, previsión de demanda');
+  await repasa(mesa);
+  await ficha.getByRole('button', { name: /Enviar al cliente/ }).click();
+  await expect(ficha).toBeHidden();
+  await ana.goto('/zona');
+  await ana.getByRole('link', { name: /Revisar la ficha de tu reto/ }).click();
+  await expect(ana.getByRole('heading', { name: 'La prueba' })).toBeVisible();
+  await ana.getByRole('button', { name: /Publicar sin el nombre/ }).click();
+  await expect(ana.getByText(/Todavía no hay propuestas/)).toBeVisible();
+
+  // Se presenta con su perfil y la prueba. Recargar no borra lo contestado.
+  await marta.getByRole('link', { name: 'Retos', exact: true }).click();
+  await marta.getByLabel('Quién eres').selectOption('freelance');
+  await marta.getByLabel('Dónde estás').selectOption('Sevilla');
+  await marta.getByLabel('Años de experiencia').fill('9');
+  await marta.getByLabel(/^Qué sabes hacer/).fill('Python, SQL');
+  await marta.getByRole('button', { name: 'Añadir un caso' }).click();
+  await marta.getByLabel(/^Qué pasaba/).fill('Una tienda tiraba pan que no se vendía');
+  await marta.getByLabel(/^Qué hiciste/).fill('Una previsión por día. Tiraban un tercio menos.');
+  await repasa(marta);
+  await marta.getByRole('button', { name: 'Guardar mi perfil' }).click();
+  await marta.getByRole('link', { name: new RegExp(titulo) }).click();
+  await marta.getByRole('button', { name: 'Hacer la prueba y presentarme' }).click();
+  const prueba = marta.getByRole('form', { name: 'La prueba' });
+  await prueba.getByLabel('¿Qué mirarías primero?').fill('Las ventas de los lunes.');
+  await marta.reload();
+  await marta.getByRole('button', { name: 'Hacer la prueba y presentarme' }).click();
+  await expect(prueba.getByLabel('¿Qué mirarías primero?')).toHaveValue('Las ventas de los lunes.');
+  await prueba.getByLabel('¿Cómo sabrías que funciona?').fill('Comparando lo tirado con el mes anterior.');
+  await repasa(marta);
+  await prueba.getByRole('button', { name: 'Seguir' }).click();
+  await prueba.getByLabel('¿Y si un lunes es festivo?').fill('Se trata como un domingo.');
+  await repasa(marta);
+  await prueba.getByRole('button', { name: 'Seguir' }).click();
+  const propuesta = marta.getByRole('form', { name: 'Tu propuesta' });
+  await propuesta.getByLabel(/^Qué harías/).fill('Una previsión diaria por tienda.');
+  await propuesta.getByLabel('Nombre').fill('Prueba en dos tiendas');
+  await propuesta.getByLabel(/^Importe/).fill('3000');
+  await propuesta.getByLabel('Fecha').fill('2099-02-01');
+  await propuesta.getByLabel(/^Se da por buena/).fill('Se tira menos pan');
+  await propuesta.getByRole('button', { name: 'Enviar a Landu' }).click();
+  await expect(marta.getByText('Se trata como un domingo.')).toBeVisible();
+
+  await mesa.reload();
+  const enMesa = mesa.getByRole('article', { name: `Marta ${nombre}` });
+  await expect(enMesa.getByText('Se trata como un domingo.')).toBeVisible();
+  await enMesa.getByRole('button', { name: 'Presentar al cliente' }).click();
+  await expect(enMesa.getByRole('button', { name: 'Presentar al cliente' })).toHaveCount(0);
+  await ana.reload();
+  const suya = ana.getByRole('article', { name: 'Proveedor A' });
+  await expect(suya).toContainText('1 de 2: Python');
+  await expect(suya).toContainText('Una tienda tiraba pan que no se vendía');
+  await ana.getByText(/su prueba, su propuesta y preguntas/).click();
+  await expect(ana.getByText('Se trata como un domingo.')).toBeVisible();
+  expect(await ana.locator('main').innerText()).not.toMatch(/Marta/);
+  await repasa(ana);
+  await suya.getByRole('button', { name: /^Elegir/ }).click();
+  await suya.getByRole('button', { name: 'Sí, elegir' }).click();
+  await expect(ana.getByText(/Un día a la semana/)).toBeVisible();
+  expect(errores).toEqual([]);
+});
+
 test('la pantalla de conectar no hace nada sin una petición válida', async ({ page }) => {
   await page.goto('/conectar');
   await expect(page.getByText(/Esta petición no vale o ha caducado/)).toBeVisible();

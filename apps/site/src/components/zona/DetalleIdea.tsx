@@ -287,7 +287,7 @@ function Resolver({
   ocupado: boolean;
   sinGuardar: boolean;
 }) {
-  const [via, setVia] = useState<'dentro' | 'fuera' | null>(null);
+  const [via, setVia] = useState<'dentro' | 'fuera' | 'persona' | null>(null);
   return (
     <section aria-label="Cómo se resuelve" className="resolver">
       <h2>¿Cómo lo vais a resolver?</h2>
@@ -300,6 +300,12 @@ function Resolver({
               'brujula',
               'Con alguien de fuera',
               'Una aplicación o un proyecto a medida. Eliges a quién le llega el reto.',
+            ],
+            [
+              'persona',
+              'persona',
+              'Con una persona concreta',
+              'Un freelance que haya resuelto algo parecido. Cada candidato hace antes una prueba corta.',
             ],
           ] as const
         ).map(([v, icono, titulo, detalle]) => (
@@ -314,8 +320,10 @@ function Resolver({
       {via === 'dentro' ? (
         <Interna ocupado={ocupado || sinGuardar} enviar={(nota) => decidir({ tipo: 'interna', nota })} />
       ) : null}
-      {via === 'fuera' ? (
+      {via === 'fuera' || via === 'persona' ? (
         <FormBusqueda
+          key={via}
+          persona={via === 'persona'}
           api={api}
           previa={i.busqueda}
           ocupado={ocupado || sinGuardar}
@@ -384,7 +392,10 @@ function Decidir({
             >
               Aceptar la idea
             </button>
-            <p>Después eliges si la resolvéis vosotros o buscáis a alguien de fuera. Todavía no se publica nada.</p>
+            <p>
+              Después eliges si la resolvéis vosotros, buscáis a alguien de fuera o a una persona concreta. Todavía no
+              se publica nada.
+            </p>
           </div>
         ) : null}
         {puede.includes('resolver') ? (

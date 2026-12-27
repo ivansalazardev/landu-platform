@@ -37,6 +37,7 @@ const FICHA = {
   zona: 'Norte',
   presupuesto: 'Entre 15.000 y 40.000 €',
   requisitos: '',
+  persona: null,
 };
 
 const nuevo = (cambios: Partial<RetoZona> = {}): RetoZona => ({
@@ -286,6 +287,8 @@ test('solo llega a quien encaja en lo que busca el cliente, salvo que esté invi
     provincia: 'Bizkaia',
     trabajo: 'ambos',
     anos: 10,
+    habilidades: [],
+    casos: [],
   };
   const cerca: Quien = { ...(UNO as Extract<Quien, { parte: 'proveedor' }>), perfil };
   const lejos: Quien = {

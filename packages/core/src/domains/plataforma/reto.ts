@@ -1,5 +1,6 @@
 import { encaja, revisarCriterios, type Criterios, type PerfilProveedor } from './busqueda.js';
 import { pistas, type Pista } from './contacto.js';
+import { MAX_REPREGUNTAS, textosCandidato, textosPersona, type Candidato, type PedidoPersona } from './persona.js';
 import { diaMadrid } from './plazos.js';
 import { exige, type Autor, type Contexto, type EmpresaRef, type Entrega, type Parte } from './proyecto.js';
 
@@ -21,6 +22,8 @@ export interface PropuestaEnviada extends Propuesta {
   at: string;
   /** Lo que decide Landu. Solo las presentadas llegan al cliente. */
   evaluacion: { resultado: Evaluacion; motivo: string; at: string } | null;
+  /** Solo si se busca a una persona. */
+  candidato: Candidato | null;
 }
 /** Un proveedor en un reto: porque Landu le ha invitado o porque se ha interesado él. */
 export interface Candidatura {
@@ -31,6 +34,8 @@ export interface Candidatura {
   rechazo: { motivo: string; at: string } | null;
   /** Cuántas versiones retiró al irse. Si vuelve, solo cuentan las siguientes. */
   retiradas: number;
+  /** Lo que le ha preguntado la IA al leer su prueba. `null`: todavía nada. */
+  repreguntas: string[] | null;
   /** Todas las versiones, de la más antigua a la última. */
   propuestas: PropuestaEnviada[];
 }
@@ -59,6 +64,8 @@ export interface FichaReto {
   presupuesto: string;
   /** Lo que tiene que cumplir quien se presente. */
   requisitos: string;
+  /** Si se busca a una persona concreta: qué tiene que saber y cómo lo demuestra. */
+  persona: PedidoPersona | null;
 }
 export interface RetoZona extends FichaReto {
   id: string;
@@ -85,7 +92,8 @@ export type AccionReto =
   | { tipo: 'configurar'; criterios: Criterios; paraTodos: boolean }
   | { tipo: 'elegir'; candidaturaId: string; vuelta: number }
   | { tipo: 'cerrar'; motivo: string }
-  | { tipo: 'proponer'; propuesta: Propuesta }
+  /** `respuestas`: a la prueba y a las repreguntas, en su orden. */
+  | { tipo: 'proponer'; propuesta: Propuesta; respuestas?: string[] }
   | { tipo: 'rechazar'; motivo: string }
   | { tipo: 'mensaje'; candidaturaId: string | null; texto: string };
 export type AccionRetoLandu =
@@ -96,6 +104,9 @@ export type AccionRetoLandu =
   | { tipo: 'pasar'; mensajeId: string; pasa: boolean }
   | { tipo: 'cerrar'; motivo: string }
   | { tipo: 'mensaje'; texto: string };
+
+/** Lo guarda el servicio cuando la IA ha leído la prueba. No puede venir del navegador. */
+export type AccionEntrevista = { tipo: 'repreguntar'; preguntas: string[] };
 
 /** Quién actúa. Cada proveedor solo toca su candidatura. */
 export type Quien =
@@ -133,10 +144,15 @@ function sinPistas(textos: string[], nombres: string[]): void {
   );
 }
 /** Lo que en una propuesta dice quién es el proveedor. Se admite: solo sirve para que Landu lo sepa al evaluarla. */
-export const seIdentifica = (p: Propuesta, proveedor: string): Pista[] =>
-  pistas([p.solucion, p.parecido, p.condiciones, ...p.entregas.flatMap((e) => [e.titulo, ...e.criterios])].join('\n'), [
-    proveedor,
-  ]);
+export const seIdentifica = (p: Propuesta & { candidato?: Candidato | null }, proveedor: string): Pista[] =>
+  pistas(
+    [
+      ...[p.solucion, p.parecido, p.condiciones],
+      ...p.entregas.flatMap((e) => [e.titulo, ...e.criterios]),
+      ...textosCandidato(p.candidato),
+    ].join('\n'),
+    [proveedor],
+  );
 export const textosFicha = (f: FichaReto) => [
   f.titulo,
   f.descripcion,
@@ -145,11 +161,17 @@ export const textosFicha = (f: FichaReto) => [
   f.zona,
   f.presupuesto,
   f.requisitos,
+  ...textosPersona(f.persona),
 ];
 
 const CAMBIADO = 'Ha cambiado mientras lo mirabas. Revísalo y vuelve a intentarlo.';
 
-export function actuarReto(r: RetoZona, quien: Quien, accion: AccionReto | AccionRetoLandu, ctx: Contexto): RetoZona {
+export function actuarReto(
+  r: RetoZona,
+  quien: Quien,
+  accion: AccionReto | AccionRetoLandu | AccionEntrevista,
+  ctx: Contexto,
+): RetoZona {
   const n = structuredClone(r);
   const at = ctx.ahora.toISOString();
   const landu = quien.parte === 'landu';
@@ -172,6 +194,7 @@ export function actuarReto(r: RetoZona, quien: Quien, accion: AccionReto | Accio
       desde: at,
       rechazo: null,
       retiradas: 0,
+      repreguntas: null,
       propuestas: [],
     };
     n.candidaturas.push(nueva);
@@ -185,13 +208,13 @@ export function actuarReto(r: RetoZona, quien: Quien, accion: AccionReto | Accio
       exige(accion.version === r.version, CAMBIADO);
       sinPistas(textosFicha(accion.ficha), [n.cliente.nombre]);
       Object.assign(n, accion.ficha);
-      n.criterios = revisarCriterios(accion.criterios);
+      n.criterios = revisarCriterios(accion.criterios, n.persona);
       n.paraTodos = accion.paraTodos;
       return n;
 
     case 'configurar':
       exige(quien.parte === 'cliente' && vivo, 'Este reto ya no se puede cambiar.');
-      n.criterios = revisarCriterios(accion.criterios);
+      n.criterios = revisarCriterios(accion.criterios, n.persona);
       n.paraTodos = accion.paraTodos;
       return n;
 
@@ -218,6 +241,7 @@ export function actuarReto(r: RetoZona, quien: Quien, accion: AccionReto | Accio
           desde: at,
           rechazo: null,
           retiradas: 0,
+          repreguntas: null,
           propuestas: [],
         });
       return n;
@@ -229,6 +253,14 @@ export function actuarReto(r: RetoZona, quien: Quien, accion: AccionReto | Accio
       exige(admitePropuestas(n, ctx.ahora), 'La fecha para proponer ya ha pasado. Pide a Landu otra.');
       n.estado = 'abierto';
       return n;
+
+    case 'repreguntar': {
+      const c = mia();
+      exige(n.persona && puedeProponer(n, c, ctx.ahora), 'Este reto ya no admite propuestas.');
+      exige(!c.repreguntas, 'Esas preguntas ya están hechas.');
+      c.repreguntas = accion.preguntas.slice(0, MAX_REPREGUNTAS);
+      return n;
+    }
 
     case 'proponer': {
       const c = mia();
@@ -245,12 +277,14 @@ export function actuarReto(r: RetoZona, quien: Quien, accion: AccionReto | Accio
         'Las entregas van por orden de fecha.',
       );
       exige(totalCent(accion.propuesta) + cuotaMesCent > 0, 'Pon el precio.');
+      const candidato = n.persona && quien.parte === 'proveedor' ? sePresenta(n, c, quien.perfil, accion) : null;
       c.rechazo = null;
       c.propuestas.push({
         ...accion.propuesta,
         vuelta: c.propuestas.length + 1,
         persona: ctx.persona,
         at,
+        candidato,
         evaluacion: null,
       });
       return n;
@@ -328,6 +362,26 @@ export function actuarReto(r: RetoZona, quien: Quien, accion: AccionReto | Accio
   }
 }
 
+/** Lo que demuestra quien se presenta: su perfil de hoy y la prueba entera, con las preguntas tal como se le hicieron. */
+function sePresenta(
+  r: RetoZona,
+  c: Candidatura,
+  perfil: PerfilProveedor | null,
+  { respuestas = [] }: { respuestas?: string[] },
+): Candidato {
+  exige(perfil, 'Completa tu perfil antes de presentarte: es lo que ve el cliente de ti.');
+  const preguntas = [
+    ...r.persona!.preguntas.map((pregunta) => ({ pregunta, ia: false })),
+    ...(c.repreguntas ?? []).map((pregunta) => ({ pregunta, ia: true })),
+  ];
+  exige(
+    respuestas.length === preguntas.length && respuestas.every((x) => x.trim()),
+    'Falta contestar alguna pregunta de la prueba.',
+  );
+  const { anos, habilidades, casos } = perfil;
+  return { anos, habilidades, casos, respuestas: preguntas.map((p, i) => ({ ...p, respuesta: respuestas[i]! })) };
+}
+
 /** El acuerdo no llegó a aceptarse: el cliente puede elegir otra de las propuestas presentadas. */
 export function reabrir(r: RetoZona): RetoZona {
   return { ...structuredClone(r), version: r.version + 1, estado: 'abierto', elegidaId: null, proyectoId: null };
@@ -342,6 +396,7 @@ export function acuerdoDe(r: RetoZona) {
     resumen: [r.descripcion, r.alcance].filter(Boolean).join('\n\n'),
     condiciones: [
       r.requisitos ? `Lo que tiene que cumplir el proveedor: ${r.requisitos}` : '',
+      r.persona?.dedicacion ? `Dedicación: ${r.persona.dedicacion}` : '',
       `Solución propuesta: ${p.solucion}`,
       p.cuotaMesCent
         ? `Cuota de ${euros.format(p.cuotaMesCent / 100)} al mes desde que se apruebe la última entrega.`
@@ -403,6 +458,7 @@ export function vistaCliente(r: RetoZona): RetoZona {
         proveedor: elegido ? c.proveedor : { id: '', nombre },
         rechazo: null,
         retiradas: 0,
+        repreguntas: null,
         propuestas: p ? [{ ...p, persona: elegido ? p.persona : '' }] : [],
       },
     ];

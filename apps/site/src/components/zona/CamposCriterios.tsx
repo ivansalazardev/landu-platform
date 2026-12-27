@@ -12,11 +12,14 @@ const QUIEN = [
 /** A quién le llega el reto. Lo usan el cliente al pedirlo y Landu al preparar la ficha. */
 export function CamposCriterios({
   c,
+  persona = false,
   cambiar,
   paraTodos,
   cambiarParaTodos,
 }: {
   c: Criterios;
+  /** Si se busca a una persona: siempre es un freelance y no se contrata una aplicación. */
+  persona?: boolean;
   cambiar: (c: Criterios) => void;
   paraTodos: boolean;
   cambiarParaTodos: (v: boolean) => void;
@@ -24,12 +27,14 @@ export function CamposCriterios({
   const id = useId();
   return (
     <div className="a-quien">
-      <Opciones
-        titulo="Qué esperáis contratar"
-        opciones={CRITERIOS.solucion}
-        valor={c.solucion}
-        cambiar={(solucion) => cambiar({ ...c, solucion })}
-      />
+      {persona ? null : (
+        <Opciones
+          titulo="Qué esperáis contratar"
+          opciones={CRITERIOS.solucion}
+          valor={c.solucion}
+          cambiar={(solucion) => cambiar({ ...c, solucion })}
+        />
+      )}
       <Opciones
         titulo="De dónde tiene que ser"
         opciones={CRITERIOS.ambito}
@@ -74,12 +79,14 @@ export function CamposCriterios({
         valor={c.trabajo}
         cambiar={(trabajo) => cambiar({ ...c, trabajo })}
       />
-      <Opciones
-        titulo="Empresa o freelance"
-        opciones={CRITERIOS.tipo}
-        valor={c.tipo}
-        cambiar={(tipo) => cambiar({ ...c, tipo })}
-      />
+      {persona ? null : (
+        <Opciones
+          titulo="Empresa o freelance"
+          opciones={CRITERIOS.tipo}
+          valor={c.tipo}
+          cambiar={(tipo) => cambiar({ ...c, tipo })}
+        />
+      )}
       <Opciones
         titulo="Experiencia"
         opciones={CRITERIOS.experiencia}

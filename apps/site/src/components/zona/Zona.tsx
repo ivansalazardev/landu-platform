@@ -253,6 +253,7 @@ export function Zona({
               recarga={recarga}
               preparada={propuesta?.retoId === proyectoId ? propuesta : null}
               alUsarla={() => setPropuesta(null)}
+              asistente={datos.asistente}
             />
           ) : null}
           {seccion === 'ayudas' && yo.parte === 'cliente' ? <Ayudas /> : null}

@@ -1,4 +1,4 @@
-import { FUERA_DE_ESPANA, type Busqueda, type Criterios, type PerfilProveedor } from '@landu/core';
+import { FUERA_DE_ESPANA, type Busqueda, type Criterios, type PedidoPersona, type PerfilProveedor } from '@landu/core';
 import { z } from 'zod';
 import { RetoEntranteSchema } from './retos.contracts.js';
 
@@ -77,6 +77,20 @@ export const CriteriosSchema = z.object({
   inicio: z.enum(['cualquiera', 'pronto', 'trimestre']),
 }) satisfies z.ZodType<Criterios, z.ZodTypeDef, unknown>;
 
+const habilidades = z
+  .array(z.string().trim().min(1).max(60, 'Cada cosa, en pocas palabras y separada por comas.'))
+  .max(20, 'Quédate con las veinte más importantes.');
+export const CASOS_MAX = 6;
+export const PersonaSchema = z.object({
+  habilidades: habilidades.min(1, 'Di al menos una cosa que tiene que saber hacer.'),
+  dedicacion: z.string().trim().max(160),
+  caso: z.string().trim().max(3000, 'Resume el caso en menos de 3.000 caracteres.'),
+  preguntas: z
+    .array(z.string().trim().min(5, 'Escribe la pregunta completa.').max(300, 'Haz las preguntas más cortas.'))
+    .min(1, 'Pon al menos una pregunta.')
+    .max(6, 'Con seis preguntas basta: se tienen que poder contestar en menos de una hora.'),
+}) satisfies z.ZodType<PedidoPersona, z.ZodTypeDef, unknown>;
+
 export const PerfilSchema = z.object({
   ofrece: z.enum(['proyectos', 'software', 'ambos']),
   tipo: z.enum(['empresa', 'freelance']),
@@ -85,10 +99,21 @@ export const PerfilSchema = z.object({
   }),
   trabajo: z.enum(['ambos', 'remoto', 'presencial']),
   anos: z.number({ invalid_type_error: 'Escribe cuántos años.' }).int('Escribe años enteros.').min(0).max(80),
+  habilidades: habilidades.default([]),
+  casos: z
+    .array(
+      z.object({
+        problema: z.string().trim().min(10, 'Cuenta qué pasaba en una frase.').max(300),
+        solucion: z.string().trim().min(10, 'Cuenta qué hiciste y cómo quedó.').max(1000),
+      }),
+    )
+    .max(CASOS_MAX)
+    .default([]),
 }) satisfies z.ZodType<PerfilProveedor, z.ZodTypeDef, unknown>;
 
 export const requisitosSchema = z.string().trim().max(1000, 'Resúmelo en menos de 1.000 caracteres.');
 export const BusquedaSchema = z.object({
+  persona: PersonaSchema.nullable().default(null),
   criterios: CriteriosSchema,
   paraTodos: z.boolean(),
   invitados: z.array(z.string().uuid()).max(20, 'Elige veinte como mucho.'),

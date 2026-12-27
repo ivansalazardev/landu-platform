@@ -1,8 +1,10 @@
 import type { AltaReto, EmpresaPanel, PeticionRetoLandu, PlataformaPanel, RetoEntranteResumen } from '@landu/contracts';
 import {
+  afinidad,
   CUALQUIERA,
   encaja,
   pistas,
+  porAfinidad,
   seIdentifica,
   type Archivo,
   type Candidatura,
@@ -17,9 +19,11 @@ import { PRESUPUESTOS, SECTORES } from '@/lib/problemas';
 import { condiciones, cuantos, fecha, fechaHora, peso, QUE_RETO, resumenPerfil } from '@/lib/zona-textos';
 import { zonaAmplia } from '@/lib/zonas';
 import { CamposCriterios } from './CamposCriterios';
+import { CamposPersona, PERSONA_NUEVA } from './CamposPersona';
 import { CharlaReto } from './CharlaReto';
 import { EnviarTexto } from './EnviarTexto';
 import { Marca, Vacio } from './Piezas';
+import { VerCandidato } from './VerCandidato';
 import { VerPropuesta } from './VerPropuesta';
 
 type HacerPanel = (a: PeticionRetoLandu) => Promise<boolean>;
@@ -39,8 +43,9 @@ const VACIA: FichaReto = {
   zona: '',
   presupuesto: '',
   requisitos: '',
+  persona: null,
 };
-const CAMPOS: [keyof FichaReto, string, number, number][] = [
+const CAMPOS: [Exclude<keyof FichaReto, 'persona'>, string, number, number][] = [
   ['titulo', 'Título', 1, 160],
   ['descripcion', 'Qué se quiere resolver', 5, 4000],
   ['alcance', 'Lo que conviene saber: herramientas, volúmenes, límites', 4, 4000],
@@ -50,7 +55,7 @@ const CAMPOS: [keyof FichaReto, string, number, number][] = [
   ['presupuesto', 'Presupuesto', 1, 80],
 ];
 function CamposFicha({ id, ficha, cambiar }: { id: string; ficha: FichaReto; cambiar: (f: FichaReto) => void }) {
-  return CAMPOS.map(([k, etiqueta, filas, maximo]) => {
+  const campos = CAMPOS.map(([k, etiqueta, filas, maximo]) => {
     const props = {
       id: `${id}${k}`,
       maxLength: maximo,
@@ -65,6 +70,14 @@ function CamposFicha({ id, ficha, cambiar }: { id: string; ficha: FichaReto; cam
       </div>
     );
   });
+  return (
+    <>
+      {campos}
+      {ficha.persona ? (
+        <CamposPersona id={`${id}persona-`} p={ficha.persona} cambiar={(persona) => cambiar({ ...ficha, persona })} />
+      ) : null}
+    </>
+  );
 }
 const queSeBusca = (c: Criterios) =>
   condiciones(c)
@@ -271,6 +284,7 @@ function AbrirReto({
           zona: zonaAmplia(de.provincia),
           presupuesto: nombreDe(PRESUPUESTOS, de.presupuesto),
           requisitos: de.busqueda?.requisitos ?? '',
+          persona: de.busqueda?.persona ?? null,
         }
       : VACIA,
   );
@@ -344,6 +358,16 @@ function AbrirReto({
           />
         </div>
       </div>
+      {de ? null : (
+        <label className="acepto">
+          <input
+            type="checkbox"
+            checked={ficha.persona !== null}
+            onChange={(e) => setFicha({ ...ficha, persona: e.target.checked ? PERSONA_NUEVA : null })}
+          />
+          <span>Se busca a una persona concreta, con una prueba</span>
+        </label>
+      )}
       <CamposFicha id="r-" ficha={ficha} cambiar={setFicha} />
       {archivos}
       <h3>A quién le llega</h3>
@@ -353,7 +377,13 @@ function AbrirReto({
           le invita solo.
         </p>
       ) : null}
-      <CamposCriterios c={criterios} cambiar={setCriterios} paraTodos={paraTodos} cambiarParaTodos={setParaTodos} />
+      <CamposCriterios
+        persona={ficha.persona !== null}
+        c={criterios}
+        cambiar={setCriterios}
+        paraTodos={paraTodos}
+        cambiarParaTodos={setParaTodos}
+      />
       {clienteId ? null : (
         <p className="nota-pie">
           {de && hayCorreo
@@ -393,7 +423,11 @@ function UnReto({
   const [cerrando, setCerrando] = useState(false);
   const [plazo, setPlazo] = useState(r.proponerAntes);
   const [invita, setInvita] = useState('');
-  const libres = proveedores.filter((p) => !r.candidaturas.some((c) => c.invitada && c.proveedor.id === p.id));
+  // Primero los que cumplen y, entre ellos, los que han resuelto algo más parecido.
+  const libres = proveedores
+    .filter((p) => !r.candidaturas.some((c) => c.invitada && c.proveedor.id === p.id))
+    .map((p) => ({ p, a: afinidad(r, p.perfil), cumple: encaja(r.criterios, p.perfil) }))
+    .sort((x, y) => Number(y.cumple) - Number(x.cumple) || porAfinidad(x.a, y.a));
   return (
     <details className="caso" open={abierto}>
       <summary>
@@ -430,11 +464,12 @@ function UnReto({
             <label htmlFor={`i${r.id}`}>Invitar a un proveedor</label>
             <select id={`i${r.id}`} required value={invita} onChange={(e) => setInvita(e.target.value)}>
               <option value="">Elige uno</option>
-              {libres.map((p) => (
+              {libres.map(({ p, a, cumple }) => (
                 <option key={p.id} value={p.id}>
                   {p.nombre}
-                  {p.perfil && !encaja(r.criterios, p.perfil) ? ' (no cumple lo que pide)' : ''}
-                  {p.perfil ? '' : ' (sin perfil)'}
+                  {p.perfil ? (cumple ? '' : ' (no cumple lo que pide)') : ' (sin perfil)'}
+                  {a.casos.length ? `. ${cuantos(a.casos.length, 'caso parecido', 'casos parecidos')}` : ''}
+                  {a.habilidades.length ? `. Sabe ${a.habilidades.join(', ')}` : ''}
                 </option>
               ))}
             </select>
@@ -569,6 +604,7 @@ function UnaCandidatura({
             Propuesta enviada el {fecha(p.at)}
             {p.vuelta > 1 ? `, ${cuantos(p.vuelta, 'versión', 'versiones')}` : ''}
           </summary>
+          {p.candidato ? <VerCandidato c={p.candidato} r={r} /> : null}
           <VerPropuesta p={p} />
         </details>
       ) : null}

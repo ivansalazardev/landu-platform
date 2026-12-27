@@ -1832,6 +1832,49 @@ details.caso[open] > summary::after {
   color: var(--tinta);
   font: 600 1.15rem/1.25 var(--titular);
 }
+.prueba {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 16px 18px 18px;
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+}
+.prueba legend {
+  padding: 0 6px;
+  color: var(--tinta);
+  font-weight: 600;
+}
+.prueba > .boton {
+  justify-self: start;
+}
+.un-caso {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--linea);
+}
+.un-caso .enlace {
+  justify-self: start;
+}
+.candidato dl {
+  display: grid;
+  gap: 14px;
+  margin: 8px 0 0;
+}
+.candidato dt {
+  color: var(--tinta);
+  font-weight: 600;
+}
+.candidato dt span,
+.candidato li span {
+  color: var(--tinta-2);
+  font-weight: 400;
+}
+.candidato dd {
+  margin: 4px 0 0;
+}
 .a-quien {
   display: grid;
   gap: 18px;

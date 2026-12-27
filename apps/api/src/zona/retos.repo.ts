@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { AltaReto } from '@landu/contracts';
 import type {
   Autor,
+  Candidato,
   Candidatura,
   Criterios,
   FichaReto,
@@ -39,13 +40,14 @@ interface FilaCandidatura {
   desde: Date;
   rechazo: Candidatura['rechazo'];
   retiradas: number;
+  repreguntas: string[] | null;
 }
 interface FilaPropuesta {
   candidatura_id: string;
   vuelta: number;
   persona: string;
   at: Date;
-  datos: Propuesta;
+  datos: Propuesta & { candidato: Candidato | null };
   evaluacion: PropuestaEnviada['evaluacion'];
 }
 interface FilaMensaje {
@@ -67,6 +69,7 @@ const fichaDe = (r: RetoZona): FichaReto => ({
   zona: r.zona,
   presupuesto: r.presupuesto,
   requisitos: r.requisitos,
+  persona: r.persona,
 });
 
 /** Lee y guarda retos completos, con todo. Qué puede ver cada uno lo deciden las vistas de `@landu/core`. */
@@ -170,6 +173,7 @@ export class RetosRepo {
         desde: x.desde.toISOString(),
         rechazo: x.rechazo,
         retiradas: x.retiradas,
+        repreguntas: x.repreguntas,
         propuestas: versiones(x.id).map((p) => ({
           ...p.datos,
           vuelta: p.vuelta,
@@ -197,9 +201,19 @@ export class RetosRepo {
   private async guardar(c: Consulta, antes: RetoZona, r: RetoZona): Promise<void> {
     for (const x of r.candidaturas) {
       await c.query(
-        `INSERT INTO candidaturas (id, reto_id, proveedor_id, invitada, desde, rechazo, retiradas)
-         VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (id) DO UPDATE SET invitada = $4, rechazo = $6, retiradas = $7`,
-        [x.id, r.id, x.proveedor.id, x.invitada, x.desde, x.rechazo, x.retiradas],
+        `INSERT INTO candidaturas (id, reto_id, proveedor_id, invitada, desde, rechazo, retiradas, repreguntas)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         ON CONFLICT (id) DO UPDATE SET invitada = $4, rechazo = $6, retiradas = $7, repreguntas = $8`,
+        [
+          x.id,
+          r.id,
+          x.proveedor.id,
+          x.invitada,
+          x.desde,
+          x.rechazo,
+          x.retiradas,
+          x.repreguntas && JSON.stringify(x.repreguntas),
+        ],
       );
       const p = x.propuestas.at(-1);
       if (!p) continue;
