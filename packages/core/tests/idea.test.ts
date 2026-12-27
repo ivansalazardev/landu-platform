@@ -133,7 +133,9 @@ test('los archivos se añaden mientras está viva y no se quitan cuando ya los t
   const enviada: Idea = { ...idea, estado: 'enviada' };
   assert.equal(admiteMaterial(enviada), true);
   assert.equal(puedeQuitarArchivo(enviada), false);
-  assert.equal(admiteMaterial({ ...idea, estado: 'descartada' }), false);
+  // Ya decidida no admite más, pero se puede recuperar el espacio que ocupa.
+  assert.equal(admiteMaterial({ ...idea, estado: 'resuelta' }), false);
+  assert.equal(puedeQuitarArchivo({ ...idea, estado: 'resuelta' }), true);
 });
 
 test('las preguntas para desarrollarla no se repiten', () => {

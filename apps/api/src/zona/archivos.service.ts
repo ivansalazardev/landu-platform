@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { createReadStream, createWriteStream, type ReadStream } from 'node:fs';
-import { mkdir, unlink } from 'node:fs/promises';
+import { mkdir, readdir, stat, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Transform, type Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -11,6 +11,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  type OnModuleInit,
   PayloadTooLargeException,
 } from '@nestjs/common';
 import { ARCHIVOS, ARCHIVOS_POR_IDEA, extension, faltaEnArchivo, type Yo } from '@landu/contracts';
@@ -24,6 +25,11 @@ export const CARPETA_ARCHIVOS = Symbol('CARPETA_ARCHIVOS');
 export const BYTES_POR_EMPRESA = Symbol('BYTES_POR_EMPRESA');
 
 const MARGEN = 20 * 1024 * 1024;
+/** Subidas a la vez de una misma empresa. */
+const A_LA_VEZ = 5;
+/** Un archivo sin fila más viejo que esto es de una subida que se cortó. */
+const ABANDONADO_MS = 6 * 3_600_000;
+const topeDe = (nombre: string) => ARCHIVOS[extension(nombre)]!.tope;
 type Consulta = Pick<Conexion, 'query'>;
 interface Fila {
   id: string;
@@ -53,8 +59,10 @@ export interface Abierto {
 
 /** Guarda y lee los archivos. Quién puede verlos lo deciden `IdeasService` y `RetosZonaService` antes de llamar. */
 @Injectable()
-export class ArchivosService {
+export class ArchivosService implements OnModuleInit {
   private readonly log = new Logger('Archivos');
+  /** Bytes que están llegando de cada empresa: todavía no están en la base de datos y ya ocupan. */
+  private readonly llegando = new Map<string, number[]>();
 
   constructor(
     @Inject(DB) private readonly db: DbConnection,
@@ -64,6 +72,21 @@ export class ArchivosService {
 
   get encendido(): boolean {
     return this.carpeta !== null;
+  }
+
+  onModuleInit(): void {
+    void this.limpiar().catch(() => this.log.error('No se ha podido revisar la carpeta de archivos.'));
+  }
+
+  /** Quita lo que dejó a medias una parada del servicio. Solo mira los que tienen nombre de archivo nuestro. */
+  async limpiar(ahora = Date.now()): Promise<void> {
+    if (!this.carpeta) return;
+    const hay = (await readdir(this.carpeta).catch(() => [])).filter((n) => /^[0-9a-f-]{36}$/.test(n));
+    if (!hay.length) return;
+    const { rows } = await this.db.pool.query<{ id: string }>('SELECT id FROM idea_archivos WHERE id = ANY($1)', [hay]);
+    const suyos = new Set(rows.map((r) => r.id));
+    for (const id of hay.filter((n) => !suyos.has(n)))
+      if (ahora - (await stat(join(this.carpeta, id))).mtimeMs > ABANDONADO_MS) await this.borrar(id);
   }
 
   async deIdeas(c: Consulta, ids: string[]): Promise<(id: string) => Archivo[]> {
@@ -108,7 +131,31 @@ export class ArchivosService {
     if (falta) throw new BadRequestException(falta);
     const enorme = anunciado ? faltaEnArchivo(nombre, anunciado) : '';
     if (enorme) throw new PayloadTooLargeException(enorme);
-    await this.cabe(this.db.pool, yo.empresaId, ideaId, anunciado);
+    const suyas = this.llegando.get(yo.empresaId) ?? [];
+    if (suyas.length >= A_LA_VEZ)
+      throw new ConflictException('Tu empresa está subiendo varios archivos a la vez. Espera a que termine alguno.');
+    // Sin anunciar, puede llegar a ser tan grande como se admita.
+    const reserva = anunciado || topeDe(nombre);
+    const yaVienen = suyas.reduce((a, b) => a + b, 0);
+    suyas.push(reserva);
+    this.llegando.set(yo.empresaId, suyas);
+    try {
+      await this.cabe(this.db.pool, yo.empresaId, ideaId, anunciado + yaVienen);
+      await this.recibir(yo, ideaId, nombre, contenido, transaccion, carpeta);
+    } finally {
+      suyas.splice(suyas.indexOf(reserva), 1);
+      if (!suyas.length) this.llegando.delete(yo.empresaId);
+    }
+  }
+
+  private async recibir(
+    yo: Yo,
+    ideaId: string,
+    nombre: string,
+    contenido: Readable,
+    transaccion: (hacer: (c: Conexion) => Promise<void>) => Promise<void>,
+    carpeta: string,
+  ): Promise<void> {
     const id = randomUUID();
     const sitio = join(carpeta, id);
     let bytes = 0;

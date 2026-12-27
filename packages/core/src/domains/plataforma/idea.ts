@@ -101,7 +101,7 @@ export function accionesIdea(i: Idea, q: QuienIdea): AccionIdea['tipo'][] {
 /** Mientras está viva se puede preguntar, contestar y añadir archivos. */
 export const admiteMaterial = (i: Idea) => ['recibida', 'aceptada', 'interna', 'enviada'].includes(i.estado);
 /** Lo que ya tiene Landu no se quita: puede haberlo enseñado a los proveedores. */
-export const puedeQuitarArchivo = (i: Idea) => admiteMaterial(i) && i.estado !== 'enviada';
+export const puedeQuitarArchivo = (i: Idea) => i.estado !== 'enviada';
 
 const YA_NO = 'Esta idea ya está decidida o ha cambiado. Vuelve a mirarla.';
 

@@ -146,7 +146,7 @@ export function Plataforma({
                     </span>
                     <p>
                       {s.persona}, {s.correo}
-                      {s.web ? `, ${s.web}` : ''}. {resumenPerfil(s)}.
+                      {s.web ? `, ${s.web}` : ''}. {s.perfil ? `${resumenPerfil(s.perfil)}.` : ''}
                     </p>
                     <p className="con-saltos">{s.especialidad}</p>
                     <div className="botones">

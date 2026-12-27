@@ -8,6 +8,8 @@ import { Readable } from 'node:stream';
 import test from 'node:test';
 import type { InicioZona, PlataformaPanel, RetoAbierto } from '@landu/contracts';
 import { CUALQUIERA, type Idea } from '@landu/core';
+import type { DbConnection } from '@landu/db';
+import { ArchivosService } from '../src/zona/archivos.service';
 import { abrirZona } from './zona-prueba';
 
 const NUEVA = {
@@ -51,6 +53,9 @@ test('de la idea al reto: preguntas, archivos, aceptación y a quién le llega',
     assert.equal((await ana('PUT', '/perfil', PERFIL)).estado, 404);
     assert.equal((await luis('PUT', '/perfil', PERFIL)).estado, 403);
     assert.equal(((await cerca('GET', '/inicio')).cuerpo as InicioZona).yo.perfil!.anos, 12);
+    // Probando provincias se sabría dónde está un cliente. Lo demás se cambia cuando se quiera.
+    assert.equal((await cerca('PUT', '/perfil', { ...PERFIL, provincia: 'Sevilla' })).estado, 409);
+    assert.equal((await cerca('PUT', '/perfil', { ...PERFIL, anos: 13 })).estado, 204);
 
     // Se va desarrollando con preguntas y respuestas. Cada una avisa a la otra parte.
     const { id } = (await luis('POST', '/ideas', { ...NUEVA, envioId: randomUUID() })).cuerpo as Idea;
@@ -68,6 +73,14 @@ test('de la idea al reto: preguntas, archivos, aceptación y a quién le llega',
     );
     assert.equal(contada.version, 0, 'conversar no pisa lo que otro esté decidiendo');
     assert.deepEqual(await z.llegan(), ['ana@nora.example: Te han escrito en una idea']);
+    // La idea de un responsable: la respuesta le llega a quien ha preguntado.
+    const olga = await z.acceso(nora, 'Olga Real', 'olga@nora.example');
+    const deAna = (await ana('POST', '/ideas', { ...NUEVA, envioId: randomUUID() })).cuerpo as Idea;
+    await z.llegan();
+    await olga('POST', `/ideas/${deAna.id}/mensajes`, { texto: '¿Y los domingos?' });
+    assert.deepEqual(await z.llegan(), ['ana@nora.example: Te han escrito en una idea']);
+    await ana('POST', `/ideas/${deAna.id}/mensajes`, { texto: 'También' });
+    assert.deepEqual(await z.llegan(), ['olga@nora.example: Te han escrito en una idea']);
     for (const ajeno of [eva, otra, cerca]) assert.equal((await dice(ajeno, 'Hola')).estado, 404);
     assert.equal((await dice(luis, '  ')).estado, 400);
 
@@ -107,6 +120,14 @@ test('de la idea al reto: preguntas, archivos, aceptación y a quién le llega',
       assert.equal((await ajeno('GET', `/archivos/${video.id}`)).estado, 404);
     }
     assert.equal((await z.pide('GET', `/zona/archivos/${video.id}`)).estado, 401);
+    // Muchas a la vez no se saltan el espacio: solo unas pocas llegan a escribirse.
+    const juntas = await Promise.all(
+      Array.from({ length: 8 }, () => sube(luis, 'a.pdf', Readable.from([Buffer.alloc(900 * 1024)]))),
+    );
+    const guardadas = juntas.filter((r) => r.estado === 201);
+    assert.ok(guardadas.length <= 1 && juntas.every((r) => [201, 409].includes(r.estado)));
+    for (const a of ((await ana('GET', `/ideas/${id}`)).cuerpo as Idea).archivos.slice(1))
+      await ana('DELETE', `/ideas/${id}/archivos/${a.id}`);
     // Lo que no se ha guardado tampoco se queda en el disco.
     assert.deepEqual(fs.readdirSync(carpeta), [video.id]);
     const abierto = await ana('GET', `/archivos/${video.id}`);
@@ -181,7 +202,7 @@ test('de la idea al reto: preguntas, archivos, aceptación y a quién le llega',
         [informe.id, e.id],
       ],
     );
-    const { id: reto } = (await z.landu('/retos', {
+    const alta = {
       entranteId: e.id,
       clienteId: nora,
       clienteNuevo: '',
@@ -197,7 +218,9 @@ test('de la idea al reto: preguntas, archivos, aceptación y a quién le llega',
       criterios: e.busqueda!.criterios,
       paraTodos: e.busqueda!.paraTodos,
       proponerAntes: '2098-12-01',
-    })) as { id: string };
+    };
+    await assert.rejects(() => z.landu('/retos', { ...alta, proponerAntes: '2026-01-01' }), /ya ha pasado/);
+    const { id: reto } = (await z.landu('/retos', alta)) as { id: string };
     await assert.rejects(
       () => z.landu(`/archivos/${video.id}/compartir`, { nombre: 'Vídeo de Conservas Ñora' }),
       /quién es/,
@@ -246,4 +269,16 @@ test('de la idea al reto: preguntas, archivos, aceptación y a quién le llega',
     await z.cerrar();
     fs.rmSync(path.dirname(carpeta), { recursive: true });
   }
+});
+
+test('al arrancar se borra solo lo que dejó una subida cortada', async () => {
+  const carpeta = fs.mkdtempSync(path.join(os.tmpdir(), 'landu-'));
+  const [bueno, cortado, reciente] = [randomUUID(), randomUUID(), randomUUID()];
+  for (const n of [bueno, cortado, reciente, 'ajeno.txt']) fs.writeFileSync(path.join(carpeta, n), 'x');
+  const ayer = Date.now() / 1000 - 86_400;
+  for (const n of [bueno, cortado, 'ajeno.txt']) fs.utimesSync(path.join(carpeta, n), ayer, ayer);
+  const db = { pool: { query: () => Promise.resolve({ rows: [{ id: bueno }] }) } };
+  await new ArchivosService(db as unknown as DbConnection, carpeta, 1).limpiar();
+  assert.deepEqual(fs.readdirSync(carpeta).sort(), [bueno, reciente, 'ajeno.txt'].sort());
+  fs.rmSync(carpeta, { recursive: true });
 });

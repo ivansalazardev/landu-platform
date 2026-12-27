@@ -34,8 +34,9 @@ export function FormBusqueda({
         proponerAntes: dia(Date.now() + EN_TRES_SEMANAS),
       },
   );
-  const [conocidos, setConocidos] = useState<RelacionZona[]>([]);
-  useEffect(() => void api.relaciones().then(setConocidos, () => undefined), [api]);
+  // `null`: no se han podido leer. Los que ya estaban elegidos se mandan igual.
+  const [conocidos, setConocidos] = useState<RelacionZona[] | null>([]);
+  useEffect(() => void api.relaciones().then(setConocidos, () => setConocidos(null)), [api]);
   const pon = (k: 'sector' | 'provincia' | 'presupuesto' | 'requisitos' | 'proponerAntes') => ({
     id: `busqueda-${k}`,
     value: b[k],
@@ -47,7 +48,7 @@ export function FormBusqueda({
       aria-label="A quién buscáis"
       onSubmit={(e) => {
         e.preventDefault();
-        void enviar({ ...b, invitados: b.invitados.filter((id) => conocidos.some((c) => c.empresa.id === id)) });
+        void enviar(b);
       }}
     >
       <CamposCriterios
@@ -56,7 +57,12 @@ export function FormBusqueda({
         paraTodos={b.paraTodos}
         cambiarParaTodos={(paraTodos) => setB({ ...b, paraTodos })}
       />
-      {conocidos.length ? (
+      {conocidos === null ? (
+        <p className="aviso mal" role="alert">
+          No hemos podido leer con qué proveedores trabajáis. Recarga la página si quieres elegir alguno.
+        </p>
+      ) : null}
+      {conocidos?.length ? (
         <fieldset className="opciones">
           <legend>Proveedores con los que ya trabajáis</legend>
           <p>Los que marques reciben el reto, cumplan o no lo de arriba.</p>

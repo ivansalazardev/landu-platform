@@ -172,6 +172,8 @@ interface Props {
 
 function DelCliente({ z, api, hacer, ocupado, error }: Props) {
   const { reto: r } = z;
+  // Lo elegido sin guardar no se publicaría.
+  const [sinGuardar, setSinGuardar] = useState(false);
   if (r.estado === 'borrador')
     return (
       <>
@@ -180,13 +182,20 @@ function DelCliente({ z, api, hacer, ocupado, error }: Props) {
           antes de publicarlo.
         </p>
         <Ficha z={z} api={api} />
-        <AQuien key={JSON.stringify(r.criterios) + r.paraTodos} r={r} hacer={hacer} ocupado={ocupado} />
+        <AQuien
+          key={JSON.stringify(r.criterios) + r.paraTodos}
+          r={r}
+          hacer={hacer}
+          ocupado={ocupado}
+          alTocar={setSinGuardar}
+        />
         {error}
+        {sinGuardar ? <p className="nota-pie">Guarda antes a quién le llega.</p> : null}
         <div className="botones">
           <button
             type="button"
             className="boton"
-            disabled={ocupado}
+            disabled={ocupado || sinGuardar}
             onClick={() => void hacer({ tipo: 'publicar', version: r.version })}
           >
             Publicar sin el nombre de mi empresa
@@ -221,9 +230,21 @@ function DelCliente({ z, api, hacer, ocupado, error }: Props) {
 }
 
 /** A quién le llega. El cliente lo puede cambiar mientras el reto está abierto. */
-function AQuien({ r, hacer, ocupado }: { r: RetoZona; hacer: HacerReto; ocupado: boolean }) {
+function AQuien({
+  r,
+  hacer,
+  ocupado,
+  alTocar,
+}: {
+  r: RetoZona;
+  hacer: HacerReto;
+  ocupado: boolean;
+  alTocar?: (sinGuardar: boolean) => void;
+}) {
   const [criterios, setCriterios] = useState(r.criterios);
   const [paraTodos, setParaTodos] = useState(r.paraTodos);
+  const cambiado = paraTodos !== r.paraTodos || JSON.stringify(criterios) !== JSON.stringify(r.criterios);
+  useEffect(() => alTocar?.(cambiado), [alTocar, cambiado]);
   const elegidos = condiciones(r.criterios).map(([k, v]) => `${k}: ${v.toLowerCase()}`);
   return (
     <details className="caso">
@@ -244,7 +265,7 @@ function AQuien({ r, hacer, ocupado }: { r: RetoZona; hacer: HacerReto; ocupado:
         {r.estado === 'abierto' ? (
           <p className="nota-pie">Quien ya está invitado o ha mandado una propuesta la conserva.</p>
         ) : null}
-        <button type="submit" className="boton suave" disabled={ocupado}>
+        <button type="submit" className="boton suave" disabled={ocupado || !cambiado}>
           Guardar a quién le llega
         </button>
       </form>

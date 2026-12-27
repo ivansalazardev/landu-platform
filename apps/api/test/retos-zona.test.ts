@@ -114,8 +114,24 @@ test('del reto anónimo al acuerdo, contra PostgreSQL', async (t) => {
     for (const s of [uno, uno, alta('Equipo Dos', 'marta@dos.example'), alta('Spam', 'x@spam.example')])
       assert.equal((await pide('POST', '/altas', {}, s)).estado, 201);
     assert.equal((await pide('POST', '/altas', {}, { ...uno, aceptaContacto: false })).estado, 400);
+    // Una de antes de preguntar por el perfil no rompe el panel.
+    const vieja = randomUUID();
+    await db.pool.query('INSERT INTO solicitudes_alta (envio_id, datos) VALUES ($1, $2)', [
+      vieja,
+      {
+        empresa: 'Antigua',
+        ofrece: 'ambos',
+        persona: 'Pau',
+        correo: 'pau@antigua.example',
+        web: '',
+        especialidad: 'X',
+      },
+    ]);
+    assert.equal((await panel()).solicitudes.find((s) => s.empresa === 'Antigua')!.perfil, null);
+    await db.pool.query('DELETE FROM solicitudes_alta WHERE envio_id = $1', [vieja]);
     const { solicitudes } = await panel();
     assert.equal(solicitudes.length, 3, 'repetir el envío no la duplica');
+    assert.equal(solicitudes[0]!.perfil!.anos, 10);
     assert.equal((await llegan()).length, 3);
     for (const s of solicitudes)
       assert.equal((await landu('POST', `/altas/${s.id}`, { acepta: s.empresa !== 'Spam' })).estado, 204);
@@ -288,9 +304,9 @@ test('del reto anónimo al acuerdo, contra PostgreSQL', async (t) => {
       quien('POST', `/proyectos/${proyectoId}/acciones`, { version, accion });
     const cancelar = { tipo: 'cancelar', motivo: 'Sin equipo libre' };
     assert.equal((await actua(equipoUno, proyecto.id, 0, cancelar)).estado, 200);
-    assert.ok(
-      (await llegan()).includes('ana@nora.example: El acuerdo no ha salido adelante: puedes elegir otra propuesta'),
-    );
+    const alReabrir = await llegan();
+    assert.ok(alReabrir.includes('ana@nora.example: El acuerdo no ha salido adelante: puedes elegir otra propuesta'));
+    assert.ok(!alReabrir.some((x) => x.endsWith('Hay un reto nuevo')), 'reabrirlo no lo hace nuevo');
     assert.equal((await hace(cliente, { ...elegir, candidaturaId: c2 })).estado, 200);
     const segundo = (await ve(equipoDos)).reto.proyectoId!;
     assert.notEqual(segundo, proyecto.id);

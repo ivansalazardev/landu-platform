@@ -199,7 +199,16 @@ export class ZonaService {
   /** Lo que un proveedor cuenta de sí mismo: con ello se decide qué retos le llegan. */
   async cambiarPerfil(yo: Yo, perfil: PerfilProveedor): Promise<void> {
     if (yo.parte !== 'proveedor') throw new NotFoundException();
-    await this.db.pool.query('UPDATE empresas SET perfil = $2 WHERE id = $1', [yo.empresaId, perfil]);
+    // Los retos de una zona solo se ven desde ella y la ficha no dice cuál es: probando provincias se sabría.
+    const { rowCount } = await this.db.pool.query(
+      `UPDATE empresas SET perfil = $2,
+         provincia_at = CASE WHEN perfil->>'provincia' IS DISTINCT FROM $3 THEN now() ELSE provincia_at END
+       WHERE id = $1 AND (perfil IS NULL OR perfil->>'provincia' = $3 OR provincia_at IS NULL
+                          OR provincia_at < now() - interval '30 days')`,
+      [yo.empresaId, perfil, perfil.provincia],
+    );
+    if (!rowCount)
+      throw new ConflictException('La provincia solo se puede cambiar una vez al mes. Si es un error, escríbenos.');
   }
 
   async pagos(yo: Yo) {

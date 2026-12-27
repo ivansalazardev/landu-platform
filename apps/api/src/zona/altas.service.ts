@@ -36,9 +36,14 @@ export class AltasService {
     const { rows } = await this.db.pool.query<{
       id: string;
       recibida_at: Date;
-      datos: Omit<SolicitudAlta, 'envioId' | 'aceptaContacto'>;
+      datos: SolicitudAlta;
     }>('SELECT id, recibida_at, datos FROM solicitudes_alta WHERE resuelta_at IS NULL ORDER BY recibida_at LIMIT 200');
-    return rows.map((r) => ({ ...r.datos, id: r.id, recibidaAt: r.recibida_at.toISOString() }));
+    return rows.map(({ id, recibida_at, datos: { empresa, persona, correo, web, especialidad, ...resto } }) => ({
+      ...{ id, empresa, persona, correo, web, especialidad },
+      // Las primeras solicitudes no preguntaban todo.
+      perfil: PerfilSchema.safeParse(resto).data ?? null,
+      recibidaAt: recibida_at.toISOString(),
+    }));
   }
 
   /** Al aceptar se crea la empresa y se le manda su enlace. Al rechazar no se avisa: lo hace Landu a su manera. */

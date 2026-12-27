@@ -103,7 +103,8 @@ export type Quien =
   | { parte: 'proveedor'; empresa: EmpresaRef; perfil: PerfilProveedor | null }
   | { parte: 'landu' };
 
-const enPlazo = (r: RetoZona, ahora: Date) => diaMadrid(ahora) <= r.proponerAntes;
+export const admitePropuestas = (r: Pick<RetoZona, 'proponerAntes'>, ahora: Date) =>
+  diaMadrid(ahora) <= r.proponerAntes;
 /** La que puede ver y elegir el cliente: la última que Landu le ha presentado, si el proveedor sigue dentro. */
 export const presentada = (c: Candidatura): PropuestaEnviada | null =>
   c.rechazo || c.propuestas.at(-1)?.evaluacion?.resultado === 'descartada'
@@ -112,7 +113,7 @@ export const presentada = (c: Candidatura): PropuestaEnviada | null =>
 /** Se puede proponer dentro de plazo y también después, si Landu ha devuelto la última para corregirla. */
 export function puedeProponer(r: RetoZona, c: Candidatura | undefined, ahora: Date): boolean {
   const ultima = c?.propuestas.at(-1)?.evaluacion?.resultado;
-  return r.estado === 'abierto' && ultima !== 'descartada' && (enPlazo(r, ahora) || ultima === 'devuelta');
+  return r.estado === 'abierto' && ultima !== 'descartada' && (admitePropuestas(r, ahora) || ultima === 'devuelta');
 }
 export const totalCent = (p: Propuesta) => p.entregas.reduce((s, e) => s + e.importeCent, 0);
 /** Lo que cuesta el primer año: permite comparar un proyecto con un software de cuota. */
@@ -225,7 +226,7 @@ export function actuarReto(r: RetoZona, quien: Quien, accion: AccionReto | Accio
     case 'publicar':
       exige(quien.parte === 'cliente' && n.estado === 'borrador', 'Este reto ya está publicado.');
       exige(accion.version === r.version, CAMBIADO);
-      exige(enPlazo(n, ctx.ahora), 'La fecha para proponer ya ha pasado. Pide a Landu otra.');
+      exige(admitePropuestas(n, ctx.ahora), 'La fecha para proponer ya ha pasado. Pide a Landu otra.');
       n.estado = 'abierto';
       return n;
 
@@ -340,6 +341,7 @@ export function acuerdoDe(r: RetoZona) {
     titulo: r.titulo,
     resumen: [r.descripcion, r.alcance].filter(Boolean).join('\n\n'),
     condiciones: [
+      r.requisitos ? `Lo que tiene que cumplir el proveedor: ${r.requisitos}` : '',
       `Solución propuesta: ${p.solucion}`,
       p.cuotaMesCent
         ? `Cuota de ${euros.format(p.cuotaMesCent / 100)} al mes desde que se apruebe la última entrega.`
@@ -423,7 +425,7 @@ export interface TareaReto {
   para: Autor;
   /** La empresa a la que le toca. `null` si es Landu. */
   empresaId: string | null;
-  que: 'publicar' | 'comparar' | 'proponer' | 'corregir_propuesta' | 'evaluar' | 'pasar' | 'ampliar';
+  que: 'publicar' | 'comparar' | 'proponer' | 'corregir_propuesta' | 'evaluar' | 'pasar' | 'ampliar' | 'invitar';
   antesDe: string | null;
 }
 /** Un reto que ven todos no es una tarea: solo lo es para los invitados. */
@@ -438,11 +440,14 @@ export function tareasReto(r: RetoZona, ahora: Date): TareaReto[] {
   if (r.candidaturas.some((c) => !c.rechazo && c.propuestas.length && !c.propuestas.at(-1)!.evaluacion))
     pon('landu', 'evaluar');
   if (r.candidaturas.some(presentada)) pon('cliente', 'comparar', r.cliente.id);
-  else if (!enPlazo(r, ahora)) pon('landu', 'ampliar');
+  else if (!admitePropuestas(r, ahora)) pon('landu', 'ampliar');
+  // Nadie más que Landu puede hacer que le llegue a alguien.
+  else if (!r.paraTodos && !r.candidaturas.length) pon('landu', 'invitar');
   for (const c of r.candidaturas.filter((x) => !x.rechazo)) {
     const ultima = c.propuestas.at(-1);
     if (ultima?.evaluacion?.resultado === 'devuelta') pon('proveedor', 'corregir_propuesta', c.proveedor.id);
-    if (!ultima && c.invitada && enPlazo(r, ahora)) pon('proveedor', 'proponer', c.proveedor.id, r.proponerAntes);
+    if (!ultima && c.invitada && admitePropuestas(r, ahora))
+      pon('proveedor', 'proponer', c.proveedor.id, r.proponerAntes);
   }
   return lista;
 }
@@ -483,7 +488,7 @@ export function resumirReto(r: RetoZona, parte: Parte, ahora: Date): ResumenReto
     if (r.estado === 'elegido' && r.elegidaId) return 'elegido';
     if (c?.rechazo) return 'rechazado';
     if (!ultima) {
-      if (r.estado !== 'abierto' || !enPlazo(r, ahora)) return 'no_presentada';
+      if (r.estado !== 'abierto' || !admitePropuestas(r, ahora)) return 'no_presentada';
       return c?.invitada ? 'invitado' : 'disponible';
     }
     if (ultima.evaluacion?.resultado === 'descartada') return 'descartada';

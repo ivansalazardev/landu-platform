@@ -13,6 +13,7 @@ export function Inicio({ datos, contar }: { datos: InicioZona; contar: (texto: s
   const vivos = retos.filter((x) => SITUACION_VIVA.includes(x.situacion)).slice(0, 4);
   const logro = r.logros.filter((l) => !l.conseguido).sort((a, b) => b.progreso / b.meta - a.progreso / a.meta)[0];
   const recibidas = r.sinCerrar.length;
+  const sinPerfil = yo.parte === 'proveedor' && !yo.perfil;
   return (
     <>
       <h1>Hola, {yo.persona.split(' ')[0]}</h1>
@@ -41,8 +42,18 @@ export function Inicio({ datos, contar }: { datos: InicioZona; contar: (texto: s
       </Ir>
       <section aria-label="Te toca a ti">
         <h2>Te toca a ti</h2>
-        {tareas.length || tareasRetos.length || ideasPorDecidir ? (
+        {tareas.length || tareasRetos.length || ideasPorDecidir || sinPerfil ? (
           <ul className="lista">
+            {sinPerfil ? (
+              <li>
+                <Ir a="retos">
+                  <span>
+                    <b>Completa tu perfil</b>
+                    <span>Sin él, no te llegan los retos que piden algo concreto.</span>
+                  </span>
+                </Ir>
+              </li>
+            ) : null}
             {ideasPorDecidir ? (
               <li>
                 <Ir a="ideas">

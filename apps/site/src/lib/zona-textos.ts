@@ -116,6 +116,7 @@ export const QUE_RETO: Record<TareaReto['que'], string> = {
   evaluar: 'Evaluar propuestas',
   pasar: 'Revisar mensajes',
   ampliar: 'Sin propuestas y sin plazo: ampliar o cerrar',
+  invitar: 'Solo con invitación y sin invitados: elegir a quién le llega',
 };
 /** Lo que falta para poder guardarla. El navegador no avisa si el texto ya venía escrito. */
 export function faltaEnIdea({ titulo, descripcion }: TextoIdea): string {

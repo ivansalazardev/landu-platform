@@ -258,6 +258,14 @@ export class IdeasService {
       if (!suya && i.autor.id) await this.avisos.apuntar(c, [{ ...aviso, para: { personaId: i.autor.id } }]);
       if (suya && yo.papel === 'equipo')
         await this.avisos.apuntar(c, [{ ...aviso, para: { empresaId: yo.empresaId } }]);
+      // Si la propuso un responsable, a quien le haya preguntado: los demás no están en la conversación.
+      if (suya && yo.papel === 'responsable') {
+        const otros = new Set(i.mensajes.flatMap((m) => (m.autorId && m.autorId !== yo.personaId ? [m.autorId] : [])));
+        await this.avisos.apuntar(
+          c,
+          [...otros].map((personaId) => ({ ...aviso, para: { personaId } })),
+        );
+      }
     });
     return this.una(yo, id);
   }

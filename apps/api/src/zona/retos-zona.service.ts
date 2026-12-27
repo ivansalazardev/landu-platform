@@ -11,6 +11,7 @@ import {
   type Yo,
 } from '@landu/contracts';
 import {
+  admitePropuestas,
   actuarReto,
   acuerdoDe,
   revisarCriterios,
@@ -191,6 +192,8 @@ export class RetosZonaService {
   /** Si el cliente es nuevo y escribió desde la web, se le da acceso: si no, nadie podría publicar la ficha. */
   async crear(alta: AltaReto): Promise<{ id: string }> {
     const a = { ...alta, criterios: this.regla(() => revisarCriterios(alta.criterios)) };
+    if (!admitePropuestas(a, new Date()))
+      throw new ConflictException('La fecha para recibir propuestas ya ha pasado. Pon otra.');
     let correo: string | null = null;
     let invitados: string[] = [];
     const id = await this.repo.transaccion(async (c) => {

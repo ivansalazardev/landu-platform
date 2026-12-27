@@ -241,7 +241,7 @@ export function PanelRetos({
   );
 }
 
-const enDosSemanas = () => new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
+const dentroDe = (dias: number) => new Date(Date.now() + dias * 86_400_000).toISOString().slice(0, 10);
 
 function AbrirReto({
   de,
@@ -281,7 +281,10 @@ function AbrirReto({
   const [paraTodos, setParaTodos] = useState(pedido?.paraTodos ?? true);
   const [clienteId, setClienteId] = useState(de?.clienteId ?? '');
   const [clienteNuevo, setClienteNuevo] = useState(de?.empresa ?? '');
-  const [proponerAntes, setProponerAntes] = useState(() => pedido?.proponerAntes ?? enDosSemanas());
+  const [proponerAntes, setProponerAntes] = useState(() =>
+    // Mientras se preparaba la ficha ha podido pasar la fecha que pidió el cliente.
+    pedido && pedido.proponerAntes > dentroDe(0) ? pedido.proponerAntes : dentroDe(14),
+  );
   return (
     <form
       className="caso"
@@ -335,6 +338,7 @@ function AbrirReto({
             id="r-plazo"
             type="date"
             required
+            min={dentroDe(0)}
             value={proponerAntes}
             onChange={(e) => setProponerAntes(e.target.value)}
           />

@@ -271,6 +271,12 @@ test('de la propuesta elegida sale el acuerdo, y si no se acepta se puede elegir
   assert.deepEqual(tareasReto(g.r, g.ahora), []);
   const vacio = abierto().en('2027-02-01T10:00:00Z');
   assert.equal(tareasReto(vacio.r, vacio.ahora)[0]!.que, 'ampliar');
+  // Solo por invitación y sin invitados: si Landu no lo sabe, no le llega a nadie.
+  const { r: solo } = abierto();
+  assert.deepEqual(
+    tareasReto({ ...solo, paraTodos: false }, g.ahora).map((t) => [t.para, t.que]),
+    [['landu', 'invitar']],
+  );
 });
 
 test('solo llega a quien encaja en lo que busca el cliente, salvo que esté invitado', () => {

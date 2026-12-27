@@ -1,4 +1,5 @@
 import {
+  admitePropuestas,
   cancelado,
   type Criterios,
   otraParte,
@@ -49,6 +50,7 @@ const TAREA_RETO: Partial<Record<TareaReto['que'], string>> = {
   corregir_propuesta: 'Landu te pide cambios en tu propuesta',
   evaluar: 'Hay una propuesta por evaluar',
   pasar: 'Hay un mensaje por revisar',
+  invitar: 'Hay un reto sin proveedores invitados',
 };
 const dia = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' });
 const plazo = (antesDe: string | null) =>
@@ -102,8 +104,15 @@ export function avisosDeReto(antes: RetoZona | null, r: RetoZona, ahora: Date, d
       pon(t.empresaId ? { empresaId: t.empresaId } : 'landu', asunto, plazo(t.antesDe));
   }
   // Al publicarlo y también si después se abre a más gente.
+  const sigue = antes?.estado === 'borrador' || antes?.estado === 'abierto';
   const llegaba = antes?.estado === 'abierto' && antes.paraTodos ? antes.criterios : null;
-  if (r.estado === 'abierto' && r.paraTodos && antes && JSON.stringify(llegaba) !== JSON.stringify(r.criterios))
+  if (
+    sigue &&
+    r.estado === 'abierto' &&
+    r.paraTodos &&
+    admitePropuestas(r, ahora) &&
+    JSON.stringify(llegaba) !== JSON.stringify(r.criterios)
+  )
     pon(
       { encajan: r.criterios, antes: llegaba, salvo: r.candidaturas.map((c) => c.proveedor.id) },
       'Hay un reto nuevo',

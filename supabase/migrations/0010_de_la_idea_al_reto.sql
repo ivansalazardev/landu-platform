@@ -35,11 +35,13 @@ CREATE INDEX idea_archivos_idea ON idea_archivos (idea_id, orden);
 
 ALTER TABLE empresas
     -- De un proveedor: qué ofrece, dónde está y su experiencia. Decide qué retos ve.
-    ADD COLUMN perfil JSONB;
+    ADD COLUMN perfil JSONB,
+    -- Cuándo cambió de provincia: probando una tras otra sabría dónde está un cliente.
+    ADD COLUMN provincia_at TIMESTAMPTZ;
 ALTER TABLE retos
-    -- Qué tiene que cumplir un proveedor para que le llegue. Los de antes, nada.
+    -- Qué tiene que cumplir un proveedor para que le llegue. Los de antes, nada. El valor por defecto
+    -- deja que la versión anterior siga creando retos si hay que volver a ella.
     ADD COLUMN criterios JSONB NOT NULL DEFAULT '{"solucion":"cualquiera","ambito":"internacional","provincias":[],"trabajo":"cualquiera","tipo":"cualquiera","experiencia":"cualquiera","inicio":"cualquiera"}';
-ALTER TABLE retos ALTER COLUMN criterios DROP DEFAULT;
 -- Los de antes no llevaban requisitos.
 UPDATE retos SET ficha = ficha || '{"requisitos":""}' WHERE NOT ficha ? 'requisitos';
 

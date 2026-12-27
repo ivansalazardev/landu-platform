@@ -299,7 +299,11 @@ export interface PlataformaPanel {
   archivos: (Archivo & { entranteId: string; retoId: string | null })[];
   /** Retos llegados de la web que todavía no se han abierto en la plataforma. */
   entrantes: RetoEntranteResumen[];
-  solicitudes: (Omit<SolicitudAlta, 'envioId' | 'aceptaContacto'> & { id: string; recibidaAt: string })[];
+  solicitudes: (Pick<SolicitudAlta, 'empresa' | 'persona' | 'correo' | 'web' | 'especialidad'> & {
+    id: string;
+    perfil: PerfilProveedor | null;
+    recibidaAt: string;
+  })[];
   /** Si hay correo configurado: si no, los enlaces hay que copiarlos a mano. */
   hayCorreo: boolean;
 }

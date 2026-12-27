@@ -252,7 +252,13 @@ test('un empleado propone, también desde Claude, y un responsable decide', asyn
     await ana.goto('/zona');
     await ana.getByRole('link', { name: /Revisar la ficha de tu reto/ }).click();
     await repasa(ana);
-    await ana.getByRole('button', { name: /Publicar sin el nombre/ }).click();
+    // Lo que se cambia sin guardar no se publica sin querer.
+    const publicar = ana.getByRole('button', { name: /Publicar sin el nombre/ });
+    await ana.getByText('A quién le llega', { exact: true }).click();
+    await ana.getByRole('radio', { name: 'Solo los que se elijan' }).check();
+    await expect(publicar).toBeDisabled();
+    await ana.getByRole('radio', { name: 'Todos los que cumplan esto' }).check();
+    await publicar.click();
     await expect(ana.getByText(/Todavía no hay propuestas/)).toBeVisible();
 
     // Solo le llega a quien encaja, y ninguno ve la provincia.
