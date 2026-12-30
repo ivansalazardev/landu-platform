@@ -207,6 +207,62 @@ test('la empresa cuenta lo suyo y las explicaciones salen solo al pedirlas', asy
   expect(errores).toEqual([]);
 });
 
+test('un proveedor busca licitaciones sin salir de su zona y ve primero las suyas', async ({ browser }) => {
+  const { proveedorId, clienteId, entrar } = await preparar();
+  const page = await entrar(browser, proveedorId, 'Marta Prueba');
+  const errores = vigilar(page);
+  const menu = page.getByRole('navigation', { name: 'Tu zona' });
+  // Sin decir qué sabe hacer, se ven todas.
+  await menu.getByRole('link', { name: 'Licitaciones' }).click();
+  await expect(page).toHaveURL(/\/zona\/licitaciones$/);
+  await expect(page.getByRole('button', { name: /^Todas/ })).toHaveAttribute('aria-pressed', 'true');
+  const filas = page.getByRole('main').locator('.lista > li');
+  await expect(filas).toHaveCount(20);
+
+  await page.getByRole('link', { name: 'Contar qué sé hacer' }).click();
+  await page.getByLabel('Dónde estás').selectOption('Madrid');
+  await page.getByLabel('Años de experiencia').fill('8');
+  await page.getByLabel(/^Qué sabes hacer/).fill('Implantación de ERP');
+  await page.getByRole('button', { name: 'Guardar mi perfil' }).click();
+  await expect(page.getByText('8 años', { exact: true })).toBeVisible();
+
+  // Las suyas salen en «Inicio» y la pantalla se abre por ellas.
+  await menu.getByRole('link', { name: 'Inicio' }).click();
+  await page
+    .getByRole('region', { name: 'Licitaciones para ti' })
+    .getByRole('link', { name: /^Ver las/ })
+    .click();
+  await expect(page.getByRole('button', { name: /^Para ti/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(filas.first()).toContainText('Por: Implantación de ERP');
+  await page.getByLabel('Buscar').fill('aguas implantacion');
+  await expect(filas).toHaveCount(1);
+  for (const width of ANCHOS) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await defectos(page), `la lista a ${width} px`).toEqual([]);
+  }
+  await accesible(page);
+
+  // La ficha también es de la zona. Al volver, la búsqueda sigue.
+  await filas.getByRole('link').click();
+  await expect(page).toHaveURL(/\/zona\/licitaciones\/.+/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Implantación de un erp');
+  await expect(page.getByRole('link', { name: /anuncio oficial/ })).toHaveAttribute('href', /^https:/);
+  await expect(menu).toBeVisible();
+  for (const width of ANCHOS) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await defectos(page), `la ficha a ${width} px`).toEqual([]);
+  }
+  await accesible(page);
+  await page.getByRole('link', { name: 'Todas las licitaciones' }).click();
+  await expect(page.getByLabel('Buscar')).toHaveValue('aguas implantacion');
+  expect(errores).toEqual([]);
+
+  // Un cliente no las tiene en su zona.
+  const cliente = await entrar(browser, clienteId, 'Ana Prueba');
+  await cliente.goto('/zona/licitaciones');
+  await expect(cliente.getByRole('heading', { name: 'Esta página no existe' })).toBeVisible();
+});
+
 test('un acuerdo que no convence se cancela antes de empezar', async ({ browser }) => {
   const { clienteId, proveedorId, entrar } = await preparar();
   const cliente = await entrar(browser, clienteId, 'Ana Prueba');

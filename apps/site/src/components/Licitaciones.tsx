@@ -5,10 +5,9 @@ import { useState } from 'react';
 import { euros } from '@/lib/formato';
 import {
   filtrar,
-  IMPORTES,
+  filtrosDe,
   parte,
   plazo,
-  PLAZOS,
   punto,
   quedan,
   rutaFicha,
@@ -17,9 +16,6 @@ import {
 } from '@/lib/licitaciones';
 
 const DE_UNA_VEZ = 20;
-const opciones = (valores: string[]) =>
-  [...new Set(valores)].sort((a, b) => a.localeCompare(b, 'es')).map((v) => [v, v] as const);
-
 /** `ahora` llega del servidor para que el navegador pinte lo mismo que él. */
 export function BuscarLicitaciones({ lista, ahora }: { lista: ResumenLicitacion[]; ahora: string }) {
   const [filtro, setFiltro] = useState(SIN_FILTRO);
@@ -29,12 +25,7 @@ export function BuscarLicitaciones({ lista, ahora }: { lista: ResumenLicitacion[
     setCuantas(DE_UNA_VEZ);
   };
   const halladas = filtrar(lista, filtro, ahora);
-  const filtros: [Exclude<keyof Filtro, 'texto'>, string, (readonly [string, string])[]][] = [
-    ['tecnologia', 'Tecnología', [['', 'Todas'], ...opciones(lista.map((l) => l.tecnologia))]],
-    ['zona', 'Zona', [['', 'Todas'], ...opciones(lista.map((l) => l.zona))]],
-    ['importe', 'Importe sin IVA', [...IMPORTES]],
-    ['dias', 'Cierra', [...PLAZOS]],
-  ];
+  const filtros = filtrosDe(lista);
   if (!lista.length) return <p className="consejo">Ahora mismo no hay ninguna abierta. Vuelve a mirar en unos días.</p>;
   return (
     <>

@@ -1,13 +1,22 @@
-import type { InicioZona } from '@landu/contracts';
+import type { InicioZona, ListaLicitaciones } from '@landu/contracts';
 import { TOP, nota, plazo, QUE_RETO, tareaEn } from '@/lib/zona-textos';
 import { ContarReto } from './ContarReto';
 import { Ir } from './contexto';
 import { textoPorDecidir } from './Ideas';
+import { LicitacionesParaTi } from './Licitaciones';
 import { Emblema, Icono, Marca, Vacio } from './Piezas';
 import { TarjetaProyecto } from './Proyectos';
 import { SITUACION_VIVA, TarjetaReto } from './Retos';
 
-export function Inicio({ datos, contar }: { datos: InicioZona; contar: (texto: string) => void }) {
+export function Inicio({
+  datos,
+  contar,
+  licitaciones,
+}: {
+  datos: InicioZona;
+  contar: (texto: string) => void;
+  licitaciones: ListaLicitaciones | null | 'fallo';
+}) {
   const { yo, tareas, proyectos, tareasRetos, retos, reputacion: r, ideasPorDecidir } = datos;
   const activos = proyectos.filter((p) => p.estado !== 'terminado' && p.estado !== 'cancelado');
   const vivos = retos.filter((x) => SITUACION_VIVA.includes(x.situacion)).slice(0, 4);
@@ -115,6 +124,7 @@ export function Inicio({ datos, contar }: { datos: InicioZona; contar: (texto: s
           <Vacio>Ahora mismo no hay ningún proyecto en marcha.</Vacio>
         )}
       </section>
+      {yo.parte === 'proveedor' ? <LicitacionesParaTi lista={licitaciones} perfil={yo.perfil} /> : null}
     </>
   );
 }
