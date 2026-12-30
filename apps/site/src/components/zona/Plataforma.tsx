@@ -2,7 +2,7 @@
 
 import type { AltaAcceso, AltaEmpresa, PlataformaPanel } from '@landu/contracts';
 import { type AccionLandu, type Incidencia, type Parte, type Proyecto } from '@landu/core';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ErrorApi } from '@/lib/panel-api';
 import { RUTAS } from '@/lib/rutas';
 import { plataformaApi, type PlataformaApi } from '@/lib/plataforma-api';
@@ -10,7 +10,7 @@ import { cuantos, dinero, fecha, fechaHora, PARTE, resumenPerfil, TIPO } from '@
 import { Entrada } from '../PanelEntrada';
 import { EnviarTexto } from './EnviarTexto';
 import { Menu } from './Menu';
-import { APARTADOS, menuLandu } from './menu-landu';
+import { menuLandu } from './menu-landu';
 import { NuevoProyecto } from './NuevoProyecto';
 import { PanelRetos } from './PanelRetos';
 import { Fama, Marca, Vacio } from './Piezas';
@@ -51,6 +51,7 @@ export function Plataforma({
     const estado = e instanceof ErrorApi ? e.estado : 0;
     if (estado === 401) {
       setSesion('');
+      setDatos(null);
       setAviso('La sesión ha caducado. Vuelve a entrar.');
     } else
       setAviso(
@@ -74,21 +75,40 @@ export function Plataforma({
     if (sesion) void cargar();
   }, [sesion, cargar]);
 
-  // Se marca en el menú el apartado que se está leyendo. Y si se llega con uno en la dirección, se va a él.
+  // Se marca en el menú el apartado que se está leyendo. El que se acaba de elegir sigue marcado hasta que la persona
+  // se mueva por su cuenta: puede ser corto, o estar al final y no llegar arriba.
+  const elegido = useRef(false);
+  const irA = useCallback((id: string) => {
+    const destino = document.getElementById(id);
+    if (!destino) return false;
+    elegido.current = true;
+    setSeccion(id);
+    destino.scrollIntoView();
+    destino.focus({ preventScroll: true });
+    return true;
+  }, []);
   const listo = datos !== null;
   useEffect(() => {
     if (!listo) return;
-    const ojo = new IntersectionObserver(
-      (vistos) => {
-        const visto = vistos.find((v) => v.isIntersecting);
-        if (visto) setSeccion(visto.target.id);
-      },
-      { rootMargin: '-32% 0px -67% 0px' },
-    );
-    document.querySelectorAll('main > section[id]').forEach((s) => ojo.observe(s));
-    if (APARTADOS.some(([id]) => `#${id}` === location.hash)) document.querySelector(location.hash)?.scrollIntoView();
-    return () => ojo.disconnect();
-  }, [listo]);
+    const mirar = () => {
+      if (elegido.current) return;
+      const pasadas = [...document.querySelectorAll('main > section[id]')].filter(
+        (s) => s.getBoundingClientRect().top < 160,
+      );
+      setSeccion(pasadas.at(-1)?.id ?? 'retos');
+    };
+    const suelta = () => {
+      elegido.current = false;
+    };
+    const gestos = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const;
+    window.addEventListener('scroll', mirar, { passive: true });
+    gestos.forEach((g) => window.addEventListener(g, suelta, { passive: true }));
+    irA(location.hash.slice(1));
+    return () => {
+      window.removeEventListener('scroll', mirar);
+      gestos.forEach((g) => window.removeEventListener(g, suelta));
+    };
+  }, [listo, irA]);
 
   async function hacer(accion: () => Promise<unknown>): Promise<boolean> {
     setOcupado(true);
@@ -149,14 +169,9 @@ export function Plataforma({
                 mediaciones: datos.mediaciones.length,
                 altas: datos.solicitudes.length,
               }
-            : {},
+            : { altas: 0 },
           alPulsar: (id, e) => {
-            const destino = document.getElementById(id);
-            if (!destino) return;
-            e.preventDefault();
-            setSeccion(id);
-            destino.scrollIntoView();
-            destino.focus({ preventScroll: true });
+            if (irA(id)) e.preventDefault();
           },
         })}
         cuenta={{ titulo: 'Equipo de Landu', salir }}

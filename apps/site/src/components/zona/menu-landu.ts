@@ -3,7 +3,7 @@ import type { EntradaMenu } from './Menu';
 import type { NombreIcono } from './Piezas';
 
 /** Los apartados de la página de Landu, en el orden del menú. */
-export const APARTADOS: [id: string, nombre: string, icono: NombreIcono, que: string][] = [
+const APARTADOS: [id: string, nombre: string, icono: NombreIcono, que: string][] = [
   ['retos', 'Retos', 'brujula', 'por preparar'],
   ['proyectos', 'Proyectos', 'carpeta', ''],
   ['empresas', 'Empresas', 'edificio', ''],
@@ -19,8 +19,9 @@ export function menuLandu({
 }: {
   /** `web` o el apartado que se está viendo. */
   actual: string;
+  /** Lo que no esté aquí no se sabe, que no es lo mismo que cero. */
   avisos: Record<string, number>;
-  alPulsar: (id: string, e: MouseEvent) => void;
+  alPulsar?: (id: string, e: MouseEvent) => void;
 }): { principal: EntradaMenu[]; resto: EntradaMenu[] } {
   const entradas = APARTADOS.map(([id, nombre, icono, que]) => ({
     nombre,
@@ -28,7 +29,7 @@ export function menuLandu({
     href: `/panel/plataforma#${id}`,
     actual: actual === id,
     aviso: { cuantas: avisos[id] ?? 0, que },
-    alPulsar: (e: MouseEvent) => alPulsar(id, e),
+    alPulsar: (e: MouseEvent) => alPulsar?.(id, e),
   }));
   return {
     principal: [
@@ -41,7 +42,7 @@ export function menuLandu({
       },
       ...entradas.slice(0, 3),
     ],
-    // Altas solo está cuando alguien pide entrar.
-    resto: entradas.slice(3).filter((e) => e.nombre !== 'Altas' || e.aviso.cuantas),
+    // Altas se quita cuando se sabe que nadie pide entrar.
+    resto: entradas.slice(3).filter((e) => e.nombre !== 'Altas' || avisos.altas !== 0),
   };
 }

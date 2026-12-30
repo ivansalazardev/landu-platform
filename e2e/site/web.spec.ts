@@ -46,6 +46,22 @@ for (const reto of RETOS) {
   });
 }
 
+// Usa los retos que acaban de enviar las pruebas de arriba.
+test('lo que se está escribiendo en la ficha de un reto se guarda al irse por el menú', async ({ browser }) => {
+  const { sesion } = await landu();
+  const mesa = await mesaDeLandu(browser, sesion);
+  const texto = `Lo hacemos a mano ${Date.now()}`;
+  for (const salida of ['De la web', 'Landu, web']) {
+    await mesa.goto('/panel');
+    await mesa.getByLabel('Descripción').fill(`${texto} ${salida}`);
+    const guardado = mesa.waitForResponse((r) => r.request().method() !== 'GET' && r.ok());
+    await mesa.getByRole('link', { name: salida }).click();
+    await guardado;
+    await mesa.goto('/panel');
+    await expect(mesa.getByLabel('Descripción')).toHaveValue(`${texto} ${salida}`);
+  }
+});
+
 test('el vídeo no se mueve si la persona ha pedido menos movimiento', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/', { waitUntil: 'networkidle' });

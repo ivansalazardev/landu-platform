@@ -31,6 +31,8 @@ function comoEstaba(): boolean {
   return window.matchMedia('(max-width: 1180px)').matches;
 }
 
+const enEstaPestana = (e: MouseEvent) => !(e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0);
+
 const iniciales = (nombre: string) =>
   nombre
     .split(/\s+/)
@@ -76,6 +78,7 @@ export function Menu({
   principal,
   resto = [],
   cuenta,
+  alSalir,
 }: {
   nombre: string;
   /** Adónde lleva el logotipo. */
@@ -83,6 +86,8 @@ export function Menu({
   principal: EntradaMenu[];
   resto?: EntradaMenu[];
   cuenta: { titulo: string; persona?: string; salir: () => void };
+  /** Antes de ir a otra página desde aquí, incluido el logotipo: para guardar lo que esté a medias. */
+  alSalir?: (href: string, e: MouseEvent) => void;
 }) {
   const [comprimido, setComprimido] = useState(comoEstaba);
   const mas = useDesplegable<HTMLElement>();
@@ -101,7 +106,7 @@ export function Menu({
   return (
     <header className={comprimido ? 'menu comprimido' : 'menu'}>
       <div className="menu-cabeza">
-        <a href={inicio} aria-label="Landu, web">
+        <a href={inicio} aria-label="Landu, web" onClick={(e) => enEstaPestana(e) && alSalir?.(inicio, e)}>
           <span className="menu-logo">
             <LanduLogo size="sm" />
           </span>
@@ -125,11 +130,11 @@ export function Menu({
       </div>
 
       <nav id={`${id}nav`} aria-label={nombre} ref={mas.caja}>
-        <Grupo entradas={principal} alAbrir={() => mas.setAbierto(false)} />
+        <Grupo entradas={principal} alSalir={alSalir} alAbrir={() => mas.setAbierto(false)} />
         {resto.length ? (
           <>
             <div id={`${id}resto`} className={mas.abierto ? 'menu-resto abierto' : 'menu-resto'}>
-              <Grupo entradas={resto} alAbrir={() => mas.setAbierto(false)} />
+              <Grupo entradas={resto} alSalir={alSalir} alAbrir={() => mas.setAbierto(false)} />
             </div>
             <button
               ref={mas.boton}
@@ -190,7 +195,15 @@ export function Menu({
   );
 }
 
-function Grupo({ entradas, alAbrir }: { entradas: EntradaMenu[]; alAbrir: () => void }) {
+function Grupo({
+  entradas,
+  alAbrir,
+  alSalir,
+}: {
+  entradas: EntradaMenu[];
+  alAbrir: () => void;
+  alSalir?: (href: string, e: MouseEvent) => void;
+}) {
   const { href, ir } = useContext(NavegacionCtx);
   return (
     <ul>
@@ -200,10 +213,10 @@ function Grupo({ entradas, alAbrir }: { entradas: EntradaMenu[]; alAbrir: () => 
             href={e.ruta === undefined ? e.href : href(e.ruta)}
             aria-current={e.actual ? 'page' : undefined}
             onClick={(ev) => {
-              if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button !== 0) return;
+              if (!enEstaPestana(ev)) return;
               alAbrir();
               e.alPulsar?.(ev);
-              if (e.ruta === undefined) return;
+              if (e.ruta === undefined) return alSalir?.(e.href ?? '', ev);
               ev.preventDefault();
               ir(e.ruta);
             }}

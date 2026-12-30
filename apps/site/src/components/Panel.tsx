@@ -116,18 +116,15 @@ export function Panel({ api = panelApi, sesionInicial = '' }: { api?: PanelApi; 
       <Menu
         nombre="Landu"
         inicio={RUTAS.inicio}
-        {...menuLandu({
-          actual: 'web',
-          avisos: { web: porRevisar },
-          alPulsar: (id, e) => {
-            // Lo que esté a medias se guarda antes de salir.
-            if (!ficha.current) return;
-            e.preventDefault();
-            void ficha.current.guardarSiHaceFalta().then((bien) => {
-              if (bien) location.assign(`/panel/plataforma#${id}`);
-            });
-          },
-        })}
+        {...menuLandu({ actual: 'web', avisos: { web: porRevisar } })}
+        alSalir={(href, e) => {
+          // Lo que esté a medias se guarda antes de salir.
+          if (!ficha.current) return;
+          e.preventDefault();
+          void ficha.current.guardarSiHaceFalta().then((bien) => {
+            if (bien) location.assign(href);
+          });
+        }}
         cuenta={{ titulo: 'Equipo de Landu', salir: () => salir() }}
       />
       <div>

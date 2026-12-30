@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { accesible, ANCHOS, defectos, entrarEnZona, landu, vigilar } from './comun';
+import { accesible, ANCHOS, defectos, entrarEnZona, landu, mesaDeLandu, vigilar } from './comun';
 
 /** Dos empresas inventadas con un proyecto de una entrega, sin aceptar. */
 async function preparar() {
@@ -194,4 +194,21 @@ test('el menú se comprime, lo recuerda y en el móvil guarda el resto en «Más
   await menu.getByRole('link', { name: 'Ayudas' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Ayudas');
   await expect(menu.getByRole('link', { name: 'Ayudas' })).toBeHidden();
+});
+
+test('el menú de Landu marca el apartado elegido aunque sea corto o esté al final', async ({ browser }) => {
+  const { sesion } = await preparar();
+  const mesa = await mesaDeLandu(browser, sesion);
+  const menu = mesa.getByRole('navigation', { name: 'Landu' });
+  for (const nombre of ['Mediaciones', 'Empresas', 'Retos']) {
+    await menu.getByRole('link', { name: nombre }).click();
+    await expect(mesa.getByRole('region', { name: nombre, exact: true })).toBeInViewport();
+    await mesa.waitForTimeout(200);
+    await expect(menu.locator('[aria-current]')).toContainText(nombre);
+  }
+  await mesa.getByRole('region', { name: 'Proyectos' }).evaluate((e) => {
+    window.dispatchEvent(new WheelEvent('wheel'));
+    e.scrollIntoView();
+  });
+  await expect(menu.locator('[aria-current]')).toContainText('Proyectos');
 });
