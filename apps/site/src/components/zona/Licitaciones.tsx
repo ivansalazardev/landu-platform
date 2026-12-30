@@ -85,6 +85,9 @@ export function Licitaciones({
           alguna reciente.
         </p>
       ) : null}
+      {lista.comprobada ? null : (
+        <p className="aviso">Una selección hecha a mano: no son todas las que hay abiertas en España.</p>
+      )}
       <div className="fila">
         <div className="elegir" role="group" aria-label="Cuáles ver">
           {[false, true].map((x) => (

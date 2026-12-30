@@ -47,6 +47,7 @@ const MENU: Record<Parte, [ruta: string, nombre: string, icono: NombreIcono][]> 
 /** Quien solo propone ideas no tiene más pantallas que la suya. */
 const MENU_EQUIPO: (typeof MENU)[Parte] = [['ideas', 'Tus ideas', 'bombilla']];
 const menuDe = (yo: Yo) => (yo.papel === 'equipo' ? MENU_EQUIPO : MENU[yo.parte]);
+const UNA_HORA = 3_600_000;
 const TOP_VISTO = 'landu-top-visto';
 
 /** Dice si ha pasado a ser Top Landu desde la última visita en este navegador. */
@@ -107,19 +108,20 @@ export function Zona({
   // Las pestañas de la empresa enseñan los mismos datos: no se vuelven a pedir.
   const pantalla = seccion === 'perfil' ? seccion : `${seccion}/${proyectoId ?? ''}`;
   useEffect(() => void cargar(), [cargar, pantalla]);
-  // La lista es larga y cambia una vez al día: se pide al llegar a donde sale, y otra vez solo si falló.
+  // La lista es larga y cambia una vez al día: se pide al llegar a donde sale, y otra vez si falló o ha pasado una hora.
   const proveedor = datos?.yo.parte === 'proveedor';
-  const leidas = useRef(false);
+  const leidas = useRef(0);
   useEffect(() => {
-    if (!proveedor || leidas.current || !['', 'licitaciones'].includes(seccion)) return;
+    if (!proveedor || Date.now() - leidas.current < UNA_HORA || !['', 'licitaciones'].includes(seccion)) return;
     let sigue = true;
     api.licitaciones().then(
       (l) => {
         if (!sigue) return;
-        leidas.current = true;
+        leidas.current = Date.now();
         setLicitaciones(l);
       },
-      () => sigue && setLicitaciones('fallo'),
+      // Si ya había una lista, se queda: es de hace un rato, no falsa.
+      () => sigue && setLicitaciones((l) => l ?? 'fallo'),
     );
     return () => {
       sigue = false;

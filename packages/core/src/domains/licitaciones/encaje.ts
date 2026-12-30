@@ -7,16 +7,17 @@ const llano = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCa
 /** Con qué palabras cuenta un proveedor que sabe de cada cosa. No son las de los anuncios: habla de herramientas. */
 const DE: Record<Tecnologia, RegExp> = {
   'Inteligencia artificial':
-    /inteligencia artificial|\bia\b|\bai\b|machine learning|aprendizaje automatico|vision artificial|\bllms?\b|\bnlp\b|chatbot|modelos de lenguaje|agentes? (de|con) (ia|voz)/,
+    /inteligencia artificial|\bia\b|\bai\b|machine learning|deep learning|aprendizaje (automatico|profundo)|redes neuronales|vision (artificial|por computador)|\bllms?\b|\bnlp\b|lenguaje natural|chatbot|modelos de lenguaje|agentes? (de|con) voz/,
   'Datos y sensores':
-    /\bdatos\b|\bdata\b|\bsql\b|power ?bi|tableau|\betl\b|\bbi\b|analitica|estadistic|prevision|prediccion|sensor|\biot\b|telemetria|\bscada\b|\bplcs?\b|gemelo digital|\bgis\b|cartografia/,
+    /(?<!proteccion de )\bdatos\b|\bdata\b|\bsql\b|power ?bi|tableau|\betl\b|\bbi\b|business intelligence|inteligencia de negocio|analitica|estadistic|prevision|prediccion|sensor|\biot\b|internet de las cosas|telemetria|\bscada\b|\bplcs?\b|gemelo digital|\bgis\b|cartografia/,
   'Software de gestión':
-    /\berp\b|\bcrm\b|\bgmao\b|\bmes\b|\bsap\b|\bodoo\b|navision|dynamics|software de gestion|gestion documental|automatizacion de procesos|\brpa\b|integracion de sistemas/,
+    /\berp\b|\bcrm\b|\bgmao\b|\bmes\b|\bsap\b|\bodoo\b|navision|dynamics|software|programacion|programador|a medida|back ?end|full ?stack|\bjava\b|\bphp\b|\.net\b|\bc#|gestion documental|automatizacion de procesos|\brpa\b|integracion(es)? (de|con|entre) (sistemas|apis?|programas)/,
   'Webs y aplicaciones':
-    /\bwebs?\b|\bapps?\b|aplicaciones|frontend|full ?stack|\breact\b|angular|\bvue\b|wordpress|drupal|flutter|\bios\b|android|\bux\b|comercio electronico/,
-  Ciberseguridad: /ciberseguridad|pentest|\bsoc\b|\bsiem\b|\biso 27001\b|esquema nacional de seguridad|\bens\b|hacking/,
+    /\bwebs?\b|\bapps?\b|aplicaci(on|ones)\b|desarrollo de software|front ?end|back ?end|full ?stack|\bjava(script)?\b|typescript|\bphp\b|\bnode(\.?js)?\b|\breact\b|angular|\bvue\b|wordpress|drupal|flutter|\bios\b|android|\bux\b|comercio electronico|e-?commerce/,
+  Ciberseguridad:
+    /ciberseguridad|seguridad (informatica|de la informacion)|pentest|\bsoc\b|\bsiem\b|\biso 27001\b|esquema nacional de seguridad|\bens\b|hacking/,
   'Sistemas y soporte':
-    /soporte|sistemas informaticos|administracion de sistemas|devops|\baws\b|\bazure\b|google cloud|\bcloud\b|\bnube\b|kubernetes|\bredes\b|virtualizacion/,
+    /soporte|sistemas informaticos|administracion de sistemas|devops|\baws\b|\bazure\b|google cloud|\bcloud\b|\bnube\b|kubernetes|\bdocker\b|\blinux\b|redes (informaticas|de (comunicaciones|datos))|virtualizacion/,
   'Licencias y equipos': /licencias|hardware|\bequipos informaticos\b|servidores/,
 };
 const tecnologiasDe = (texto: string): Tecnologia[] => {

@@ -189,6 +189,8 @@ test('a un proveedor se le enseñan las licitaciones que tienen que ver con lo q
     l('Renovación del programa de nóminas', 'Software de gestión'),
     l('Mantenimiento de scripts en Python', 'Sistemas y soporte'),
     l('Audiencia y diario oficial', 'Webs y aplicaciones'),
+    l('Sensores de nivel', 'Datos y sensores'),
+    l('Auditoría de cumplimiento', 'Ciberseguridad'),
   ] as ResumenLicitacion[];
   const para = (...habilidades: string[]) =>
     licitacionesPara(lista, { habilidades }).map((x) => [lista.indexOf(x.l), x.por]);
@@ -198,6 +200,20 @@ test('a un proveedor se le enseñan las licitaciones que tienen que ver con lo q
   ]);
   // Una palabra corta no casa con el trozo de otra: «IA» no es «audiencia».
   assert.deepEqual(para('IA'), [[0, ['IA']]]);
+  // Con las palabras que usa la gente. Cada una con lo suyo y con nada más.
+  const de = (h: string) => para(h).map(([n]) => lista[n as number]!.tecnologia);
+  for (const [habilidad, ...suyas] of [
+    ['Desarrollo de software', 'Software de gestión', 'Webs y aplicaciones'],
+    ['Java', 'Software de gestión', 'Webs y aplicaciones'],
+    ['Aplicación móvil', 'Webs y aplicaciones'],
+    ['Visión por computador', 'Inteligencia artificial'],
+    ['Redes neuronales', 'Inteligencia artificial'],
+    ['Business intelligence', 'Datos y sensores'],
+    ['Seguridad informática', 'Ciberseguridad'],
+    ['Protección de datos'],
+    ['Redes sociales'],
+  ] as const)
+    assert.deepEqual(de(habilidad), [...suyas], habilidad);
   assert.deepEqual(para('C++ (embebido)'), []);
   assert.deepEqual(licitacionesPara(lista, null), []);
   assert.deepEqual(para(), []);
