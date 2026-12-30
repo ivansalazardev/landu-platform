@@ -55,8 +55,11 @@ test('lo que se está escribiendo en la ficha de un reto se guarda al irse por e
     await mesa.goto('/panel');
     await mesa.getByLabel('Descripción').fill(`${texto} ${salida}`);
     const guardado = mesa.waitForResponse((r) => r.request().method() !== 'GET' && r.ok());
+    // Tras guardar, la página se va sola: hay que esperarla para no pisarle la salida.
+    const fuera = mesa.waitForEvent('load');
     await mesa.getByRole('link', { name: salida }).click();
     await guardado;
+    await fuera;
     await mesa.goto('/panel');
     await expect(mesa.getByLabel('Descripción')).toHaveValue(`${texto} ${salida}`);
   }
