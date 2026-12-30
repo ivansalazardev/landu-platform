@@ -84,10 +84,7 @@ export function Prueba({
         else seguir();
       }}
     >
-      <p>
-        Cuenta cómo lo harías tú. Mejor corto y concreto que largo. Se puede contestar en menos de una hora: no hace
-        falta que entregues nada terminado.
-      </p>
+      <p>Mejor corto y concreto. Se contesta en menos de una hora.</p>
       {caso ? (
         <div>
           <b>El caso</b>
@@ -115,8 +112,7 @@ export function Prueba({
       ))}
       {conIA ? (
         <p className="nota-pie">
-          Al seguir, una IA lee tus respuestas y puede hacerte hasta tres preguntas más. No puntúa ni descarta a nadie:
-          eso lo hacen Landu y el cliente.
+          Al seguir, una IA lee tus respuestas y puede hacerte hasta tres preguntas más. No puntúa ni descarta a nadie.
         </p>
       ) : null}
       {falta ? (

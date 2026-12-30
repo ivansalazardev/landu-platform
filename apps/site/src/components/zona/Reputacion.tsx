@@ -1,4 +1,4 @@
-import type { InicioZona, RelacionZona } from '@landu/contracts';
+import type { RelacionZona } from '@landu/contracts';
 import { type IncidenciaRecibida, type Reputacion as Datos, type IdLogro } from '@landu/core';
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { ZonaApi } from '@/lib/zona-api';
@@ -17,25 +17,23 @@ import {
   requisito,
   TIPO,
 } from '@/lib/zona-textos';
+import { Titular } from './Ayuda';
 import { Ir } from './contexto';
 import { Emblema, Estrellas, Fama, Icono, Marca, Vacio, type NombreIcono } from './Piezas';
 
-/** Reputación del proveedor y perfil del cliente: lo mismo, con sus palabras. */
-export function Reputacion({ api, datos: { yo, reputacion: r } }: { api: ZonaApi; datos: InicioZona }) {
-  const proveedor = yo.parte === 'proveedor';
+/** Cómo le va: el camino a Top Landu, lo que valoran de ella, sus logros y lo que han escrito. */
+export function Reputacion({ r }: { r: Datos }) {
+  const proveedor = r.parte === 'proveedor';
   return (
     <>
-      <h1>{proveedor ? 'Tu reputación' : yo.empresa}</h1>
-      <p className="entradilla">
-        {proveedor
-          ? 'Sale de lo que pasa en tus proyectos: las notas de tus clientes, los plazos y las incidencias.'
-          : 'Tus proveedores y cómo trabajas con ellos. Un buen perfil ayuda a que los mejores equipos quieran tus retos.'}
-      </p>
-      <Cabecera r={r} />
-      {proveedor ? null : <Relaciones api={api} parte="cliente" />}
-      <IncidenciasMes r={r} />
+      <Camino r={r} />
       <section aria-label="Lo que valoran">
-        <h2>{proveedor ? 'Lo que valoran tus clientes' : 'Lo que valoran tus proveedores'}</h2>
+        <Titular
+          nivel={2}
+          ayuda={`Cuenta el último año. ${proveedor ? 'Los clientes' : 'Los proveedores'} ven tu nota y tus plazos a partir de tres valoraciones. Las opiniones y las incidencias solo las ves tú.`}
+        >
+          {proveedor ? 'Lo que valoran tus clientes' : 'Lo que valoran tus proveedores'}
+        </Titular>
         {r.valoraciones ? (
           <div className="valoran">
             <ul className="barras">
@@ -50,12 +48,9 @@ export function Reputacion({ api, datos: { yo, reputacion: r } }: { api: ZonaApi
             <Tendencia r={r} />
           </div>
         ) : (
-          <Vacio>
-            Todavía no tienes valoraciones. Llegan al terminar cada proyecto, cuando las dos partes han enviado la suya.
-          </Vacio>
+          <Vacio>Llegan al terminar cada proyecto.</Vacio>
         )}
       </section>
-      <Logros r={r} />
       {r.opiniones.length ? (
         <section aria-label="Últimas opiniones">
           <h2>Últimas opiniones</h2>
@@ -76,73 +71,51 @@ export function Reputacion({ api, datos: { yo, reputacion: r } }: { api: ZonaApi
           </ul>
         </section>
       ) : null}
-      {proveedor ? <Relaciones api={api} parte="proveedor" /> : null}
-      <p className="nota-pie">
-        La nota y los porcentajes cuentan el último año. Los demás ven si eres {TOP} y, a partir de tres valoraciones,
-        tu nota y tus plazos. Las opiniones y las incidencias solo las ves tú.
-      </p>
+      <Logros r={r} />
     </>
   );
 }
 
-function Cabecera({ r }: { r: Datos }) {
+function Camino({ r }: { r: Datos }) {
   return (
-    <section aria-label={`${TOP} y tu nota`} className="reputacion">
+    <section aria-label={r.camino ? `Tu camino a ${TOP}` : `Eres ${TOP}`} className="reputacion">
       <div className="hacia-top">
         <Emblema progreso={r.camino?.progreso ?? null} />
         <div>
-          <h2>{r.camino ? `Tu camino a ${TOP}` : `Eres ${TOP}`}</h2>
-          <p>
-            {r.camino
-              ? `Llevas el ${r.camino.progreso} %. Es la distinción de quienes mejor trabajan en Landu, y ${r.parte === 'proveedor' ? 'los clientes la ven junto a tus propuestas' : 'los proveedores la ven en tus retos'}.`
-              : `${r.parte === 'proveedor' ? 'Los clientes lo ven junto a tus propuestas' : 'Los proveedores lo ven en tus retos'}. Se mantiene mientras cumplas lo mismo en el último año.`}
-          </p>
+          <Titular
+            nivel={2}
+            ayuda={`Es la distinción de quienes mejor trabajan en Landu. ${
+              r.parte === 'proveedor'
+                ? 'Los clientes la ven junto a tus propuestas'
+                : 'Los proveedores la ven en tus retos'
+            }. Se mira el último año.`}
+          >
+            {r.camino ? `Tu camino a ${TOP}` : `Eres ${TOP}`}
+          </Titular>
+          <p>{r.camino ? `Llevas el ${r.camino.progreso} %` : 'Cumples todo lo que hace falta'}</p>
         </div>
-      </div>
-      <div className="puntuacion">
-        <span>Tu nota</span>
-        {r.nota === null ? (
-          <>
-            <b className="grande">–</b>
-            <p>Llegará con tu primera valoración.</p>
-          </>
-        ) : (
-          <>
-            <b className="grande">{nota(r.nota)}</b>
-            <Estrellas nota={r.nota} />
-            <p>
-              {cuantos(r.valoraciones, 'valoración', 'valoraciones')}.{' '}
-              {r.faltan
-                ? `${r.faltan === 1 ? 'Falta' : 'Faltan'} ${r.faltan} para que la vean los demás.`
-                : `El ${r.repetirian} % repetiría.`}
-            </p>
-          </>
-        )}
       </div>
       {r.camino ? (
-        <div className="subir">
-          <h3>Lo que hace falta</h3>
-          <ul>
-            {r.camino.requisitos.map((q) => (
-              <li key={q.que} className={q.cumple ? 'si' : ''}>
-                <span className="fila">
-                  <span>
-                    <span className="solo-lector">{q.cumple ? 'Cumplido: ' : 'Falta: '}</span>
-                    {requisito(q, r.parte)}
-                  </span>
-                  <b>{avance(q)}</b>
+        <ul className="subir">
+          {r.camino.requisitos.map((q) => (
+            <li key={q.que} className={q.cumple ? 'si' : ''}>
+              <span className="fila">
+                <span>
+                  <span className="solo-lector">{q.cumple ? 'Cumplido: ' : 'Falta: '}</span>
+                  {requisito(q, r.parte)}
                 </span>
-                <i
-                  style={
-                    {
-                      '--v': `${q.cumple ? 100 : q.meta ? Math.min(100, ((q.actual ?? 0) / q.meta) * 100) : 0}%`,
-                    } as CSSProperties
-                  }
-                />
-              </li>
-            ))}
-          </ul>
-        </div>
+                <b>{avance(q)}</b>
+              </span>
+              <i
+                style={
+                  {
+                    '--v': `${q.cumple ? 100 : q.meta ? Math.min(100, ((q.actual ?? 0) / q.meta) * 100) : 0}%`,
+                  } as CSSProperties
+                }
+              />
+            </li>
+          ))}
+        </ul>
       ) : null}
     </section>
   );
@@ -170,7 +143,8 @@ function Tendencia({ r }: { r: Datos }) {
 
 const DIA = 86_400_000;
 
-function IncidenciasMes({ r }: { r: Datos }) {
+/** Las del último mes y las que quedan por cerrar. */
+export function Incidencias({ r }: { r: Datos }) {
   const { mes } = r;
   const desde = Date.parse(mes.desde);
   const hasta = desde + 30 * DIA;
@@ -182,7 +156,8 @@ function IncidenciasMes({ r }: { r: Datos }) {
     [r.sinCerrar.length, 'Siguen abiertas', r.sinCerrar.length ? 'mal' : ''],
   ];
   return (
-    <section aria-label="Incidencias del último mes">
+    <section aria-label="Incidencias">
+      <SinResolver titulo="Sin resolver" lista={r.sinCerrar} />
       <h2>Incidencias del último mes</h2>
       <dl className="cifras-zona cuatro">
         {cifras.map(([n, texto, tono]) => (
@@ -237,7 +212,6 @@ function IncidenciasMes({ r }: { r: Datos }) {
       ) : (
         <Vacio>Ninguna incidencia en los últimos 30 días.</Vacio>
       )}
-      <SinResolver titulo="Sin resolver" lista={r.sinCerrar} />
       <SinResolver titulo="Cerradas sin solución en el último año" lista={r.sinSolucion} />
     </section>
   );
@@ -247,9 +221,9 @@ function SinResolver({ titulo, lista }: { titulo: string; lista: IncidenciaRecib
   if (!lista.length) return null;
   return (
     <div className="sin-resolver">
-      <h3>
+      <h2>
         {titulo} ({lista.length})
-      </h3>
+      </h2>
       <ul className="lista">
         {lista.map((i) => (
           <li key={i.id}>
@@ -282,10 +256,7 @@ function Logros({ r }: { r: Datos }) {
   const hechos = r.logros.filter((l) => l.conseguido).length;
   return (
     <section aria-label="Logros">
-      <h2>Logros</h2>
-      <p>
-        {hechos} de {r.logros.length}. Los que consigues no se pierden.
-      </p>
+      <Titular nivel={2} ayuda="Los que consigues no se pierden.">{`Logros (${hechos} de ${r.logros.length})`}</Titular>
       <ul className="logros">
         {r.logros.map((l) => {
           const [nombre, detalle] = LOGRO[l.id][r.parte];
@@ -295,7 +266,7 @@ function Logros({ r }: { r: Datos }) {
                 <Icono de={ICONO_LOGRO[l.id]} />
               </span>
               <b>{nombre}</b>
-              <span>{detalle}</span>
+              {l.conseguido ? null : <span>{detalle}</span>}
               <small>{l.conseguido ? 'Conseguido' : `${l.progreso} de ${l.meta}`}</small>
             </li>
           );
@@ -305,7 +276,7 @@ function Logros({ r }: { r: Datos }) {
   );
 }
 
-function Relaciones({ api, parte }: { api: ZonaApi; parte: Datos['parte'] }) {
+export function Relaciones({ api, parte }: { api: ZonaApi; parte: Datos['parte'] }) {
   const [lista, setLista] = useState<RelacionZona[] | null>(null);
   const [fallo, setFallo] = useState(false);
   useEffect(() => {
@@ -355,7 +326,7 @@ function Relaciones({ api, parte }: { api: ZonaApi; parte: Datos['parte'] }) {
           </ul>
         </>
       ) : null}
-      <h2>{cliente ? 'Con quién trabajas más' : 'Los clientes con los que trabajas más'}</h2>
+      <h2>Con quién trabajas más</h2>
       {lista && !lista.length ? (
         <Vacio>
           {cliente

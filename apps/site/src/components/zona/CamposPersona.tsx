@@ -54,10 +54,7 @@ export function CamposPersona({
       </div>
       <fieldset className="prueba">
         <legend>La prueba</legend>
-        <p>
-          La contesta cada candidato antes de presentarse. Que quepa en menos de una hora: es para ver cómo piensa, no
-          para que os haga el trabajo gratis.
-        </p>
+        <p>Que quepa en menos de una hora: es para ver cómo piensa, no para que trabaje gratis.</p>
         <div className="campo">
           <label htmlFor={`${id}caso`}>Un caso concreto para resolver (si queréis)</label>
           <textarea

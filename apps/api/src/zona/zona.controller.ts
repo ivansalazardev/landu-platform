@@ -38,6 +38,7 @@ import {
   MensajeIdeaSchema,
   NombreArchivoSchema,
   NuevaIdeaSchema,
+  DatosEmpresaSchema,
   PerfilSchema,
   NuevaPersonaSchema,
   PeticionIdeaSchema,
@@ -258,6 +259,13 @@ export class ZonaController {
   async cambiarPerfil(@Headers('cookie') cookies: string | undefined, @Body() cuerpo: unknown): Promise<void> {
     const yo = await this.zona.quien(sesionDe(cookies));
     await this.zona.cambiarPerfil(yo, leer(PerfilSchema, cuerpo));
+  }
+
+  @Put('empresa')
+  @HttpCode(204)
+  async cambiarDatos(@Headers('cookie') cookies: string | undefined, @Body() cuerpo: unknown): Promise<void> {
+    const yo = await this.zona.quien(sesionDe(cookies));
+    await this.zona.cambiarDatos(yo, leer(DatosEmpresaSchema, cuerpo));
   }
 
   // ---------- Quién entra por la empresa ----------

@@ -1,8 +1,10 @@
 'use client';
 
-import { useContext, useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useContext, useId, useState, type MouseEvent, type ReactNode } from 'react';
 import { LanduLogo, LanduMark } from '../LanduLogo';
 import { NavegacionCtx } from './contexto';
+import { useDesplegable } from './desplegable';
+import { iniciales } from './iniciales';
 import { Icono, type NombreIcono } from './Piezas';
 
 export interface EntradaMenu {
@@ -32,41 +34,6 @@ function comoEstaba(): boolean {
 }
 
 const enEstaPestana = (e: MouseEvent) => !(e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0);
-
-const iniciales = (nombre: string) =>
-  nombre
-    .split(/\s+/)
-    .filter((p) => p !== p.toLowerCase())
-    .slice(0, 2)
-    .map((p) => p.charAt(0).toUpperCase())
-    .join('');
-
-/** Algo que se abre encima y se cierra con Escape, al pulsar fuera o al salir con el teclado. */
-function useDesplegable<T extends HTMLElement>() {
-  const [abierto, setAbierto] = useState(false);
-  const caja = useRef<T>(null);
-  const boton = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!abierto) return;
-    const fuera = (e: Event) => {
-      if (!caja.current?.contains(e.target as Node)) setAbierto(false);
-    };
-    const tecla = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      setAbierto(false);
-      boton.current?.focus();
-    };
-    document.addEventListener('pointerdown', fuera);
-    document.addEventListener('focusin', fuera);
-    document.addEventListener('keydown', tecla);
-    return () => {
-      document.removeEventListener('pointerdown', fuera);
-      document.removeEventListener('focusin', fuera);
-      document.removeEventListener('keydown', tecla);
-    };
-  }, [abierto]);
-  return { abierto, setAbierto, caja, boton };
-}
 
 /**
  * El menú de las zonas. En el ordenador va al lado y se comprime hasta dejar solo los iconos. En el móvil es una barra
@@ -162,22 +129,22 @@ export function Menu({
           type="button"
           aria-expanded={yo.abierto}
           aria-controls={`${id}cuenta`}
-          aria-label={`Tu cuenta: ${cuenta.titulo}`}
+          aria-label={`Tu cuenta: ${cuenta.persona ?? cuenta.titulo}`}
           onClick={() => yo.setAbierto(!yo.abierto)}
         >
           <span className="menu-cara" aria-hidden="true">
             {iniciales(cuenta.persona ?? cuenta.titulo)}
           </span>
           <span className="menu-quien">
-            <b>{cuenta.titulo}</b>
-            {cuenta.persona ? <span>{cuenta.persona}</span> : null}
+            <b>{cuenta.persona ?? cuenta.titulo}</b>
+            {cuenta.persona ? <span>{cuenta.titulo}</span> : null}
           </span>
           <Icono de="abrir" />
         </button>
         <div id={`${id}cuenta`} className="menu-tarjeta" hidden={!yo.abierto}>
           <p>
-            <b>{cuenta.titulo}</b>
-            {cuenta.persona ? <span>{cuenta.persona}</span> : null}
+            <b>{cuenta.persona ?? cuenta.titulo}</b>
+            {cuenta.persona ? <span>{cuenta.titulo}</span> : null}
           </p>
           <button
             type="button"

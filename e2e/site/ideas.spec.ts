@@ -269,15 +269,18 @@ test('un empleado propone, también desde Claude, y un responsable decide', asyn
       const id = alta.empresas.find((e: { nombre: string }) => e.nombre === equipo).id as string;
       const p = await entrarEnZona(browser, pide, id, 'Marta Prueba');
       await p.getByRole('link', { name: 'Retos', exact: true }).click();
-      await expect(p.getByRole('heading', { name: /Completa tu perfil/ })).toBeVisible();
       await expect(p.getByRole('link', { name: /Las cajas se cuentan a mano/ })).toHaveCount(0);
+      await p.getByRole('link', { name: 'Completa tu perfil' }).click();
       await p.getByRole('button', { name: 'Guardar mi perfil' }).click();
       await expect(p.getByText('Escribe cuántos años.')).toBeVisible();
       await repasa(p);
       await p.getByLabel('Dónde estás').selectOption(donde);
       await p.getByLabel('Años de experiencia').fill('12');
       await p.getByRole('button', { name: 'Guardar mi perfil' }).click();
-      await expect(p.getByText(/12 años de experiencia/)).toBeVisible();
+      await expect(p.getByText('12 años', { exact: true })).toBeVisible();
+      await repasa(p);
+      await p.getByRole('link', { name: 'Retos', exact: true }).click();
+      await expect(p.getByRole('link', { name: 'Cambiar qué me llega' })).toBeVisible();
       const reto = p.getByRole('link', { name: /Las cajas se cuentan a mano/ });
       if (cual === 'fuera') {
         await expect(reto).toHaveCount(0);
@@ -359,7 +362,7 @@ test('buscar a una persona: prueba, repreguntas y elección', async ({ browser }
   await expect(ana.getByText(/Todavía no hay propuestas/)).toBeVisible();
 
   // Se presenta con su perfil y la prueba. Recargar no borra lo contestado.
-  await marta.getByRole('link', { name: 'Retos', exact: true }).click();
+  await marta.getByRole('link', { name: 'Mi empresa' }).click();
   await marta.getByLabel('Quién eres').selectOption('freelance');
   await marta.getByLabel('Dónde estás').selectOption('Sevilla');
   await marta.getByLabel('Años de experiencia').fill('9');
@@ -369,6 +372,11 @@ test('buscar a una persona: prueba, repreguntas y elección', async ({ browser }
   await marta.getByLabel(/^Qué hiciste/).fill('Una previsión por día. Tiraban un tercio menos.');
   await repasa(marta);
   await marta.getByRole('button', { name: 'Guardar mi perfil' }).click();
+  await expect(marta.getByText('Una tienda tiraba pan que no se vendía')).toBeVisible();
+  // Quien trabaja por su cuenta no tiene una empresa aparte.
+  await expect(marta.getByRole('link', { name: 'Mi perfil' })).toBeVisible();
+  await repasa(marta);
+  await marta.getByRole('link', { name: /1 reto abierto para ti/ }).click();
   await marta.getByRole('link', { name: new RegExp(titulo) }).click();
   await marta.getByRole('button', { name: 'Hacer la prueba y presentarme' }).click();
   const prueba = marta.getByRole('form', { name: 'La prueba' });

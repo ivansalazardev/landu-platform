@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from 'react';
 import { Ir } from './contexto';
 
 const TROZO = /\*\*(.+?)\*\*|\[([^\]\n]+)\]\(([^)\s]+)\)/g;
-const EN_LA_ZONA = /^(?:(?:retos|proyectos)(?:\/[\da-f-]{36})?|pagos|perfil|ayudas)$/;
+const EN_LA_ZONA = /^(?:(?:retos|proyectos)(?:\/[\da-f-]{36})?|pagos|perfil(?:\/reputacion)?|ayudas)$/;
 const LICITACION = /^\/licitaciones(?:\/[\w-]+)?$/;
 
 /** Solo hay enlaces a pantallas de la zona y a fichas de licitaciones: cualquier otro se queda en texto. */

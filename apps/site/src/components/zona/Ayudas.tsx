@@ -1,12 +1,13 @@
+import type { DatosEmpresa } from '@landu/contracts';
 import { useMemo, useState } from 'react';
 import { ayudasPara, SIN_CONFIRMAR } from '@/lib/ayudas';
 import { PROVINCIAS, SECTORES } from '@/lib/problemas';
 import { cuantos, fecha } from '@/lib/zona-textos';
 import { Marca, Vacio } from './Piezas';
 
-export function Ayudas() {
-  const [provincia, setProvincia] = useState('');
-  const [sector, setSector] = useState('');
+export function Ayudas({ empresa }: { empresa: DatosEmpresa | null }) {
+  const [provincia, setProvincia] = useState(empresa?.provincia ?? '');
+  const [sector, setSector] = useState<string>(empresa?.sector ?? '');
   const lista = useMemo(
     () => ayudasPara(provincia, sector, new Date().toISOString().slice(0, 10)),
     [provincia, sector],
@@ -15,8 +16,7 @@ export function Ayudas() {
     <>
       <h1>Ayudas</h1>
       <p className="entradilla">
-        Subvenciones para digitalizar tu empresa. En varias, firmar con el proveedor antes de solicitarla hace perder la
-        ayuda: míralo antes de aceptar un acuerdo.
+        Pídelas antes de aceptar un acuerdo: en varias, firmar primero con el proveedor hace perder la ayuda.
       </p>
       <div className="par">
         <div className="campo">
@@ -61,8 +61,8 @@ export function Ayudas() {
         <Vacio>No tenemos ninguna abierta con esos datos.</Vacio>
       )}
       <p className="nota-pie">
-        Todavía no hemos revisado Andalucía, Asturias, Canarias, Extremadura y Murcia, y Castilla y León solo en parte.
-        Manda siempre la convocatoria oficial.
+        Sin revisar: Andalucía, Asturias, Canarias, Extremadura y Murcia. En parte: Castilla y León. Manda la
+        convocatoria oficial.
       </p>
     </>
   );

@@ -140,9 +140,7 @@ export function FormBusqueda({
       <button type="submit" className="boton" disabled={ocupado}>
         Enviar a Landu
       </button>
-      <p className="nota-pie">
-        Landu prepara la ficha sin el nombre de tu empresa ni tu provincia. La publicas tú cuando la hayas visto.
-      </p>
+      <p className="nota-pie">Sin el nombre de tu empresa ni tu provincia. La publicas tú cuando la hayas visto.</p>
     </form>
   );
 }

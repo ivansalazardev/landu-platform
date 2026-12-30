@@ -260,9 +260,6 @@
 .dato.alerta b {
   color: #ff9d8a;
 }
-.pista-logro {
-  color: var(--tinta-2);
-}
 .subida {
   position: relative;
   display: flex;
@@ -342,8 +339,9 @@
 
 /* Reputación */
 .zona main .reputacion {
-  grid-template-columns: 1.15fr 0.85fr;
-  gap: 28px 40px;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 24px 40px;
   padding: clamp(20px, 3.4vw, 36px);
   border-radius: 16px;
   background: var(--noche);
@@ -359,41 +357,16 @@
   flex: 1 1 200px;
 }
 .zona .hacia-top h2 {
-  margin-block: 2px 8px;
   color: #fff;
-  font-size: 2.2rem;
+  font-size: 1.7rem;
 }
-.puntuacion {
-  display: grid;
-  align-content: center;
-  justify-items: start;
-  gap: 6px;
-  padding-left: 36px;
-  border-left: 1px solid #1d464e;
-}
-.puntuacion .grande {
-  color: #fff;
-  font: 600 4rem/1 var(--titular);
-  letter-spacing: -0.03em;
-}
-.puntuacion .estrellas {
-  width: 95px;
-  background: linear-gradient(90deg, #ffb84d var(--lleno), #35545a var(--lleno));
+/* Eres Top Landu: sin nada que alcanzar, ocupa todo el ancho. */
+.zona main .reputacion:not(:has(.subir)) {
+  grid-template-columns: minmax(0, 1fr);
 }
 .subir {
-  grid-column: 1 / -1;
   display: grid;
-  gap: 16px;
-  padding-top: 24px;
-  border-top: 1px solid #1d464e;
-}
-.subir h3 {
-  color: #fff;
-}
-.subir ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
-  gap: 16px 40px;
+  gap: 14px;
 }
 .subir b {
   color: #fff;
@@ -663,6 +636,289 @@
 }
 .ranking i {
   height: 12px;
+}
+
+/* La empresa: quién es, cómo le va y sus apartados. */
+.titular {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.explica {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+}
+.explica button {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background: none;
+  color: var(--tinta-2);
+  font:
+    600 0.8rem/1 'Inter',
+    sans-serif;
+  cursor: pointer;
+}
+/* Se ve pequeño, pero se acierta con el dedo. */
+.explica button::before {
+  content: '';
+  position: absolute;
+  inset: -11px;
+}
+.explica button:hover,
+.explica button[aria-expanded='true'] {
+  color: var(--petroleo);
+}
+.reputacion .explica button {
+  color: #c3d2d4;
+}
+.explica-globo {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 4;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 40px));
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--noche);
+  color: #fff;
+  font:
+    400 0.92rem/1.5 'Inter',
+    sans-serif;
+  box-shadow: 0 14px 40px rgb(6 24 28 / 0.22);
+  transform: translateX(var(--mover));
+}
+/* Une el botón y el globo: el ratón pasa de uno a otro sin que se cierre. */
+.explica-globo::before {
+  content: '';
+  position: absolute;
+  inset: -10px 0 auto;
+  height: 10px;
+}
+.reputacion .explica-globo {
+  background: #fff;
+  color: var(--tinta);
+}
+.empresa {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px 20px;
+}
+.empresa-cara {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  background: linear-gradient(150deg, #187a8a, #0e4d58);
+  color: #fff;
+  font: 600 1.6rem/1 var(--titular);
+}
+.empresa-cara.anonima {
+  background: var(--suave);
+  color: var(--tinta-2);
+}
+.empresa-nombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  overflow-wrap: anywhere;
+}
+.zona .empresa-nombre h1 {
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+}
+.empresa-cifras {
+  display: flex;
+  gap: 28px;
+}
+.empresa-cifras > div {
+  max-width: 170px;
+}
+.empresa-cifras dt,
+.empresa-cifras dd > span {
+  display: block;
+  color: var(--tinta-2);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+.empresa-cifras b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 1.6rem/1.3 var(--titular);
+}
+.empresa-perfil {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+.zona main .empresa-perfil section {
+  margin: 0;
+}
+.empresa-perfil aside {
+  display: grid;
+  gap: 14px;
+}
+.zona .empresa-perfil h2 {
+  font-size: 1.2rem;
+}
+.zona .empresa-perfil h3 {
+  font-size: 1rem;
+}
+.empresa-perfil .caso > form {
+  display: grid;
+  gap: 16px;
+}
+.datos-empresa {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 10px;
+}
+.datos-empresa > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--suave);
+}
+.datos-empresa .trazo {
+  grid-row: span 2;
+  color: var(--petroleo);
+}
+.datos-empresa dt {
+  color: var(--tinta-2);
+  font-size: 0.85rem;
+}
+.datos-empresa dd {
+  grid-column: 2;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.fichas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fichas li {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--petroleo-claro);
+  color: var(--petroleo);
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+.casos-resueltos {
+  display: grid;
+  gap: 10px;
+}
+.casos-resueltos li {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+}
+.casos-resueltos p {
+  color: var(--tinta-2);
+}
+.llevar {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 600;
+}
+.como-te-ven {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  background: var(--blanco);
+}
+.como-te-ven h3 {
+  grid-column: 1 / -1;
+  color: var(--tinta-2);
+  font-weight: 500;
+}
+.como-te-ven .empresa-cara {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  font-size: 1.1rem;
+}
+.como-te-ven > div {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.como-te-ven > div > span:not(.sello) {
+  color: var(--tinta-2);
+  font-size: 0.9rem;
+}
+.hacia {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--noche);
+  color: #c3d2d4;
+  text-decoration: none;
+}
+.hacia > span {
+  display: grid;
+}
+.hacia b {
+  color: #fff;
+}
+@media (max-width: 1260px) {
+  .empresa {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .empresa-cifras {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    gap: 14px 28px;
+  }
+}
+@media (max-width: 860px) {
+  .empresa-perfil,
+  .zona main .reputacion {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .empresa-cifras {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .empresa-cifras .estrellas {
+    display: none;
+  }
+  .hacia-top .emblema {
+    width: 84px;
+    height: 84px;
+  }
+  .empresa-cara {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    font-size: 1.25rem;
+  }
 }
 
 /* Proyecto */
@@ -1068,14 +1324,8 @@
   .marcador .dato b {
     font-size: 1.4rem;
   }
-  .zona main .reputacion,
   .valoran {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .puntuacion {
-    padding: 22px 0 0;
-    border: 0;
-    border-top: 1px solid #1d464e;
   }
   .cifras-zona.cuatro {
     grid-template-columns: 1fr 1fr;
@@ -1893,9 +2143,4 @@ details.caso[open] > summary::after {
 .subiendo progress {
   width: 100%;
   accent-color: var(--petroleo);
-}
-.mi-perfil {
-  justify-content: flex-start;
-  gap: 4px 16px;
-  color: var(--tinta-2);
 }

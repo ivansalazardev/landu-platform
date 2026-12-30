@@ -12,6 +12,7 @@ import type {
   Ajustes,
   AltaEmpresa,
   AltaProyecto,
+  DatosEmpresa,
   EmpresaPanel,
   InicioZona,
   PlataformaPanel,
@@ -45,6 +46,7 @@ import {
 } from '@landu/core';
 import type { DbConnection } from '@landu/db';
 import { DB } from '../retos/retos.service';
+import { DECLARADO, PERFIL } from './declarado';
 import { CONEXION, HAY_ASISTENTE } from './marcas';
 import { AltasService } from './altas.service';
 import { ArchivosService } from './archivos.service';
@@ -57,9 +59,6 @@ import { transaccion } from './transaccion';
 
 const DIA = 86_400_000;
 export const SESION_MS = 14 * DIA;
-
-/** Los guardados antes de que hubiera casos no los llevan. */
-const PERFIL = `'{"habilidades":[],"casos":[]}'::jsonb || e.perfil`;
 
 @Injectable()
 export class ZonaService {
@@ -119,7 +118,7 @@ export class ZonaService {
     if (!sesion) throw new UnauthorizedException();
     const { rows } = await this.db.pool.query<Yo>(
       `SELECT e.id AS "empresaId", e.nombre AS empresa, e.parte, coalesce(p.nombre, s.persona) AS persona,
-         p.id AS "personaId", coalesce(p.papel, 'responsable') AS papel, ${PERFIL} AS perfil
+         p.id AS "personaId", coalesce(p.papel, 'responsable') AS papel, ${DECLARADO}
        FROM sesiones s JOIN empresas e ON e.id = s.empresa_id LEFT JOIN personas p ON p.id = s.persona_id
        WHERE s.sesion_hash = $1 AND s.caduca_at > now() AND p.baja_at IS NULL`,
       [huella(sesion)],
@@ -212,6 +211,12 @@ export class ZonaService {
     );
     if (!rowCount)
       throw new ConflictException('La provincia solo se puede cambiar una vez al mes. Si es un error, escríbenos.');
+  }
+
+  /** Lo que un cliente cuenta de su empresa: con ello se le enseñan las ayudas que le tocan. */
+  async cambiarDatos(yo: Yo, datos: DatosEmpresa): Promise<void> {
+    if (yo.parte !== 'cliente') throw new NotFoundException();
+    await this.db.pool.query('UPDATE empresas SET perfil = $2 WHERE id = $1', [yo.empresaId, datos]);
   }
 
   async pagos(yo: Yo) {

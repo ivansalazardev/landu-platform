@@ -216,10 +216,7 @@ function DelCliente({ z, api, hacer, ocupado, error }: Props) {
   if (r.estado === 'borrador')
     return (
       <>
-        <p className="entradilla">
-          Esto es lo único que verán los proveedores. No dice de qué empresa es. Si algo no está bien, escríbenos abajo
-          antes de publicarlo.
-        </p>
+        <p className="entradilla">Esto es lo único que verán los proveedores. No dice de qué empresa es.</p>
         <Ficha z={z} api={api} />
         <AQuien
           key={JSON.stringify(r.criterios) + r.paraTodos}
@@ -408,11 +405,7 @@ function DelProveedor({
         <b>{r.cliente.nombre}</b>
         {z.clienteTop ? <MarcaTop /> : null}
       </div>
-      {elegido ? null : (
-        <p className="nota-pie">
-          Landu revisa tu propuesta y se la pasa al cliente. Sabrás qué empresa es si elige la tuya.
-        </p>
-      )}
+      {elegido ? null : <p className="nota-pie">Sabrás qué empresa es si elige tu propuesta.</p>}
       <Ficha z={z} api={api} />
       {ultima ? (
         <section aria-label="Tu propuesta">
@@ -496,7 +489,7 @@ function DelProveedor({
         <div className="botones">
           {z.puedeProponer && pideLaPrueba && !yo.perfil ? (
             <p>
-              Este reto busca a una persona. <Ir a="retos">Completa tu perfil</Ir> antes de hacer la prueba: es lo que
+              Este reto busca a una persona. <Ir a="perfil">Completa tu perfil</Ir> antes de hacer la prueba: es lo que
               ve el cliente de ti.
             </p>
           ) : z.puedeProponer ? (

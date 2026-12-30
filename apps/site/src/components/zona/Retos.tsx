@@ -4,8 +4,8 @@ import { useState } from 'react';
 import type { ZonaApi } from '@/lib/zona-api';
 import { cuantos, fecha, SITUACION } from '@/lib/zona-textos';
 import { RUTAS } from '@/lib/rutas';
+import { Titular } from './Ayuda';
 import { Ir } from './contexto';
-import { MiPerfil } from './MiPerfil';
 import { Marca, Vacio } from './Piezas';
 
 /** Las que todavía piden algo a quien mira o están en juego. */
@@ -46,17 +46,16 @@ const Rejilla = ({ retos }: { retos: ResumenReto[] }) => (
   </div>
 );
 
-export function Retos({ datos, api, alCambiar }: { datos: InicioZona; api: ZonaApi; alCambiar: () => void }) {
+export function Retos({ datos, api }: { datos: InicioZona; api: ZonaApi }) {
   const en = (...s: ResumenReto['situacion'][]) => datos.retos.filter((r) => s.includes(r.situacion));
   if (datos.yo.parte === 'cliente') {
     const vivos = en('por_publicar', 'esperando', 'por_elegir');
     const cerrados = en('elegido', 'cerrado');
     return (
       <>
-        <h1>Retos</h1>
-        <p className="entradilla">
-          Los proveedores ven la ficha de tu reto, pero no de qué empresa es. Lo sabrá solo el que elijas.
-        </p>
+        <Titular ayuda="Los proveedores ven la ficha de tu reto, pero no de qué empresa es. Lo sabrá solo el que elijas.">
+          Retos
+        </Titular>
         <section aria-label="En marcha">
           <h2>En marcha</h2>
           {vivos.length ? <Rejilla retos={vivos} /> : <Vacio>No tienes ningún reto abierto.</Vacio>}
@@ -80,20 +79,24 @@ export function Retos({ datos, api, alCambiar }: { datos: InicioZona; api: ZonaA
   abiertos.sort((a, b) => Number(b.situacion === 'invitado') - Number(a.situacion === 'invitado'));
   return (
     <>
-      <h1>Retos</h1>
-      <p className="entradilla">
-        Los publican empresas que buscan proveedor. Landu evalúa cada propuesta antes de pasársela al cliente. Si elige
-        la tuya, sabrás qué empresa es.
-      </p>
-      <MiPerfil key={JSON.stringify(datos.yo.perfil)} perfil={datos.yo.perfil} api={api} alGuardar={alCambiar} />
+      <Titular ayuda="Landu evalúa cada propuesta antes de pasársela al cliente. Si elige la tuya, sabrás qué empresa es.">
+        Retos
+      </Titular>
       <section aria-label="Abiertos">
-        <h2>Abiertos</h2>
+        <div className="fila">
+          <h2>Abiertos para ti</h2>
+          {datos.yo.perfil ? <Ir a="perfil">Cambiar qué me llega</Ir> : null}
+        </div>
+        {datos.yo.perfil ? null : (
+          <p className="aviso">
+            <Ir a="perfil">Completa tu perfil</Ir> para ver más retos.
+          </p>
+        )}
         {abiertos.length ? (
           <Rejilla retos={abiertos} />
         ) : (
           <Vacio>
-            Ahora mismo no hay retos nuevos. Mientras tanto, puedes mirar las{' '}
-            <a href={RUTAS.licitaciones}>licitaciones públicas</a>.
+            Ahora no hay retos nuevos. Mira las <a href={RUTAS.licitaciones}>licitaciones públicas</a>.
           </Vacio>
         )}
         {datos.avisarRetos === null ? null : <Avisar inicial={datos.avisarRetos} api={api} />}

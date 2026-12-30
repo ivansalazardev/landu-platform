@@ -11,7 +11,7 @@ import { Asistente, olvidarCharlas } from './Asistente';
 import { Ayudas } from './Ayudas';
 import { ConectarIA } from './ConectarIA';
 import { Ir, NavegacionCtx } from './contexto';
-import { Equipo } from './Equipo';
+import { Empresa, esAutonomo } from './Empresa';
 import { Ideas } from './Ideas';
 import { Inicio } from './Inicio';
 import { Pagos } from './Pagos';
@@ -20,7 +20,6 @@ import { Menu, type EntradaMenu } from './Menu';
 import type { NombreIcono } from './Piezas';
 import { Proyecto } from './Proyecto';
 import { Proyectos } from './Proyectos';
-import { Reputacion } from './Reputacion';
 import { olvidarPruebas } from './Prueba';
 import { Reto } from './Reto';
 import { Retos } from './Retos';
@@ -33,14 +32,14 @@ const MENU: Record<Parte, [ruta: string, nombre: string, icono: NombreIcono][]> 
     ['proyectos', 'Proyectos', 'carpeta'],
     ['pagos', 'Pagos', 'recibo'],
     ['ayudas', 'Ayudas', 'manos'],
-    ['perfil', 'Mi perfil', 'estrella'],
+    ['perfil', 'Mi empresa', 'edificio'],
   ],
   proveedor: [
     ['', 'Inicio', 'casa'],
     ['retos', 'Retos', 'brujula'],
     ['proyectos', 'Proyectos', 'carpeta'],
     ['pagos', 'Cobros', 'recibo'],
-    ['perfil', 'Reputación', 'estrella'],
+    ['perfil', 'Mi empresa', 'edificio'],
   ],
 };
 /** Quien solo propone ideas no tiene más pantallas que la suya. */
@@ -99,13 +98,17 @@ export function Zona({
 
   // Donde cabe al lado, el asistente ya está abierto. Si la persona lo cierra, sigue cerrado al moverse por la zona.
   useEffect(() => setConAsistente(window.matchMedia('(min-width: 1400px)').matches), []);
-  const [abierta = '', proyectoId, pestana] = ruta.split('/');
+  // El equipo estaba en «Ideas»: quien guardó aquella dirección llega a la de ahora.
+  const [abierta = '', proyectoId, pestana] = (ruta === 'ideas/equipo' ? 'perfil/equipo' : ruta).split('/');
   const seccion = datos?.yo.papel === 'equipo' && !abierta ? 'ideas' : abierta;
-  useEffect(() => void cargar(), [cargar, seccion, proyectoId]);
+  // Las pestañas de la empresa enseñan los mismos datos: no se vuelven a pedir.
+  const pantalla = seccion === 'perfil' ? seccion : `${seccion}/${proyectoId ?? ''}`;
+  useEffect(() => void cargar(), [cargar, pantalla]);
   // Al cambiar de pantalla, el lector y el teclado siguen desde el contenido nuevo.
   useEffect(() => {
     if (primera.current) primera.current = false;
-    else {
+    // Entre pestañas no se mueve nada: lo que se acaba de pulsar sigue ahí.
+    else if (!document.activeElement?.closest('.pestanas')) {
       window.scrollTo(0, 0);
       cabeza.current?.focus({ preventScroll: true });
     }
@@ -140,8 +143,8 @@ export function Zona({
   };
   const entradas = menuDe(yo).map(([r, nombre, icono]): EntradaMenu => ({
     ruta: r,
-    nombre,
-    icono,
+    // Quien trabaja por su cuenta no tiene una empresa aparte de sí mismo.
+    ...(r === 'perfil' && esAutonomo(datos) ? { nombre: 'Mi perfil', icono: 'persona' } : { nombre, icono }),
     actual: seccion === r,
     aviso: avisos[r],
   }));
@@ -197,20 +200,17 @@ export function Zona({
             <div className="subida" role="status">
               <b>¡Ya eres {TOP}!</b>
               <span>Has cumplido todo lo que hace falta y los demás ya lo ven.</span>
-              <Ir a="perfil">Ver mi reputación</Ir>
+              <Ir a="perfil/reputacion">Ver mi reputación</Ir>
               <button type="button" className="enlace" onClick={() => setSubida(false)}>
                 Cerrar
               </button>
             </div>
           ) : null}
           {seccion === '' ? <Inicio datos={datos} contar={contar} /> : null}
-          {seccion === 'ideas' && yo.parte === 'cliente' && proyectoId === 'equipo' && yo.papel === 'responsable' ? (
-            <Equipo api={api} />
-          ) : null}
           {seccion === 'ideas' && proyectoId === 'conectar' && datos.conexion ? (
             <ConectarIA api={api} direccion={datos.conexion} manda={yo.papel === 'responsable'} />
           ) : null}
-          {seccion === 'ideas' && yo.parte === 'cliente' && !['equipo', 'conectar'].includes(proyectoId ?? '') ? (
+          {seccion === 'ideas' && yo.parte === 'cliente' && proyectoId !== 'conectar' ? (
             <Ideas
               api={api}
               datos={datos}
@@ -226,9 +226,7 @@ export function Zona({
               pedir={datos.asistente ? pedir : null}
             />
           ) : null}
-          {seccion === 'retos' && !proyectoId ? (
-            <Retos datos={datos} api={api} alCambiar={() => void cargar()} />
-          ) : null}
+          {seccion === 'retos' && !proyectoId ? <Retos datos={datos} api={api} /> : null}
           {seccion === 'retos' && proyectoId ? (
             <Reto
               key={proyectoId}
@@ -244,7 +242,9 @@ export function Zona({
               yo={yo}
             />
           ) : null}
-          {seccion === 'ayudas' && yo.parte === 'cliente' ? <Ayudas /> : null}
+          {seccion === 'ayudas' && yo.parte === 'cliente' ? (
+            <Ayudas key={JSON.stringify(yo.datos)} empresa={yo.datos} />
+          ) : null}
           {seccion === 'proyectos' && !proyectoId ? <Proyectos proyectos={datos.proyectos} parte={yo.parte} /> : null}
           {seccion === 'proyectos' && proyectoId ? (
             <Proyecto
@@ -258,7 +258,9 @@ export function Zona({
             />
           ) : null}
           {seccion === 'pagos' ? <Pagos api={api} parte={yo.parte} /> : null}
-          {seccion === 'perfil' ? <Reputacion api={api} datos={datos} /> : null}
+          {seccion === 'perfil' && yo.papel === 'responsable' ? (
+            <Empresa api={api} datos={datos} pestana={proyectoId} alCambiar={cargar} />
+          ) : null}
           {menuDe(yo).every(([r]) => r !== seccion) ? (
             <>
               <h1>Esta página no existe</h1>

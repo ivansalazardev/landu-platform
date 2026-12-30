@@ -2,6 +2,7 @@ import type { ConexionZona } from '@landu/contracts';
 import { useEffect, useState } from 'react';
 import type { ZonaApi } from '@/lib/zona-api';
 import { fecha } from '@/lib/zona-textos';
+import { Titular } from './Ayuda';
 import { Ir } from './contexto';
 import { Vacio } from './Piezas';
 
@@ -26,11 +27,9 @@ export function ConectarIA({ api, direccion, manda }: { api: ZonaApi; direccion:
       <p>
         <Ir a="ideas">Todas las ideas</Ir>
       </p>
-      <h1>Proponer desde Claude o ChatGPT</h1>
-      <p className="entradilla">
-        Si estás contestando un correo y se te ocurre un reto, díselo a tu asistente. Lo escribe y lo deja en Landu sin
-        que cambies de ventana. También puede ofrecértelo él cuando le cuentes un problema que se repite.
-      </p>
+      <Titular ayuda="Si se te ocurre un reto mientras haces otra cosa, díselo a tu asistente: lo escribe y lo deja en Landu.">
+        Proponer desde Claude o ChatGPT
+      </Titular>
       {fallo ? (
         <p className="aviso mal" role="alert">
           {fallo}
@@ -78,18 +77,18 @@ export function ConectarIA({ api, direccion, manda }: { api: ZonaApi; direccion:
           </div>
         </div>
         <p className="nota-pie">
-          Si no te aparece la opción, puede que tu plan no la incluya o que la tenga que activar quien administra las
-          cuentas de tu empresa.
+          Si no te aparece, pídeselo a quien administra las cuentas de tu empresa: depende del plan.
         </p>
       </section>
       {manda ? (
         <section aria-label="Para toda la empresa" className="caso">
-          <h2>Para toda la empresa</h2>
-          <p>
-            Si usáis Claude o ChatGPT con cuentas de empresa, quien las administra añade la dirección una sola vez y
-            cada persona pulsa «Conectar». La guía le explica al asistente cuándo ofrecer un reto y cómo escribirlo sin
-            datos confidenciales: se instala como «skill».
-          </p>
+          <Titular
+            nivel={2}
+            ayuda="La guía se instala como «skill»: le explica al asistente cuándo ofrecer un reto y cómo escribirlo sin datos confidenciales."
+          >
+            Para toda la empresa
+          </Titular>
+          <p>Quien administra las cuentas añade la dirección una sola vez y cada persona pulsa «Conectar».</p>
           <div className="botones">
             <a className="boton suave" href={direccion.replace(/\/mcp$/, '/skill/landu.zip')} download>
               Descargar la guía
@@ -104,7 +103,7 @@ export function ConectarIA({ api, direccion, manda }: { api: ZonaApi; direccion:
             </a>
           </div>
           <p className="nota-pie">
-            Cada persona necesita acceso a Landu. <Ir a="ideas/equipo">Invita a tu equipo</Ir> antes.
+            Cada persona necesita acceso a Landu. <Ir a="perfil/equipo">Invita a tu equipo</Ir> antes.
           </p>
         </section>
       ) : null}
@@ -139,9 +138,7 @@ export function ConectarIA({ api, direccion, manda }: { api: ZonaApi; direccion:
         ) : (
           <Vacio>Todavía no has conectado ninguna cuenta.</Vacio>
         )}
-        <p className="nota-pie">
-          Una conexión solo puede proponer ideas en tu nombre y leer las tuyas. No ve retos, proyectos ni pagos.
-        </p>
+        <p className="nota-pie">Solo puede proponer ideas en tu nombre y leer las tuyas.</p>
       </section>
     </>
   );
