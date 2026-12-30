@@ -6,10 +6,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { euros } from '@/lib/formato';
 import { ErrorApi, panelApi, type PanelApi } from '@/lib/panel-api';
 import { PROBLEMAS } from '@/lib/problemas';
+import { RUTAS } from '@/lib/rutas';
 import { ordenar, revisionInicial, situacion, type Situacion } from '@/lib/revision';
 import { Entrada } from './PanelEntrada';
 import { FichaReto, type FichaHandle } from './FichaReto';
-import { LanduLogo } from './LanduLogo';
+import { Menu } from './zona/Menu';
+import { menuLandu } from './zona/menu-landu';
 
 const SESION = 'landu-panel-sesion';
 const TEXTO: Record<Situacion, string> = {
@@ -110,77 +112,81 @@ export function Panel({ api = panelApi, sesionInicial = '' }: { api?: PanelApi; 
   const porRevisar = (retos ?? []).filter((r) => ['pendiente', 'fuera_de_plazo'].includes(situacion(r))).length;
 
   return (
-    <div className="panel">
-      <header className="panel-cabecera">
-        <LanduLogo size="sm" tone="dark" />
-        <h1>{retos ? (porRevisar === 1 ? '1 reto por revisar' : `${porRevisar} retos por revisar`) : 'Retos'}</h1>
-        <a
-          href="/panel/plataforma"
-          onClick={async (e) => {
+    <div className="panel con-menu">
+      <Menu
+        nombre="Landu"
+        inicio={RUTAS.inicio}
+        {...menuLandu({
+          actual: 'web',
+          avisos: { web: porRevisar },
+          alPulsar: (id, e) => {
             // Lo que esté a medias se guarda antes de salir.
             if (!ficha.current) return;
             e.preventDefault();
-            if (await ficha.current.guardarSiHaceFalta()) location.assign('/panel/plataforma');
-          }}
-        >
-          Plataforma
-        </a>
-        <button type="button" className="enlace" onClick={() => void cargar()}>
-          Actualizar
-        </button>
-        <button type="button" className="enlace" onClick={() => salir()}>
-          Salir
-        </button>
-      </header>
-      {aviso ? (
-        <p className="aviso mal panel-aviso" role="alert">
-          {aviso}
-        </p>
-      ) : null}
-      <div className="panel-cuerpo">
-        <nav aria-label="Retos recibidos">
-          {retos && visibles.length === 0 ? (
-            <p className="pista-panel">Todavía no ha llegado ningún reto. Aparecerán aquí, por orden de plazo.</p>
-          ) : null}
-          <ul>
-            {visibles.map((r) => {
-              const s = situacion(r);
-              const rev = revisionInicial(r);
-              const coste = calcularCosteAnual(r.reto.problema, rev.cifras);
-              return (
-                <li key={r.id}>
-                  <button type="button" aria-current={r.id === elegido} onClick={() => void abrir(r.id)}>
-                    <b>{r.reto.empresa}</b>
-                    <span>
-                      {PROBLEMAS[r.reto.problema].nombre}
-                      {coste === null ? '' : `, ${euros(coste)} al año`}
-                    </span>
-                    <span className={`marca ${s}`}>
-                      {TEXTO[s]}
-                      {s === 'pendiente' || s === 'fuera_de_plazo' ? `, ${corta(r.responderAntes)}` : ''}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          {archivados > 0 ? (
-            <button type="button" className="enlace" onClick={() => setVerArchivados((v) => !v)}>
-              {verArchivados ? 'Ocultar archivados' : `Ver archivados (${archivados})`}
-            </button>
-          ) : null}
-        </nav>
-        {actual ? (
-          <FichaReto
-            key={actual.id}
-            ref={ficha}
-            fila={actual}
-            api={api}
-            sesion={sesion}
-            cambiar={cambiar}
-            fallo={fallo}
-          />
+            void ficha.current.guardarSiHaceFalta().then((bien) => {
+              if (bien) location.assign(`/panel/plataforma#${id}`);
+            });
+          },
+        })}
+        cuenta={{ titulo: 'Equipo de Landu', salir: () => salir() }}
+      />
+      <div>
+        <header className="panel-cabecera">
+          <h1>{retos ? (porRevisar === 1 ? '1 reto por revisar' : `${porRevisar} retos por revisar`) : 'Retos'}</h1>
+          <button type="button" className="enlace" onClick={() => void cargar()}>
+            Actualizar
+          </button>
+        </header>
+        {aviso ? (
+          <p className="aviso mal panel-aviso" role="alert">
+            {aviso}
+          </p>
         ) : null}
+        <div className="panel-cuerpo">
+          <nav aria-label="Retos recibidos">
+            {retos && visibles.length === 0 ? (
+              <p className="pista-panel">Todavía no ha llegado ningún reto. Aparecerán aquí, por orden de plazo.</p>
+            ) : null}
+            <ul>
+              {visibles.map((r) => {
+                const s = situacion(r);
+                const rev = revisionInicial(r);
+                const coste = calcularCosteAnual(r.reto.problema, rev.cifras);
+                return (
+                  <li key={r.id}>
+                    <button type="button" aria-current={r.id === elegido} onClick={() => void abrir(r.id)}>
+                      <b>{r.reto.empresa}</b>
+                      <span>
+                        {PROBLEMAS[r.reto.problema].nombre}
+                        {coste === null ? '' : `, ${euros(coste)} al año`}
+                      </span>
+                      <span className={`marca ${s}`}>
+                        {TEXTO[s]}
+                        {s === 'pendiente' || s === 'fuera_de_plazo' ? `, ${corta(r.responderAntes)}` : ''}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {archivados > 0 ? (
+              <button type="button" className="enlace" onClick={() => setVerArchivados((v) => !v)}>
+                {verArchivados ? 'Ocultar archivados' : `Ver archivados (${archivados})`}
+              </button>
+            ) : null}
+          </nav>
+          {actual ? (
+            <FichaReto
+              key={actual.id}
+              ref={ficha}
+              fila={actual}
+              api={api}
+              sesion={sesion}
+              cambiar={cambiar}
+              fallo={fallo}
+            />
+          ) : null}
+        </div>
       </div>
     </div>
   );

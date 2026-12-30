@@ -173,7 +173,7 @@ export function PanelRetos({
     datos.retos.filter((r) => (r.estado === 'elegido' || r.estado === 'cerrado') === fin),
   ) as [RetoZona[], RetoZona[]];
   return (
-    <section aria-label="Retos">
+    <section id="retos" tabIndex={-1} aria-label="Retos">
       <h2>Retos</h2>
       {datos.entrantes.length ? (
         <ul className="lista tabla" aria-label="Llegados de la web">

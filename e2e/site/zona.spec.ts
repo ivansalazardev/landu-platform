@@ -109,6 +109,7 @@ test('un proyecto entero: acuerdo, incidencia con mediación, entrega y valoraci
   await cliente.getByRole('button', { name: /Marcar de confianza/ }).click();
   await expect(cliente.getByRole('heading', { name: 'Tus proveedores de confianza' })).toBeVisible();
 
+  await cliente.getByRole('button', { name: 'Tu cuenta: Cliente de prueba' }).click();
   await cliente.getByRole('button', { name: 'Salir' }).click();
   await cliente.goto('/zona');
   await expect(cliente.getByRole('heading', { name: 'Entra con tu enlace' })).toBeVisible();
@@ -152,4 +153,45 @@ test('un acuerdo que no convence se cancela antes de empezar', async ({ browser 
   await abrir(equipo, 'Acuerdo');
   await expect(equipo.getByText(/Hemos cambiado de planes/)).toBeVisible();
   await expect(equipo.getByRole('button', { name: 'Aceptar el acuerdo' })).toBeHidden();
+});
+
+test('el menú se comprime, lo recuerda y en el móvil guarda el resto en «Más»', async ({ browser }) => {
+  const { clienteId, entrar } = await preparar();
+  const page = await entrar(browser, clienteId, 'Ana Prueba');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const menu = page.getByRole('navigation', { name: 'Tu zona' });
+  const ancho = () => menu.evaluate((m) => m.getBoundingClientRect().width);
+  expect(await ancho()).toBeGreaterThan(200);
+
+  await page.getByRole('button', { name: 'Comprimir el menú' }).click();
+  await expect.poll(ancho).toBeLessThan(80);
+  await accesible(page);
+  // Con solo los iconos, el nombre sale al llegar con el teclado y el enlace sigue llamándose igual.
+  const pagos = menu.getByRole('link', { name: 'Pagos' });
+  await expect(pagos.locator('.menu-pista')).toHaveCSS('opacity', '0');
+  await page.keyboard.press('Tab');
+  await pagos.focus();
+  await expect(pagos.locator('.menu-pista')).toHaveCSS('opacity', '1');
+  await pagos.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Pagos', level: 1 })).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Expandir el menú' })).toBeVisible();
+  expect(await ancho()).toBeLessThan(80);
+
+  const cuenta = page.getByRole('button', { name: /^Tu cuenta/ });
+  await cuenta.click();
+  await expect(page.getByRole('button', { name: 'Salir' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Salir' })).toBeHidden();
+  await expect(cuenta).toBeFocused();
+
+  await page.setViewportSize({ width: 360, height: 760 });
+  await expect(menu.getByRole('link', { name: 'Ayudas' })).toBeHidden();
+  await menu.getByRole('button', { name: 'Más' }).click();
+  expect(await defectos(page)).toEqual([]);
+  await accesible(page);
+  await menu.getByRole('link', { name: 'Ayudas' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Ayudas');
+  await expect(menu.getByRole('link', { name: 'Ayudas' })).toBeHidden();
 });

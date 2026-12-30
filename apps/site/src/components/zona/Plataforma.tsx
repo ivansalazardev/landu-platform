@@ -4,11 +4,13 @@ import type { AltaAcceso, AltaEmpresa, PlataformaPanel } from '@landu/contracts'
 import { type AccionLandu, type Incidencia, type Parte, type Proyecto } from '@landu/core';
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorApi } from '@/lib/panel-api';
+import { RUTAS } from '@/lib/rutas';
 import { plataformaApi, type PlataformaApi } from '@/lib/plataforma-api';
 import { cuantos, dinero, fecha, fechaHora, PARTE, resumenPerfil, TIPO } from '@/lib/zona-textos';
-import { LanduLogo } from '../LanduLogo';
 import { Entrada } from '../PanelEntrada';
 import { EnviarTexto } from './EnviarTexto';
+import { Menu } from './Menu';
+import { APARTADOS, menuLandu } from './menu-landu';
 import { NuevoProyecto } from './NuevoProyecto';
 import { PanelRetos } from './PanelRetos';
 import { Fama, Marca, Vacio } from './Piezas';
@@ -35,6 +37,7 @@ export function Plataforma({
   const [datos, setDatos] = useState<PlataformaPanel | null>(null);
   const [aviso, setAviso] = useState('');
   const [ocupado, setOcupado] = useState(false);
+  const [seccion, setSeccion] = useState('retos');
 
   useEffect(() => {
     try {
@@ -71,6 +74,22 @@ export function Plataforma({
     if (sesion) void cargar();
   }, [sesion, cargar]);
 
+  // Se marca en el menú el apartado que se está leyendo. Y si se llega con uno en la dirección, se va a él.
+  const listo = datos !== null;
+  useEffect(() => {
+    if (!listo) return;
+    const ojo = new IntersectionObserver(
+      (vistos) => {
+        const visto = vistos.find((v) => v.isIntersecting);
+        if (visto) setSeccion(visto.target.id);
+      },
+      { rootMargin: '-32% 0px -67% 0px' },
+    );
+    document.querySelectorAll('main > section[id]').forEach((s) => ojo.observe(s));
+    if (APARTADOS.some(([id]) => `#${id}` === location.hash)) document.querySelector(location.hash)?.scrollIntoView();
+    return () => ojo.disconnect();
+  }, [listo]);
+
   async function hacer(accion: () => Promise<unknown>): Promise<boolean> {
     setOcupado(true);
     setAviso('');
@@ -105,17 +124,43 @@ export function Plataforma({
       );
     }
   }
+  const salir = () => {
+    try {
+      sessionStorage.removeItem(SESION);
+    } catch {
+      // Nada que limpiar.
+    }
+    setAviso('');
+    setDatos(null);
+    setSesion('');
+  };
   if (!sesion) return <Entrada entrar={entrar} aviso={aviso} />;
 
   return (
-    <div className="zona plataforma">
-      <header className="panel-cabecera">
-        <LanduLogo size="sm" tone="dark" />
-        <a href="/panel">Retos</a>
-        <a href="/panel/plataforma" aria-current="page">
-          Plataforma
-        </a>
-      </header>
+    <div className="zona con-menu">
+      <Menu
+        nombre="Landu"
+        inicio={RUTAS.inicio}
+        {...menuLandu({
+          actual: seccion,
+          avisos: datos
+            ? {
+                retos: datos.entrantes.length,
+                mediaciones: datos.mediaciones.length,
+                altas: datos.solicitudes.length,
+              }
+            : {},
+          alPulsar: (id, e) => {
+            const destino = document.getElementById(id);
+            if (!destino) return;
+            e.preventDefault();
+            setSeccion(id);
+            destino.scrollIntoView();
+            destino.focus({ preventScroll: true });
+          },
+        })}
+        cuenta={{ titulo: 'Equipo de Landu', salir }}
+      />
       <main>
         <h1>Plataforma</h1>
         {aviso ? (
@@ -136,7 +181,7 @@ export function Plataforma({
               }}
             />
             {datos.solicitudes.length ? (
-              <section aria-label="Proveedores que piden entrar">
+              <section id="altas" tabIndex={-1} aria-label="Proveedores que piden entrar">
                 <h2>Proveedores que piden entrar</h2>
                 {datos.solicitudes.map((s) => (
                   <article key={s.id} className="caso" aria-label={s.empresa}>
@@ -202,7 +247,7 @@ export function Plataforma({
                 ))}
               </section>
             ) : null}
-            <section aria-label="Mediaciones">
+            <section id="mediaciones" tabIndex={-1} aria-label="Mediaciones">
               <h2>Mediaciones</h2>
               {datos.mediaciones.length ? (
                 datos.mediaciones.flatMap((p) =>
@@ -222,7 +267,7 @@ export function Plataforma({
                 <Vacio>Nadie ha pedido que medie Landu.</Vacio>
               )}
             </section>
-            <section aria-label="Proyectos">
+            <section id="proyectos" tabIndex={-1} aria-label="Proyectos">
               <h2>Proyectos</h2>
               {datos.proyectos.length ? (
                 <ul className="lista tabla">
@@ -257,7 +302,7 @@ export function Plataforma({
                 crear={(alta) => hacer(() => api.crearProyecto(sesion, alta))}
               />
             </section>
-            <section aria-label="Empresas">
+            <section id="empresas" tabIndex={-1} aria-label="Empresas">
               <h2>Empresas</h2>
               {datos.hayCorreo ? null : (
                 <p className="aviso">

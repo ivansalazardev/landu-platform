@@ -1,9 +1,4 @@
 /* Zona privada de cliente y proveedor. Todo cuelga de .zona o .zona-mensaje para no tocar la web pública. */
-.zona {
-  display: grid;
-  grid-template-columns: 224px minmax(0, 1fr);
-  min-height: 100vh;
-}
 .zona ul,
 .zona ol {
   list-style: none;
@@ -58,73 +53,6 @@
   margin: 0;
 }
 
-.zona-lado {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-  padding: 24px 14px;
-  background: var(--noche);
-  color: #fff;
-}
-.zona-lado > a {
-  padding-inline: 10px;
-}
-.zona-lado nav {
-  display: grid;
-  gap: 4px;
-}
-.zona-lado nav a {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 46px;
-  padding: 8px 10px;
-  border-radius: 6px;
-  color: #c3d2d4;
-  text-decoration: none;
-}
-.zona-lado nav a:hover {
-  color: #fff;
-}
-.zona-lado nav a[aria-current] {
-  background: #12363d;
-  color: #fff;
-  font-weight: 600;
-}
-.zona-lado nav a[aria-current] .trazo {
-  color: var(--senal);
-}
-.zona-lado :focus-visible {
-  outline-color: var(--senal);
-}
-.globo {
-  min-width: 22px;
-  margin-left: auto;
-  padding: 0 6px;
-  border-radius: 11px;
-  background: var(--senal);
-  color: var(--noche);
-  font:
-    600 0.82rem/22px 'Inter',
-    sans-serif;
-  text-align: center;
-}
-.zona-yo {
-  min-width: 0;
-  display: grid;
-  justify-items: start;
-  margin-top: auto;
-  padding-inline: 10px;
-  color: #c3d2d4;
-  font-size: 0.9rem;
-}
-.zona-yo b {
-  color: #fff;
-  overflow-wrap: anywhere;
-}
 .zona main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1122,62 +1050,6 @@
   .pasos li {
     font-size: 0.76rem;
   }
-  .zona {
-    display: block;
-    padding-bottom: 66px;
-  }
-  .zona-lado {
-    position: static;
-    height: auto;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    padding: 10px 16px;
-  }
-  .zona-lado > a {
-    padding: 0;
-  }
-  .zona-yo {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin: 0;
-    padding: 0;
-  }
-  .zona-yo b {
-    font-weight: 500;
-    text-align: right;
-    line-height: 1.25;
-  }
-  .zona-yo > span {
-    display: none;
-  }
-  .zona-lado nav {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 5;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    gap: 0;
-    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
-    background: var(--noche);
-  }
-  .zona-lado nav a {
-    position: relative;
-    flex-direction: column;
-    justify-content: center;
-    gap: 2px;
-    min-height: 54px;
-    padding: 4px;
-    font-size: 0.8rem;
-  }
-  .zona-lado .globo {
-    position: absolute;
-    top: 0;
-    left: 54%;
-    margin: 0;
-  }
   .zona main {
     padding-top: 26px;
   }
@@ -1248,19 +1120,6 @@
     display: grid;
     grid-template-columns: 1fr 130px 110px 110px;
   }
-}
-.plataforma {
-  display: block;
-}
-.panel-cabecera a {
-  color: inherit;
-}
-.plataforma .panel-cabecera a[aria-current] {
-  font-weight: 600;
-  text-decoration-thickness: 3px;
-}
-.plataforma main {
-  margin: auto;
 }
 .tabla li {
   padding: 14px 18px;
@@ -1644,7 +1503,7 @@ details.caso[open] > summary::after {
 @media (max-width: 860px) {
   .asistente-abrir {
     right: 14px;
-    bottom: calc(80px + env(safe-area-inset-bottom));
+    bottom: calc(94px + env(safe-area-inset-bottom));
   }
   .zona main {
     padding-bottom: 96px;
@@ -1743,14 +1602,6 @@ details.caso[open] > summary::after {
   list-style: disc;
   color: var(--tinta-2);
 }
-@media (max-width: 900px) {
-  /* No caben todas: se desplaza y la última asoma para que se note. */
-  .zona-lado nav {
-    grid-auto-columns: minmax(66px, 1fr);
-    overflow-x: auto;
-  }
-}
-
 /* De la idea al reto: por dónde va, cómo se resuelve y a quién le llega */
 .fases {
   display: flex;

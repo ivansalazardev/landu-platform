@@ -16,7 +16,8 @@ import { Ideas } from './Ideas';
 import { Inicio } from './Inicio';
 import { Pagos } from './Pagos';
 import { PedirEnlace } from './PedirEnlace';
-import { Icono, type NombreIcono } from './Piezas';
+import { Menu, type EntradaMenu } from './Menu';
+import type { NombreIcono } from './Piezas';
 import { Proyecto } from './Proyecto';
 import { Proyectos } from './Proyectos';
 import { Reputacion } from './Reputacion';
@@ -133,7 +134,17 @@ export function Zona({
     );
 
   const { yo } = datos;
-  const pendientes = datos.tareas.length + datos.tareasRetos.length;
+  const avisos: Record<string, EntradaMenu['aviso']> = {
+    '': { cuantas: datos.tareas.length + datos.tareasRetos.length, que: 'pendientes' },
+    ideas: { cuantas: datos.ideasPorDecidir, que: 'por decidir' },
+  };
+  const entradas = menuDe(yo).map(([r, nombre, icono]): EntradaMenu => ({
+    ruta: r,
+    nombre,
+    icono,
+    actual: seccion === r,
+    aviso: avisos[r],
+  }));
   const pedir = (texto: string) => {
     setEncargo(texto);
     setConAsistente(true);
@@ -163,45 +174,19 @@ export function Zona({
       <a className="saltar" href="#contenido">
         Saltar al contenido
       </a>
-      <div className="zona">
-        <header className="zona-lado">
-          <a href={RUTAS.inicio} aria-label="Landu, web">
-            <LanduLogo size="sm" tone="dark" />
-          </a>
-          <nav aria-label="Tu zona">
-            {menuDe(yo).map(([r, nombre, icono]) => (
-              <Ir key={r} a={r} actual={seccion === r}>
-                <Icono de={icono} />
-                {nombre}
-                {r === '' && pendientes ? (
-                  <span className="globo">
-                    {pendientes}
-                    <span className="solo-lector"> pendientes</span>
-                  </span>
-                ) : null}
-                {r === 'ideas' && datos.ideasPorDecidir ? (
-                  <span className="globo">
-                    {datos.ideasPorDecidir}
-                    <span className="solo-lector"> por decidir</span>
-                  </span>
-                ) : null}
-              </Ir>
-            ))}
-            {yo.parte === 'proveedor' ? (
-              <a href={RUTAS.licitaciones}>
-                <Icono de="columnas" />
-                Licitaciones
-              </a>
-            ) : null}
-          </nav>
-          <div className="zona-yo">
-            <b>{yo.empresa}</b>
-            <span>{yo.persona}</span>
-            <button type="button" className="enlace" onClick={() => void salir()}>
-              Salir
-            </button>
-          </div>
-        </header>
+      <div className="zona con-menu">
+        <Menu
+          nombre="Tu zona"
+          inicio={RUTAS.inicio}
+          principal={entradas.slice(0, 4)}
+          resto={[
+            ...entradas.slice(4),
+            ...(yo.parte === 'proveedor'
+              ? [{ nombre: 'Licitaciones', icono: 'columnas', href: RUTAS.licitaciones } as const]
+              : []),
+          ]}
+          cuenta={{ titulo: yo.empresa, persona: yo.persona, salir: () => void salir() }}
+        />
         <main id="contenido" ref={cabeza} tabIndex={-1}>
           {noSale ? (
             <p className="aviso mal" role="alert">

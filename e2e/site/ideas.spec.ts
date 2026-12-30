@@ -129,7 +129,7 @@ test('un empleado propone, también desde Claude, y un responsable decide', asyn
     await expect(luis.getByRole('region', { name: 'Pendientes de revisar' }).getByRole('listitem')).toHaveCount(2);
     await luis.getByLabel(/^Tu nombre/).fill('Luis Gil Mora');
     await luis.getByRole('button', { name: 'Guardar mi nombre' }).click();
-    await expect(luis.getByRole('banner').getByText('Luis Gil Mora')).toBeVisible();
+    await expect(luis.getByRole('button', { name: /^Tu cuenta/ })).toContainText('Luis Gil Mora');
     await luis.goto('/zona/pagos');
     await expect(luis.getByRole('heading', { name: 'Esta página no existe' })).toBeVisible();
     await luis.goto('/zona/ideas/conectar');

@@ -35,16 +35,25 @@ export async function accesible(page: Page): Promise<void> {
 
 const API = 'http://127.0.0.1:3201';
 
+/** Se entra una vez por proceso: el servicio limita los intentos y las pruebas no tienen que gastarlos. */
+let sesionLandu: Promise<string> | undefined;
+async function entrarEnElPanel(): Promise<string> {
+  const api = await request.newContext({ baseURL: API });
+  const r = await api.post('/panel/entrar', { data: { clave: CLAVE_PRUEBA } });
+  expect(r.ok(), await r.text()).toBe(true);
+  return (await r.json()).sesion;
+}
+
 /** El panel de Landu, por el servicio. */
 export async function landu() {
   const api = await request.newContext({ baseURL: API });
-  const { sesion } = await (await api.post('/panel/entrar', { data: { clave: CLAVE_PRUEBA } })).json();
+  const sesion = await (sesionLandu ??= entrarEnElPanel());
   const pide = async (ruta: string, data: object) => {
     const r = await api.post(`/panel/plataforma${ruta}`, { data, headers: { authorization: `Bearer ${sesion}` } });
     expect(r.ok(), await r.text()).toBe(true);
     return r.json();
   };
-  return { pide, sesion: sesion as string };
+  return { pide, sesion };
 }
 
 export async function entrarEnZona(

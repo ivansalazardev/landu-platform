@@ -19,6 +19,11 @@ const TRAZOS = {
   aspa: 'M6 6l12 12M18 6L6 18',
   bombilla: 'M9 18h6M10 21h4M12 3a6 6 0 00-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0012 3z',
   persona: 'M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c0-4.4 3.6-7 8-7s8 2.6 8 7',
+  lateral: 'M6 4h12a3 3 0 013 3v10a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3zM9.5 4v16',
+  puntos: 'M5 12h.01M12 12h.01M19 12h.01',
+  abrir: 'M8 10l4-4 4 4M8 14l4 4 4-4',
+  bandeja: 'M4 13l3-8h10l3 8v6H4zM4 13h5l1 3h4l1-3h5',
+  edificio: 'M5 21V4h9v17M14 9h5v12M3 21h18M8 8h3M8 12h3M8 16h3',
   candado: 'M6 11h12v9H6zM9 11V8a3 3 0 016 0v3',
 } as const;
 export type NombreIcono = keyof typeof TRAZOS;
