@@ -29,7 +29,12 @@ test('LedgerModule verifies webhook signatures, deduplicates 3x replays into 1 t
       },
     });
     assert.equal(initRes.statusCode, 201);
-    const milestones = initRes.json() as Array<{ id: string; milestoneNumber: number; amountCents: number; escrowViban: string | null }>;
+    const milestones = initRes.json() as Array<{
+      id: string;
+      milestoneNumber: number;
+      amountCents: number;
+      escrowViban: string | null;
+    }>;
     assert.equal(milestones.length, 4);
     const h1 = milestones[0]!;
     assert.equal(h1.amountCents, 500_000);
@@ -111,7 +116,13 @@ test('LedgerModule verifies webhook signatures, deduplicates 3x replays into 1 t
 
     // 6. Legal flow: ESCROW_FUNDED -> IN_PROGRESS -> DELIVERED_REVIEW -> APPROVED -> SETTLED_90_10
     assert.equal(
-      (await app.inject({ method: 'POST', url: `/ledger/milestones/${h1.id}/transition`, payload: { action: 'MARK_IN_PROGRESS' } })).statusCode,
+      (
+        await app.inject({
+          method: 'POST',
+          url: `/ledger/milestones/${h1.id}/transition`,
+          payload: { action: 'MARK_IN_PROGRESS' },
+        })
+      ).statusCode,
       201,
     );
     const deliverRes = await app.inject({
@@ -120,7 +131,9 @@ test('LedgerModule verifies webhook signatures, deduplicates 3x replays into 1 t
       payload: { action: 'DELIVER_EVIDENCE', evidenceUrl: 'https://r2.landu.eu/evidences/h1.pdf' },
     });
     assert.equal(deliverRes.statusCode, 201);
-    assert.ok((deliverRes.json() as { milestone: { silentApprovalDeadlineAt: string } }).milestone.silentApprovalDeadlineAt);
+    assert.ok(
+      (deliverRes.json() as { milestone: { silentApprovalDeadlineAt: string } }).milestone.silentApprovalDeadlineAt,
+    );
 
     const approveRes = await app.inject({
       method: 'POST',

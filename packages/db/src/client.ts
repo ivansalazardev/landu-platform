@@ -4,6 +4,9 @@ import * as schema from './schema.js';
 
 export type LanduDatabase = NodePgDatabase<typeof schema>;
 
+/** Una conexión reservada, para usar dentro de una transacción. */
+export type Conexion = PoolClient;
+
 export interface DbConnection {
   pool: Pool;
   db: LanduDatabase;

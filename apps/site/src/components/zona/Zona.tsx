@@ -1,0 +1,333 @@
+'use client';
+
+import type { Borrador, InicioZona, ListaLicitaciones, Yo } from '@landu/contracts';
+import type { Parte } from '@landu/core';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { RUTAS } from '@/lib/rutas';
+import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
+import { TOP } from '@/lib/zona-textos';
+import { LanduLogo } from '../LanduLogo';
+import { Asistente, olvidarCharlas } from './Asistente';
+import { Ayudas } from './Ayudas';
+import { ConectarIA } from './ConectarIA';
+import { Ir, NavegacionCtx } from './contexto';
+import { Empresa, esAutonomo } from './Empresa';
+import { Ideas } from './Ideas';
+import { Inicio } from './Inicio';
+import { Licitaciones } from './Licitaciones';
+import { Pagos } from './Pagos';
+import { PedirEnlace } from './PedirEnlace';
+import { Menu, type EntradaMenu } from './Menu';
+import type { NombreIcono } from './Piezas';
+import { Proyecto } from './Proyecto';
+import { Proyectos } from './Proyectos';
+import { olvidarPruebas } from './Prueba';
+import { Reto } from './Reto';
+import { Retos } from './Retos';
+
+const MENU: Record<Parte, [ruta: string, nombre: string, icono: NombreIcono][]> = {
+  cliente: [
+    ['', 'Inicio', 'casa'],
+    ['ideas', 'Ideas', 'bombilla'],
+    ['retos', 'Retos', 'brujula'],
+    ['proyectos', 'Proyectos', 'carpeta'],
+    ['pagos', 'Pagos', 'recibo'],
+    ['ayudas', 'Ayudas', 'manos'],
+    ['perfil', 'Mi empresa', 'edificio'],
+  ],
+  proveedor: [
+    ['', 'Inicio', 'casa'],
+    ['retos', 'Retos', 'brujula'],
+    ['proyectos', 'Proyectos', 'carpeta'],
+    ['licitaciones', 'Licitaciones', 'columnas'],
+    ['pagos', 'Cobros', 'recibo'],
+    ['perfil', 'Mi empresa', 'edificio'],
+  ],
+};
+/** Quien solo propone ideas no tiene más pantallas que la suya. */
+const MENU_EQUIPO: (typeof MENU)[Parte] = [['ideas', 'Tus ideas', 'bombilla']];
+const menuDe = (yo: Yo) => (yo.papel === 'equipo' ? MENU_EQUIPO : MENU[yo.parte]);
+const UNA_HORA = 3_600_000;
+const TOP_VISTO = 'landu-top-visto';
+
+/** Dice si ha pasado a ser Top Landu desde la última visita en este navegador. */
+function esTopNuevo(d: InicioZona): boolean {
+  try {
+    const clave = `${TOP_VISTO}-${d.yo.empresaId}`;
+    const antes = localStorage.getItem(clave);
+    localStorage.setItem(clave, d.reputacion.top ? 'si' : 'no');
+    return antes === 'no' && d.reputacion.top;
+  } catch {
+    return false;
+  }
+}
+
+export function Zona({
+  api,
+  ruta,
+  ir,
+  href = (r) => `/zona/${r}`,
+}: {
+  api: ZonaApi;
+  ruta: string;
+  ir: (ruta: string) => void;
+  href?: (ruta: string) => string;
+}) {
+  const [datos, setDatos] = useState<InicioZona | null>(null);
+  const [estado, setEstado] = useState<'cargando' | 'fuera' | 'error' | 'bien'>('cargando');
+  const [noSale, setNoSale] = useState(false);
+  const [subida, setSubida] = useState(false);
+  const [conAsistente, setConAsistente] = useState(false);
+  /** Cambia cuando algo se ha enviado desde el asistente: la pantalla abierta vuelve a pedir sus datos. */
+  const [recarga, setRecarga] = useState(0);
+  const [propuesta, setPropuesta] = useState<Extract<Borrador, { tipo: 'propuesta' }> | null>(null);
+  const [encargo, setEncargo] = useState<string | null>(null);
+  const [semilla, setSemilla] = useState('');
+  const [licitaciones, setLicitaciones] = useState<ListaLicitaciones | null | 'fallo'>(null);
+  const cabeza = useRef<HTMLElement>(null);
+  const primera = useRef(true);
+
+  const cargar = useCallback(async () => {
+    try {
+      const d = await api.inicio();
+      setDatos(d);
+      setEstado('bien');
+      if (esTopNuevo(d)) setSubida(true);
+    } catch (e) {
+      const fuera = e instanceof ErrorZona && e.estado === 401;
+      if (fuera) olvidarCharlas();
+      setEstado(fuera ? 'fuera' : 'error');
+    }
+  }, [api]);
+
+  // Donde cabe al lado, el asistente ya está abierto. Si la persona lo cierra, sigue cerrado al moverse por la zona.
+  useEffect(() => setConAsistente(window.matchMedia('(min-width: 1400px)').matches), []);
+  // El equipo estaba en «Ideas»: quien guardó aquella dirección llega a la de ahora.
+  const [abierta = '', proyectoId, pestana] = (ruta === 'ideas/equipo' ? 'perfil/equipo' : ruta).split('/');
+  const seccion = datos?.yo.papel === 'equipo' && !abierta ? 'ideas' : abierta;
+  // Las pestañas de la empresa enseñan los mismos datos: no se vuelven a pedir.
+  const pantalla = seccion === 'perfil' ? seccion : `${seccion}/${proyectoId ?? ''}`;
+  useEffect(() => void cargar(), [cargar, pantalla]);
+  // La lista es larga y cambia una vez al día: se pide al llegar a donde sale, y otra vez si falló o ha pasado una hora.
+  const proveedor = datos?.yo.parte === 'proveedor';
+  const leidas = useRef(0);
+  useEffect(() => {
+    if (!proveedor || Date.now() - leidas.current < UNA_HORA || !['', 'licitaciones'].includes(seccion)) return;
+    let sigue = true;
+    api.licitaciones().then(
+      (l) => {
+        if (!sigue) return;
+        leidas.current = Date.now();
+        setLicitaciones(l);
+      },
+      // Si ya había una lista, se queda: es de hace un rato, no falsa.
+      () => sigue && setLicitaciones((l) => l ?? 'fallo'),
+    );
+    return () => {
+      sigue = false;
+    };
+  }, [api, proveedor, seccion]);
+  // Al cambiar de pantalla, el lector y el teclado siguen desde el contenido nuevo.
+  useEffect(() => {
+    if (primera.current) primera.current = false;
+    // Entre pestañas no se mueve nada: lo que se acaba de pulsar sigue ahí.
+    else if (!document.activeElement?.closest('.pestanas')) {
+      window.scrollTo(0, 0);
+      cabeza.current?.focus({ preventScroll: true });
+    }
+  }, [seccion, proyectoId]);
+
+  if (estado === 'fuera')
+    return (
+      <Mensaje titulo="Entra con tu enlace">
+        <p>No hay ninguna sesión abierta en este navegador. Escribe tu correo y te enviamos un enlace para entrar.</p>
+        <PedirEnlace api={api} />
+      </Mensaje>
+    );
+  if (estado === 'error' && !datos)
+    return (
+      <Mensaje titulo="No hemos podido abrir tu zona">
+        <button type="button" className="boton" onClick={() => void cargar()}>
+          Probar otra vez
+        </button>
+      </Mensaje>
+    );
+  if (!datos)
+    return (
+      <main className="zona-mensaje" aria-busy="true">
+        <p role="status">Abriendo tu zona…</p>
+      </main>
+    );
+
+  const { yo } = datos;
+  const avisos: Record<string, EntradaMenu['aviso']> = {
+    '': { cuantas: datos.tareas.length + datos.tareasRetos.length, que: 'pendientes' },
+    ideas: { cuantas: datos.ideasPorDecidir, que: 'por decidir' },
+  };
+  const entradas = menuDe(yo).map(([r, nombre, icono]): EntradaMenu => ({
+    ruta: r,
+    // Quien trabaja por su cuenta no tiene una empresa aparte de sí mismo.
+    ...(r === 'perfil' && esAutonomo(datos) ? { nombre: 'Mi perfil', icono: 'persona' } : { nombre, icono }),
+    actual: seccion === r,
+    aviso: avisos[r],
+  }));
+  const pedir = (texto: string) => {
+    setEncargo(texto);
+    setConAsistente(true);
+  };
+  /** De una frase al reto escrito. Sin asistente, al formulario con esa frase puesta. */
+  const contar = (texto: string) => {
+    if (datos.asistente) return pedir(`Quiero proponer un reto: ${texto}`);
+    setSemilla(texto);
+    ir('ideas/nueva');
+  };
+  const salir = async () => {
+    try {
+      await api.salir();
+    } catch {
+      setNoSale(true);
+      return;
+    }
+    setNoSale(false);
+    olvidarCharlas();
+    olvidarPruebas();
+    setDatos(null);
+    setEstado('fuera');
+  };
+
+  return (
+    <NavegacionCtx.Provider value={{ href, ir }}>
+      <a className="saltar" href="#contenido">
+        Saltar al contenido
+      </a>
+      <div className="zona con-menu">
+        <Menu
+          nombre="Tu zona"
+          inicio={RUTAS.inicio}
+          principal={entradas.slice(0, 4)}
+          resto={entradas.slice(4)}
+          cuenta={{ titulo: yo.empresa, persona: yo.persona, salir: () => void salir() }}
+        />
+        <main id="contenido" ref={cabeza} tabIndex={-1}>
+          {noSale ? (
+            <p className="aviso mal" role="alert">
+              No se ha podido cerrar la sesión y sigues dentro. Vuelve a pulsar «Salir».
+            </p>
+          ) : null}
+          {subida ? (
+            <div className="subida" role="status">
+              <b>¡Ya eres {TOP}!</b>
+              <span>Has cumplido todo lo que hace falta y los demás ya lo ven.</span>
+              <Ir a="perfil/reputacion">Ver mi reputación</Ir>
+              <button type="button" className="enlace" onClick={() => setSubida(false)}>
+                Cerrar
+              </button>
+            </div>
+          ) : null}
+          {seccion === '' ? <Inicio datos={datos} contar={contar} licitaciones={licitaciones} /> : null}
+          {seccion === 'ideas' && proyectoId === 'conectar' && datos.conexion ? (
+            <ConectarIA api={api} direccion={datos.conexion} manda={yo.papel === 'responsable'} />
+          ) : null}
+          {seccion === 'ideas' && yo.parte === 'cliente' && proyectoId !== 'conectar' ? (
+            <Ideas
+              api={api}
+              datos={datos}
+              id={proyectoId}
+              semilla={semilla}
+              recarga={recarga}
+              ir={ir}
+              alCambiar={() => {
+                setSemilla('');
+                void cargar();
+              }}
+              contar={contar}
+              pedir={datos.asistente ? pedir : null}
+            />
+          ) : null}
+          {seccion === 'retos' && !proyectoId ? <Retos datos={datos} api={api} /> : null}
+          {seccion === 'retos' && proyectoId ? (
+            <Reto
+              key={proyectoId}
+              api={api}
+              id={proyectoId}
+              parte={yo.parte}
+              ir={ir}
+              alCambiar={cargar}
+              recarga={recarga}
+              preparada={propuesta?.retoId === proyectoId ? propuesta : null}
+              alUsarla={() => setPropuesta(null)}
+              asistente={datos.asistente}
+              yo={yo}
+            />
+          ) : null}
+          {seccion === 'ayudas' && yo.parte === 'cliente' ? (
+            <Ayudas key={JSON.stringify(yo.datos)} empresa={yo.datos} />
+          ) : null}
+          {seccion === 'proyectos' && !proyectoId ? <Proyectos proyectos={datos.proyectos} parte={yo.parte} /> : null}
+          {seccion === 'proyectos' && proyectoId ? (
+            <Proyecto
+              key={proyectoId}
+              api={api}
+              id={proyectoId}
+              parte={yo.parte}
+              pestana={pestana}
+              alCambiar={cargar}
+              recarga={recarga}
+            />
+          ) : null}
+          {seccion === 'licitaciones' && yo.parte === 'proveedor' ? (
+            <Licitaciones api={api} lista={licitaciones} perfil={yo.perfil} ruta={proyectoId} />
+          ) : null}
+          {seccion === 'pagos' ? <Pagos api={api} parte={yo.parte} /> : null}
+          {seccion === 'perfil' && yo.papel === 'responsable' ? (
+            <Empresa api={api} datos={datos} pestana={proyectoId} alCambiar={cargar} />
+          ) : null}
+          {menuDe(yo).every(([r]) => r !== seccion) ? (
+            <>
+              <h1>Esta página no existe</h1>
+              <p>
+                <Ir a="">Volver al inicio</Ir>
+              </p>
+            </>
+          ) : null}
+        </main>
+        {datos.asistente ? (
+          <Asistente
+            key={yo.empresaId + (yo.personaId ?? yo.persona)}
+            api={api}
+            datos={datos}
+            ruta={ruta}
+            oculto={!conAsistente}
+            mostrar={setConAsistente}
+            alCambiar={() => {
+              setRecarga((n) => n + 1);
+              void cargar();
+            }}
+            encargo={encargo}
+            alEncargar={() => setEncargo(null)}
+            abrirIdea={(id) => {
+              ir(`ideas/${id}`);
+              if (window.matchMedia('(max-width: 1100px)').matches) setConAsistente(false);
+            }}
+            usarPropuesta={(b) => {
+              setPropuesta(b);
+              ir(`retos/${b.retoId}`);
+              // En pantallas estrechas tapa el formulario.
+              if (window.matchMedia('(max-width: 1100px)').matches) setConAsistente(false);
+            }}
+          />
+        ) : null}
+      </div>
+    </NavegacionCtx.Provider>
+  );
+}
+
+function Mensaje({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <main className="zona-mensaje">
+      <LanduLogo />
+      <h1>{titulo}</h1>
+      <div>{children}</div>
+    </main>
+  );
+}
