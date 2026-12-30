@@ -24,5 +24,8 @@ variable "landu" {
     version = optional(string)
     # Hasta que se rellene el secreto SMTP_URL, dejarlo vacío.
     correo = optional(object({ de = string, para = string }))
+    # Tiene coste por uso. Antes hay que rellenar el secreto ANTHROPIC_API_KEY. Para que admita audios,
+    # `region_voz`; antes, activar la exclusión que explica README.md.
+    asistente = optional(object({ region_voz = optional(string) }))
   })
 }

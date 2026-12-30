@@ -1,7 +1,7 @@
 # AWS como código
 
 La infraestructura del producto en Terraform, preparada para varias plataformas. Las imágenes Docker las construye
-`infra/producto/`, que llega con el PR 47.
+`infra/producto/`.
 
 - `compartido/`: red, balanceador, certificados, alertas y límite de gasto. Una vez para todas.
 - `plataforma/`: contenedores, base de datos, disco de archivos, claves y permisos. Una vez por plataforma.
@@ -38,7 +38,12 @@ Crear recursos cuesta dinero desde el primer día. `ejemplo.tfvars` se copia a `
 5. Poner esa etiqueta en `version` y volver a aplicar.
 
 La clave del panel se genera sola: se lee en Secrets Manager, `landu/PANEL_CLAVE`. Para activar el correo, primero se
-escribe `landu/SMTP_URL` allí y después se rellena `correo`.
+escribe `landu/SMTP_URL` allí y después se rellena `correo`. El asistente se activa igual, con `landu/ANTHROPIC_API_KEY` y
+`asistente`; tiene coste por uso.
+
+Para que admita audios se añade `region_voz`. **Antes** hay que activar en AWS Organizations la
+[exclusión de los servicios de IA](https://docs.aws.amazon.com/transcribe/latest/dg/opt-out.html), que impide a Amazon
+usar esos audios para mejorar su servicio. Aquí no se comprueba.
 
 ## Publicar y volver atrás
 

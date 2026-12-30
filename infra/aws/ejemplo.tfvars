@@ -6,4 +6,5 @@ landu = {
   dominio_api = "api.ejemplo.es"
   # version = "etiqueta de las imágenes"
   # correo  = { de = "Landu <avisos@ejemplo.es>", para = "equipo@ejemplo.es" }
+  # asistente = { region_voz = "eu-central-1" }
 }

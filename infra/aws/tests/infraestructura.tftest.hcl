@@ -180,3 +180,40 @@ run "con_correo_pide_su_clave" {
     error_message = "Con correo hace falta SMTP_URL."
   }
 }
+
+run "sin_asistente_el_programa_no_puede_pedir_nada_a_aws" {
+  command = apply
+
+  assert {
+    condition     = length(module.landu.revision.permisos) == 0
+    error_message = "Sin audios, el servicio no necesita credenciales de AWS."
+  }
+}
+
+run "los_audios_solo_se_mandan_a_la_region_elegida" {
+  command = apply
+
+  variables {
+    landu = {
+      dominio     = "ejemplo.es"
+      dominio_api = "api.ejemplo.es"
+      version     = "abc1234"
+      asistente   = { region_voz = "eu-central-1" }
+    }
+  }
+
+  assert {
+    condition = jsondecode(module.landu.revision.permisos["api"].policy).Statement == [{
+      Effect    = "Allow"
+      Action    = "transcribe:TranscribeAudio"
+      Resource  = "*"
+      Condition = { StringEquals = { "aws:RequestedRegion" = "eu-central-1" } }
+    }]
+    error_message = "El servicio solo puede transcribir, y solo en esa región."
+  }
+
+  assert {
+    condition     = keys(module.landu.revision.permisos) == ["api"] && contains(keys(module.landu.revision.secretos.api), "ANTHROPIC_API_KEY")
+    error_message = "Los audios necesitan también la clave del asistente, y nada en la web."
+  }
+}

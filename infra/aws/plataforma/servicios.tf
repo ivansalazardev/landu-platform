@@ -100,7 +100,7 @@ locals {
   }
 }
 
-# Con este permiso AWS descarga la imagen y entrega los secretos. El propio programa no recibe ninguno.
+# Con este permiso AWS descarga la imagen y entrega los secretos. El programa no lo recibe.
 resource "aws_iam_role" "arranque" {
   for_each = var.servicios
 
@@ -137,6 +137,30 @@ resource "aws_iam_role_policy" "secretos" {
   })
 }
 
+# Con este llama a AWS el propio programa. Solo existe si declara `permisos`.
+resource "aws_iam_role" "programa" {
+  for_each = { for nombre, s in var.servicios : nombre => s if length(s.permisos) > 0 }
+
+  name               = "${var.nombre}-${each.key}-programa"
+  assume_role_policy = aws_iam_role.arranque[each.key].assume_role_policy
+}
+
+resource "aws_iam_role_policy" "programa" {
+  for_each = aws_iam_role.programa
+
+  name = "permisos"
+  role = each.value.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [for p in var.servicios[each.key].permisos : {
+      Effect    = "Allow"
+      Action    = p.accion
+      Resource  = "*"
+      Condition = { StringEquals = { "aws:RequestedRegion" = p.region } }
+    }]
+  })
+}
+
 resource "aws_ecs_task_definition" "servicio" {
   for_each = var.servicios
 
@@ -146,6 +170,7 @@ resource "aws_ecs_task_definition" "servicio" {
   cpu                      = each.value.cpu
   memory                   = each.value.memoria
   execution_role_arn       = aws_iam_role.arranque[each.key].arn
+  task_role_arn            = try(aws_iam_role.programa[each.key].arn, null)
 
   runtime_platform {
     cpu_architecture        = "ARM64"

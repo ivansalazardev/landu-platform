@@ -42,6 +42,8 @@ variable "servicios" {
     variables     = optional(map(string), {})
     secretos      = optional(list(string), [])
     base_de_datos = optional(bool, false)
+    # Lo que el programa puede pedir a AWS, y en qué región. Sin nada, no recibe credenciales.
+    permisos = optional(list(object({ accion = string, region = string })), [])
     # Carpeta que se conserva al cambiar de versión. Como mucho, un servicio por plataforma.
     archivos = optional(string)
   }))
