@@ -69,7 +69,7 @@ test('contar un reto con un audio y con documentos', async (t) => {
     dice = '';
     assert.match(String(((await habla()).cuerpo as { message: string }).message), /No se oye a nadie/);
     dice = 400;
-    assert.equal((await habla()).estado, 409);
+    assert.equal((await habla()).estado, 422);
     dice = 429;
     assert.match(String(((await habla()).cuerpo as { message: string }).message), /menos de una hora/);
     dice = 500;

@@ -8,6 +8,7 @@ import {
   Logger,
   NotFoundException,
   ServiceUnavailableException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import {
   ARCHIVOS,
@@ -81,14 +82,14 @@ export class AsistenteService {
       const { name, $metadata } = e as Error & { $metadata?: { httpStatusCode?: number } };
       this.log.error(`No se ha podido transcribir: ${name}`);
       if ($metadata?.httpStatusCode === 400 && name === 'BadRequestException')
-        throw new ConflictException('No hemos podido escuchar ese audio. Prueba a grabarlo otra vez.');
+        throw new UnprocessableEntityException('No hemos podido escuchar ese audio. Prueba a grabarlo otra vez.');
       if (name === 'LimitExceededException')
         throw new ConflictException(
           'Es demasiado largo o hay muchos audios a la vez. Tiene que durar menos de una hora.',
         );
       throw new ServiceUnavailableException();
     }
-    if (!texto) throw new ConflictException('No se oye a nadie en ese audio. Prueba a grabarlo otra vez.');
+    if (!texto) throw new UnprocessableEntityException('No se oye a nadie en ese audio. Prueba a grabarlo otra vez.');
     // Lo que añade la petición cabe siempre.
     const tope = MAXIMO_PREGUNTA - 200;
     return { texto: texto.slice(0, tope), cortado: texto.length > tope };

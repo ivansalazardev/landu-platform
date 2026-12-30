@@ -44,11 +44,22 @@ export function useGrabadora(alTerminar: (audio: File) => void) {
     }
     const soltar = () => micro.getTracks().forEach((t) => t.stop());
     if (fuera.current) return soltar();
+    try {
+      grabar(micro, soltar);
+    } catch {
+      soltar();
+      activa.current = null;
+      setSegundos(null);
+      setFallo('Este navegador no puede grabar. Puedes escribirlo o añadir un audio.');
+    }
+  };
+  const grabar = (micro: MediaStream, soltar: () => void) => {
     const [tipo, extension] = FORMATOS.find(([t]) => MediaRecorder.isTypeSupported(t)) ?? ['', 'webm'];
     const g = new MediaRecorder(micro, { ...(tipo ? { mimeType: tipo } : {}), audioBitsPerSecond: 32_000 });
     const trozos: Blob[] = [];
     const desde = Date.now();
     let sirve = true;
+    g.start();
     const reloj = setInterval(() => {
       const van = Math.floor((Date.now() - desde) / 1000);
       setSegundos(van);
@@ -68,7 +79,6 @@ export function useGrabadora(alTerminar: (audio: File) => void) {
       if (sirve) alTerminar(new File(trozos, `grabacion.${extension}`, { type: tipo }));
     };
     activa.current = { parar };
-    g.start();
     setSegundos(0);
   };
   return {

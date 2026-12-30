@@ -108,7 +108,8 @@ async function sacarTexto(ruta: string, archivo: File): Promise<TextoLeido> {
   });
   if (res.ok) return (await res.json()) as TextoLeido;
   const { message } = (await res.json().catch(() => ({}))) as { message?: unknown };
-  throw new ErrorZona(res.status, res.status === 409 && typeof message === 'string' ? message : '');
+  // 409: ahora no, quizá luego. 422: con ese archivo, nunca.
+  throw new ErrorZona(res.status, [409, 422].includes(res.status) && typeof message === 'string' ? message : '');
 }
 
 /** `fetch` no dice cuánto lleva subido, y un vídeo tarda. */

@@ -1,11 +1,17 @@
+import { fork } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import type { Readable } from 'node:stream';
-import { Worker } from 'node:worker_threads';
-import { ConflictException, PayloadTooLargeException, RequestTimeoutException } from '@nestjs/common';
+import {
+  ConflictException,
+  PayloadTooLargeException,
+  RequestTimeoutException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { extension, MAXIMO_DOCUMENTO, type TextoLeido } from '@landu/contracts';
 
-/** Hilos que leen a la vez en todo el servicio. Los demás esperan su turno. */
-const HILOS = 3;
+/** Procesos que leen a la vez. Los demás documentos esperan su turno. */
+const PROCESOS = 2;
 let leyendo = 0;
 const esperan: (() => void)[] = [];
 /** Archivos en memoria a la vez: de una empresa, para que no deje sin sitio a las demás, y entre todas. */
@@ -30,7 +36,7 @@ export async function conSitio<T>(empresaId: string, hacer: () => Promise<T>): P
 }
 
 async function esperarTurno(hasta: AbortSignal): Promise<void> {
-  if (leyendo < HILOS) return void leyendo++;
+  if (leyendo < PROCESOS) return void leyendo++;
   await new Promise<void>((bien, mal) => {
     const me = () => {
       hasta.removeEventListener('abort', fuera);
@@ -51,26 +57,41 @@ function dejarTurno(): void {
   else leyendo--;
 }
 
-const hilo = (nombre: string, bytes: Uint8Array, hasta: AbortSignal) =>
+/**
+ * Un documento pequeño puede ocupar gigas al abrirse, y el tope de memoria de Node no cuenta lo que descomprimen las
+ * librerías. Se mira desde fuera lo que ocupa el proceso y se corta. Fuera de Linux no se puede mirar.
+ */
+const TOPE_MEMORIA = 400 * 1024 * 1024;
+const PAGINA = 4096;
+const ocupa = (pid: number) => {
+  try {
+    return Number(readFileSync(`/proc/${pid}/statm`, 'utf8').split(' ')[1]) * PAGINA;
+  } catch {
+    return 0;
+  }
+};
+const aparte = (nombre: string, bytes: Uint8Array, hasta: AbortSignal) =>
   new Promise<TextoLeido>((bien, mal) => {
-    const w = new Worker(join(__dirname, `documento.worker${extname(__filename)}`), {
-      workerData: { tipo: extension(nombre), bytes, tope: MAXIMO_DOCUMENTO },
-      resourceLimits: { maxOldGenerationSizeMb: 256 },
+    const p = fork(join(__dirname, `documento.worker${extname(__filename)}`), {
+      execArgv: [...process.execArgv, '--max-old-space-size=256'],
+      serialization: 'advanced',
       // Lo que se queje la librería del documento podría llevar trozos de él.
-      stdout: true,
-      stderr: true,
+      stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
       env: {},
     });
     const acabar = (hacer: () => void) => {
-      hasta.removeEventListener('abort', tarde);
+      clearInterval(vigila);
+      hasta.removeEventListener('abort', fallo);
       hacer();
-      void w.terminate();
+      p.kill('SIGKILL');
     };
-    const tarde = () => acabar(() => mal(new Error('Plazo')));
-    hasta.addEventListener('abort', tarde, { once: true });
-    w.once('message', (l: TextoLeido) => acabar(() => bien(l)));
-    w.once('error', (e) => acabar(() => mal(e)));
-    w.once('exit', () => acabar(() => mal(new Error('Ha acabado sin contestar'))));
+    const fallo = () => acabar(() => mal(new Error('No se ha podido leer')));
+    const vigila = setInterval(() => ocupa(p.pid ?? 0) > TOPE_MEMORIA && fallo(), 25);
+    hasta.addEventListener('abort', fallo, { once: true });
+    p.once('message', (l) => acabar(() => bien(l as TextoLeido)));
+    p.once('error', fallo);
+    p.once('exit', fallo);
+    p.send({ tipo: extension(nombre), bytes, tope: MAXIMO_DOCUMENTO }, (e) => e && fallo());
   });
 
 /** El texto de un documento, sin lo que delata a personas en las tablas. No se guarda. */
@@ -81,16 +102,16 @@ export async function leerDocumento(nombre: string, bytes: Uint8Array, segundos 
     await esperarTurno(hasta);
     try {
       hasta.throwIfAborted();
-      leido = await hilo(nombre, bytes, hasta);
+      leido = await aparte(nombre, bytes, hasta);
     } finally {
       dejarTurno();
     }
   } catch {
     // Roto, con contraseña o demasiado grande por dentro: para la persona es lo mismo.
   }
-  if (!leido) throw new ConflictException('No hemos podido leerlo. Si tiene contraseña, quítala.');
+  if (!leido) throw new UnprocessableEntityException('No hemos podido leerlo. Si tiene contraseña, quítala.');
   if (!leido.texto)
-    throw new ConflictException('No tiene texto que se pueda leer. Puede que sea un documento escaneado.');
+    throw new UnprocessableEntityException('No tiene texto que se pueda leer. Puede que sea un documento escaneado.');
   return leido;
 }
 

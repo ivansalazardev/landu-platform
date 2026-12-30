@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { deflateSync } from 'node:zlib';
 import { MAXIMO_DOCUMENTO } from '@landu/contracts';
 import { leerDocumento } from '../src/asistente/documento';
 import { conSitio } from '../src/asistente/documento';
@@ -143,6 +144,72 @@ test('un Excel con prefijos, fechas, porcentajes y hojas escondidas', async () =
   );
   assert.equal(doce.cortado, true);
   assert.match(doce.texto, /Mes 6\n\n\(y 6 hojas más\)$/);
+});
+
+test('tapa a las personas en fichas, en textos con tablas y con cualquier separador', async () => {
+  const casos: [string, string, string][] = [
+    [
+      'a.csv',
+      'Informe;Pedidos\nFecha;12/03/2026\nCliente;Cajas\nPepa Secreta;12',
+      'Cliente | Cajas\n[dato personal] | 12',
+    ],
+    [
+      'b.csv',
+      'Nombre;Pepa Secreta\nCliente;Bodegas Luna\nCajas;40',
+      'Nombre | [dato personal]\nCliente | [dato personal]\nCajas | 40',
+    ],
+    [
+      'c.csv',
+      'Cliente;Descripción\nPepa Secreta;cajas, palés, cinta y film\nJuan Oculto;tornillos, tuercas, arandelas',
+      '[dato personal] | tornillos, tuercas',
+    ],
+    ['d.txt', 'Hola:\nCliente\tCajas\nPepa Secreta\t12\nAdiós', 'Hola:\nCliente | Cajas\n[dato personal] | 12\nAdiós'],
+    ['e.txt', 'Cliente        Cajas\nPepa Secreta   12', 'Cliente | Cajas\n[dato personal] | 12'],
+  ];
+  for (const [nombre, dentro, sale] of casos) {
+    const t = await texto(nombre, Buffer.from(dentro));
+    assert.ok(t.includes(sale), `${nombre}: ${t}`);
+    assert.doesNotMatch(t, /Pepa|Luna|Juan/, nombre);
+  }
+});
+
+test('lo que el documento esconde no sale', async () => {
+  const celda = (t: string) => `<table:table-cell><text:p>${t}</text:p></table:table-cell>`;
+  const hoja = (estilo: string, dentro: string) => `<table:table table:style-name="${estilo}">${dentro}</table:table>`;
+  const escondida = `<style:style style:name="no"><style:table-properties table:display="false"/></style:style>${hoja('no', `<table:table-row>${celda('Margen')}</table:table-row>`)}`;
+  const visible = `<table:table-column/><table:table-column table:visibility="collapse"/><table:table-row>${celda('Cajas')}${celda('Margen')}</table:table-row><table:table-row table:visibility="collapse">${celda('Margen')}</table:table-row>`;
+  assert.equal(await texto('a.ods', zip({ 'content.xml': escondida + hoja('si', visible) })), 'Cajas');
+  const fila = (mas: string, a: string, b: string) =>
+    `<row ${mas}><c r="A1" t="str"><v>${a}</v></c><c r="B1" t="str"><v>${b}</v></c></row>`;
+  const xml = `<worksheet><cols><col min="2" max="2" hidden="1"/></cols><sheetData>${fila('', 'Cajas', 'Margen')}${fila('hidden="1"', 'Margen', '')}</sheetData></worksheet>`;
+  assert.equal(await texto('a.xlsx', zip({ 'xl/worksheets/sheet1.xml': xml })), 'Cajas');
+  const dia = (mas: string, t: string) => `<p:sld xmlns:p="x" ${mas}><a:p><a:r><a:t>${t}</a:t></a:r></a:p></p:sld>`;
+  const dias = { 'ppt/slides/slide1.xml': dia('show="0"', 'Margen'), 'ppt/slides/slide2.xml': dia('', 'Uno') };
+  assert.equal(await texto('a.pptx', zip(dias)), 'Uno');
+  const r = (mas: string, t: string) => `<w:r><w:rPr>${mas}</w:rPr><w:t>${t}</w:t></w:r>`;
+  const doc = `<w:p>${r('', 'Uno')}${r('<w:vanish/>', 'Margen')}</w:p>`;
+  assert.equal(await texto('a.docx', zip({ 'word/document.xml': doc })), 'Uno');
+});
+
+test('un PDF que se hincha al abrirse no ocupa la memoria del servicio', async () => {
+  const bomba = deflateSync(deflateSync(Buffer.alloc(900 * 1024 * 1024, 32), { level: 1 }));
+  const objetos = [
+    '1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj',
+    '2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj',
+    '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 9 9]/Contents 4 0 R>>endobj',
+    `4 0 obj<</Length ${bomba.length}/Filter[/FlateDecode/FlateDecode]>>stream\n`,
+  ];
+  const archivo = Buffer.concat([
+    Buffer.from(`%PDF-1.4\n${objetos.join('\n')}`),
+    bomba,
+    Buffer.from('\nendstream endobj\ntrailer<</Root 1 0 R>>\n%%EOF'),
+  ]);
+  const antes = process.memoryUsage().rss;
+  // Se corta por la memoria, no por el plazo.
+  const desde = Date.now();
+  await assert.rejects(leerDocumento('a.pdf', archivo), /No hemos podido leerlo/);
+  assert.ok(Date.now() - desde < 15_000);
+  assert.ok(process.memoryUsage().rss - antes < 100 * 1024 * 1024);
 });
 
 test('los que no caben esperan, y una empresa no ocupa el sitio de las demás', async () => {

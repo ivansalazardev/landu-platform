@@ -10,6 +10,7 @@ import {
   type InicioZona,
 } from '@landu/contracts';
 import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { Adjunto } from '@/lib/asistente';
 import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
 import { puedeGrabar, useGrabadora } from './grabadora';
@@ -21,8 +22,12 @@ const reloj = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
 const TOPE_ADJUNTOS = 10;
 /** Sin asistente, el texto va al formulario, que admite menos. */
 const TOPE = { con: MAXIMO_PREGUNTA - 200, sin: 1800 };
-type EnLista = Adjunto & { id: string; estado: 'leyendo' | 'leido' | 'cortado' | 'solo' | 'ilegible'; porque?: string };
-const QUE_PASA: Record<Exclude<EnLista['estado'], 'ilegible'>, string> = {
+type EnLista = Adjunto & {
+  id: string;
+  estado: 'leyendo' | 'leido' | 'cortado' | 'solo' | 'ilegible' | 'luego';
+  porque?: string;
+};
+const QUE_PASA: Record<Exclude<EnLista['estado'], 'ilegible' | 'luego'>, string> = {
   leyendo: 'Leyéndolo…',
   leido: 'La IA lo lee',
   cortado: 'La IA lee solo el principio',
@@ -57,7 +62,6 @@ export function ContarReto({
     const fallos: string[] = [];
     const repetir: File[] = [];
     let entero = true;
-    let escrito = campo.current?.value.trim() ?? '';
     for (const audio of audios) {
       // El nombre de lo que graba la página no le dice nada a nadie.
       const cual = audios.length > 1 ? `${audio.name}: ` : '';
@@ -68,15 +72,15 @@ export function ContarReto({
       }
       try {
         const r = await api.escuchar(audio);
-        const junto = [escrito, r.texto].filter(Boolean).join('\n');
+        // Mientras tanto puede haber seguido escribiendo.
+        const junto = [campo.current?.value.trim(), r.texto].filter(Boolean).join('\n');
         if (r.cortado || junto.length > tope) entero = false;
-        escrito = junto.slice(0, tope);
-        setTexto(escrito);
+        flushSync(() => setTexto(junto.slice(0, tope)));
         setAviso(entero ? 'Ya está escrito. Revísalo.' : 'No cabe todo: el final se ha quedado fuera. Revísalo.');
       } catch (e) {
         const motivo = e instanceof ErrorZona && e.message;
         fallos.push(cual + (motivo || 'No hemos podido pasar el audio a texto.'));
-        if (!motivo) repetir.push(audio);
+        if (!(e instanceof ErrorZona && e.estado === 422)) repetir.push(audio);
       }
     }
     setFallo(fallos.join(' '));
@@ -100,7 +104,9 @@ export function ContarReto({
     }
     if (lista.length + resto.length > TOPE_ADJUNTOS)
       return setFallo(`Puedes adjuntar ${TOPE_ADJUNTOS} archivos como mucho. El resto, después, en la idea.`);
-    let seLeeran = lista.filter((x) => x.estado === 'leido' || x.estado === 'cortado' || x.estado === 'leyendo').length;
+    let seLeeran = lista.filter(
+      (x) => x.estado === 'leido' || x.estado === 'cortado' || x.estado === 'leyendo' || x.estado === 'luego',
+    ).length;
     if (!seGuardan && seLeeran + resto.length > DOCUMENTOS_A_LA_VEZ)
       return setFallo(`La IA lee ${DOCUMENTOS_A_LA_VEZ} documentos como mucho. Quita alguno.`);
     const nuevos = resto.map((archivo): EnLista => {
@@ -111,11 +117,18 @@ export function ContarReto({
     setLista((l) => [...l, ...nuevos]);
     if (audios.length) await escuchar(audios);
     // De uno en uno: el servicio lee pocos a la vez.
-    for (const n of nuevos.filter((x) => x.estado === 'leyendo'))
-      await api.leerDocumento(n.archivo).then(
-        (r) => poner(n.id, { texto: r.texto, estado: r.cortado ? 'cortado' : 'leido' }),
-        (e) => poner(n.id, { estado: 'ilegible', porque: (e instanceof ErrorZona && e.message) || '' }),
-      );
+    for (const n of nuevos.filter((x) => x.estado === 'leyendo')) await leer(n);
+  };
+  const leer = (n: EnLista) => {
+    poner(n.id, { estado: 'leyendo' });
+    return api.leerDocumento(n.archivo).then(
+      (r) => poner(n.id, { texto: r.texto, estado: r.cortado ? 'cortado' : 'leido' }),
+      (e) =>
+        poner(n.id, {
+          estado: e instanceof ErrorZona && e.estado === 422 ? 'ilegible' : 'luego',
+          porque: (e instanceof ErrorZona && e.message) || '',
+        }),
+    );
   };
 
   const grabando = g.segundos !== null;
@@ -202,10 +215,17 @@ export function ContarReto({
             <li key={x.id}>
               <b>{x.archivo.name}</b>
               <span>
-                {x.estado === 'ilegible'
-                  ? `${x.porque || 'La IA no lo puede leer.'} ${seGuardan ? 'Se adjunta igual.' : 'No se usará.'}`
-                  : QUE_PASA[x.estado]}
+                {x.estado === 'luego'
+                  ? x.porque || 'No se ha podido leer ahora.'
+                  : x.estado === 'ilegible'
+                    ? `${x.porque || 'La IA no lo puede leer.'} ${seGuardan ? 'Se adjunta igual.' : 'No se usará.'}`
+                    : QUE_PASA[x.estado]}
               </span>
+              {x.estado === 'luego' ? (
+                <button type="button" className="enlace" onClick={() => void leer(x)}>
+                  Leerlo<span className="solo-lector"> {x.archivo.name}</span>
+                </button>
+              ) : null}
               <button type="button" className="enlace" onClick={() => setLista((l) => l.filter((y) => y.id !== x.id))}>
                 Quitar<span className="solo-lector"> {x.archivo.name}</span>
               </button>

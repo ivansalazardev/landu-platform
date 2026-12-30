@@ -47,7 +47,7 @@ test('un cliente cuenta un reto hablando y con archivos', async ({ browser }) =>
   await expect(campo).toHaveValue(/errores\.\nContamos/);
   await expect(ana.locator('.contar').getByRole('alert')).toContainText('mudo.mp3: No se oye a nadie');
   // El navegador apunta la respuesta del servicio; no hay más fallos.
-  expect(errores.splice(0)).toEqual([expect.stringContaining('409')]);
+  expect(errores.splice(0)).toEqual([expect.stringContaining('422')]);
 
   // Archivos: el documento lo lee la IA; la foto solo se adjunta; uno que no vale se dice.
   await elegir.setInputFiles({ name: 'programa.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('x') });
@@ -71,7 +71,7 @@ test('un cliente cuenta un reto hablando y con archivos', async ({ browser }) =>
     { nombre: 'recuento.csv', texto: expect.stringContaining('1 | 40') },
   ]);
   const panel = ana.getByRole('complementary', { name: 'Asistente de Landu' });
-  await expect(panel.getByText('Se adjuntará al guardarlo: recuento.csv, almacen.png')).toBeVisible();
+  await expect(panel.getByRole('button', { name: /^Quitar .* de este reto$/ })).toHaveCount(2);
   await repasa();
   await panel
     .getByRole('button', { name: /^Guardar/ })

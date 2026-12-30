@@ -11,6 +11,7 @@ export function BorradorReto({
   api,
   manda,
   adjuntos,
+  noAdjuntar,
   perdidos,
   escribir,
   alEnviar,
@@ -21,6 +22,7 @@ export function BorradorReto({
   manda: boolean;
   /** Se guardan con la idea nueva. */
   adjuntos: File[];
+  noAdjuntar: (f: File) => void;
   /** Los que había se han ido al recargar la página. */
   perdidos: boolean;
   escribir: (t: TextoIdea) => void;
@@ -89,7 +91,21 @@ export function BorradorReto({
           </ul>
         </div>
       ) : null}
-      {adjuntos.length ? <p>Se adjuntará al guardarlo: {adjuntos.map((f) => f.name).join(', ')}</p> : null}
+      {adjuntos.length ? (
+        <div>
+          <p>Se adjuntará al guardarlo:</p>
+          <ul className="adjuntos">
+            {adjuntos.map((f, n) => (
+              <li key={n}>
+                <span>{f.name}</span>
+                <button type="button" className="enlace" onClick={() => noAdjuntar(f)} disabled={enviando !== ''}>
+                  Quitar<span className="solo-lector"> {f.name} de este reto</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {perdidos ? (
         <p>Al recargar la página se han soltado los archivos. Añádelos en la idea cuando la guardes.</p>
       ) : null}

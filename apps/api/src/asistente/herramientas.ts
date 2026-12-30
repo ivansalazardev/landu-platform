@@ -502,7 +502,7 @@ export function caja(yo: Yo, fuentes: Fuentes, tapador: Tapador) {
       } catch (e) {
         if (e instanceof NoSePuede) return mal(e.message);
         // Un archivo que no se deja leer: el motivo ya está escrito para personas.
-        if (e instanceof HttpException && e.getStatus() === 409) return mal(e.message);
+        if (e instanceof HttpException && [409, 422].includes(e.getStatus())) return mal(e.message);
         if (e instanceof HttpException && e.getStatus() === 404) return mal('No existe o esta persona no puede verlo.');
         throw e;
       }

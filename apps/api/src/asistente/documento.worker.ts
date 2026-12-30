@@ -1,8 +1,8 @@
-import { parentPort, workerData } from 'node:worker_threads';
+import { writeFileSync } from 'node:fs';
 import { strFromU8, unzipSync } from 'fflate';
 
 /**
- * Saca el texto de un documento. Va en un hilo aparte, con el tiempo y la memoria limitados: un archivo raro o hecho a
+ * Saca el texto de un documento. Va en un proceso aparte, con el tiempo y la memoria limitados: un archivo raro o hecho a
  * mala idea no puede parar el servicio.
  */
 const MB = 1024 * 1024;
@@ -80,27 +80,45 @@ function primeros<T>(todos: T[], tope: number, que: string, leer: (x: T) => stri
 }
 
 const DATO = /^[\d\s.,:/%€+-]*\d[\d\s.,:/%€+-]*$/;
+/** Títulos corrientes que no dicen nada de nadie. Entera la celda: «Zona» sí, «Bodegas Zona» no. */
+const CORRIENTE =
+  /^((numero|n[ºo°.]*|total|tipo|fecha|hora|media)( de)? )?(cajas?|cantidad(es)?|importes?|total(es)?|fechas?|horas?|dias?|mes(es)?|ano|estado|pedidos?|unidades|uds?\.?|precios?|costes?|euros|kg|peso|zonas?|tipos?|motivos?|incidencias?|descripcion|detalles?|observaciones|comentarios|notas|productos?|articulos?|referencia|codigo|maquinas?|turnos?|lineas?|errores|fallos|averias?|prioridad|duracion|tiempo|provincia|pais|sector|servicios?|tareas?|visitas?|llamadas?)$/;
+/** El nombre de un dato personal, no el dato: «Teléfono» se puede enseñar. */
+const etiqueta = (c: string) =>
+  CORRIENTE.test(llano(c)) || (PERSONAL.test(llano(c)) && /^\S+$|^raz[oó]n social$/i.test(c));
 /**
  * Las primeras filas dicen cómo es una tabla. Los datos de personas no salen: se tapa lo que hay debajo de cada título
- * que hable de ellas. El título puede no estar en la primera fila; se busca hasta la primera que ya trae cifras.
+ * que hable de ellas y, en las fichas, lo que hay a su derecha. Los títulos pueden no estar en la primera fila. Ante la
+ * duda, se tapa.
  */
 function tabla(filas: string[][], total: number): string {
   if (total > filas.length || filas.some((f) => f.length > COLUMNAS)) cortado = true;
   const con = filas.map((f) => f.slice(0, COLUMNAS).map((c) => c.replace(/\s+/g, ' ').trim()));
-  const datos = con.findIndex((f, n) => n > 0 && f.some((c) => DATO.test(c)));
-  const cabeceras = con.slice(0, Math.min(datos < 0 ? 10 : datos + 1, 10));
   const llenas = (f: string[]) => f.filter(Boolean).length;
   const lista = con.every((f) => llenas(f) <= 1);
+  const estrecha = con.every((f) => llenas(f) <= 2);
   const desde = new Map<number, number>();
-  cabeceras.forEach((f, n) => {
+  const tapar = new Set<string>();
+  con.forEach((f, n) => {
     // Un rótulo encima de la tabla, como «Listado de clientes», no es el título de una columna.
     if (llenas(f) < 2 && !lista) return;
     f.forEach((c, i) => {
-      if (c.length <= 60 && !desde.has(i) && PERSONAL.test(llano(c))) desde.set(i, n);
+      if (!c || c.length > 60 || !PERSONAL.test(llano(c))) return;
+      if (n < 10 && !desde.has(i)) desde.set(i, n);
+      const lado = f.findIndex((x, k) => k > i && x);
+      // Debajo de su título ya es un dato, como «Cliente 12»: la cifra de al lado no es suya.
+      if (n > (desde.get(i) ?? n) && !etiqueta(c) && DATO.test(f[lado] ?? '')) return;
+      if (lado > 0 && !etiqueta(f[lado]!) && (n > 0 || estrecha || f.some((x) => DATO.test(x))))
+        tapar.add(`${n} ${lado}`);
     });
   });
   const lineas = con.map((f, n) =>
-    f.map((c, i) => (c && (n > (desde.get(i) ?? Infinity) || SOCIEDAD.test(c)) ? '[dato personal]' : c)).join(' | '),
+    f
+      .map((c, i) => {
+        const debajo = n > (desde.get(i) ?? Infinity) && !etiqueta(c);
+        return c && (debajo || tapar.has(`${n} ${i}`) || SOCIEDAD.test(c)) ? '[dato personal]' : c;
+      })
+      .join(' | '),
   );
   if (total > filas.length) lineas.push(`(y ${total - filas.length} filas más)`);
   return lineas.filter((l) => l.replace(/[\s|]/g, '')).join('\n');
@@ -131,9 +149,22 @@ function conTablas(
 }
 
 function csv(texto: string): string {
-  // La primera línea puede ser un rótulo.
-  const primera = texto.slice(0, 2000);
-  const separador = [';', '\t', ','].sort((a, b) => primera.split(b).length - primera.split(a).length)[0]!;
+  // El que parte en las mismas columnas más líneas: en una descripción puede haber muchas comas.
+  const muestra = texto
+    .slice(0, 20_000)
+    .replace(/"(?:[^"]|"")*"/g, '')
+    .split('\n')
+    .filter((l) => l.trim())
+    .slice(0, FILAS);
+  const iguales = (sep: string) => {
+    const veces = new Map<number, number>();
+    for (const l of muestra) {
+      const n = l.split(sep).length - 1;
+      if (n) veces.set(n, (veces.get(n) ?? 0) + 1);
+    }
+    return Math.max(0, ...veces.values());
+  };
+  const separador = [';', '\t', '|', ','].sort((a, b) => iguales(b) - iguales(a))[0]!;
   const filas: string[][] = [[]];
   let celda = '';
   let entre = false;
@@ -158,6 +189,30 @@ function csv(texto: string): string {
     .split('\n')
     .filter((l) => l.trim()).length;
   return tabla(leidas, leidas.length + resto);
+}
+
+/** En un texto también hay tablas: varias líneas seguidas partidas por lo mismo. */
+function conTablasDeTexto(texto: string): string {
+  const salen: string[] = [];
+  let grupo: string[] = [];
+  let corte = null as RegExp | null;
+  const soltar = () => {
+    const filas = grupo.map((l) => l.trim().split(corte ?? /$/));
+    if (grupo.length > 1) salen.push(tabla(filas.slice(0, FILAS), filas.length));
+    else salen.push(...grupo);
+    grupo = [];
+  };
+  for (const linea of texto.split(/\r?\n/)) {
+    const suyo: RegExp | null = corte?.test(linea.trim())
+      ? corte
+      : ([/\t+/, /;/, /\|/, / {2,}/].find((r) => r.test(linea.trim())) ?? null);
+    if (suyo !== corte) soltar();
+    corte = suyo;
+    if (suyo) grupo.push(linea);
+    else salen.push(linea);
+  }
+  soltar();
+  return salen.join('\n');
 }
 
 const columna = (ref: string) => [...ref].reduce((n, l) => n * 26 + l.charCodeAt(0) - 64, 0) - 1;
@@ -232,7 +287,13 @@ function xlsx(bytes: Uint8Array): string {
   return primeros(hojas, HOJAS, 'hojas', (hoja) => {
     const filas: string[][] = [];
     let total = 0;
-    for (const f of trozos(sinPrefijo(contenido.parte(hoja)), 'row')) {
+    const xml = sinPrefijo(contenido.parte(hoja));
+    const escondida = (a: string) => /^(1|true)$/.test(atributo(a, 'hidden'));
+    const sinVer = [...trozos(xml, 'col')]
+      .filter((c) => escondida(c.atributos))
+      .map((c) => [Number(atributo(c.atributos, 'min')) - 1, Number(atributo(c.atributos, 'max')) - 1] as const);
+    for (const f of trozos(xml, 'row')) {
+      if (escondida(f.atributos)) continue;
       if (filas.length >= FILAS) {
         if (/<(v|t)[\s>]/.test(f.dentro)) total++;
         continue;
@@ -251,7 +312,7 @@ function xlsx(bytes: Uint8Array): string {
               : tipo && tipo !== 'n'
                 ? valor
                 : conFormato(valor, estilos[Number(atributo(a, 's') || 0)] ?? '', desde1904);
-        if (!dice) continue;
+        if (!dice || sinVer.some(([de, a]) => donde >= de && donde <= a)) continue;
         // Una de más basta para saber que la tabla sigue.
         const sitio = Math.min(donde, COLUMNAS);
         while (fila.length < sitio) fila.push('');
@@ -275,21 +336,38 @@ const abierto = (bytes: Uint8Array) =>
     .replace(/<text:line-break\s*\/>/g, '\n')
     // Las tapadas por una combinada también ocupan su columna.
     .replaceAll('table:covered-table-cell', 'table:table-cell');
-const filasOd = (t: string) =>
-  [...trozos(t, 'table:table-row')].map((f) => {
-    const fila = [...trozos(f.dentro, 'table:table-cell')].flatMap((c) => {
+const oculto = (a: string) => /^(collapse|filter)$/.test(atributo(a, 'table:visibility'));
+const filasOd = (t: string) => {
+  const columnas = [...trozos(t, 'table:table-column')].flatMap(({ atributos: a }) =>
+    Array<boolean>(Math.min(Number(atributo(a, 'table:number-columns-repeated') || 1), COLUMNAS + 1)).fill(oculto(a)),
+  );
+  return [...trozos(t, 'table:table-row')].map((f) => {
+    if (oculto(f.atributos)) return [];
+    const todas = [...trozos(f.dentro, 'table:table-cell')].flatMap((c) => {
       const veces = Number(atributo(c.atributos, 'table:number-columns-repeated') || 1);
       const dice = [...trozos(c.dentro, 'text:p')].map((p) => sinEntidades(p.dentro.replace(/<[^>]*>/g, ''))).join(' ');
       return Array<string>(Math.min(veces, COLUMNAS + 1)).fill(dice);
     });
+    const fila = todas.map((c, i) => (columnas[i] ? '' : c));
     while (fila.length && !fila.at(-1)) fila.pop();
     return fila;
   });
-const ods = (bytes: Uint8Array) =>
-  primeros([...trozos(abierto(bytes), 'table:table')], HOJAS, 'hojas', (t) => {
+};
+const ods = (bytes: Uint8Array) => {
+  const xml = abierto(bytes);
+  const escondidas = new Set(
+    [...trozos(xml, 'style:style')]
+      .filter((e) => /table:display="false"/.test(e.dentro))
+      .map((e) => atributo(e.atributos, 'style:name')),
+  );
+  const hojas = [...trozos(xml, 'table:table')].filter(
+    (t) => !escondidas.has(atributo(t.atributos, 'table:style-name')),
+  );
+  return primeros(hojas, HOJAS, 'hojas', (t) => {
     const llenas = filasOd(t.dentro).filter((f) => f.length);
     return tabla(llenas.slice(0, FILAS), llenas.length);
   });
+};
 const odt = (bytes: Uint8Array) =>
   conTablas(abierto(bytes), 'table:table', 'table:table', filasOd, (t) => `<text:p>${t}</text:p>`)
     .split(/<\/text:[ph]>/)
@@ -299,6 +377,7 @@ const odt = (bytes: Uint8Array) =>
 const docx = (bytes: Uint8Array) => {
   const xml = abrir(bytes, (n) => n === 'word/document.xml')
     .parte('word/document.xml')
+    .replace(/<w:r(?:\s[^>]*)?>[\s\S]*?<\/w:r>/g, (r) => (/<w:vanish(\s*\/>|\s+w:val="(1|true)")/.test(r) ? '' : r))
     .replace(/<w:tab\s*\/>/g, '<w:t> </w:t>')
     .replace(/<w:(br|cr)[\s/>]/g, '<w:t>\n</w:t>$&');
   const filas = (t: string) =>
@@ -320,7 +399,7 @@ function pptx(bytes: Uint8Array): string {
   const filas = (t: string) =>
     [...trozos(t, 'a:tr')].map((f) => [...trozos(f.dentro, 'a:tc')].map((c) => parrafos(c.dentro, '</a:p>', 'a:t')));
   return primeros(
-    nombres.sort((a, b) => numero(a) - numero(b)),
+    nombres.filter((n) => !/<p:sld\s[^>]*\bshow="(0|false)"/.test(parte(n))).sort((a, b) => numero(a) - numero(b)),
     DIAPOSITIVAS,
     'diapositivas',
     (d) =>
@@ -369,7 +448,7 @@ function llanos(bytes: Uint8Array): string {
 }
 
 const LEER: Record<string, (b: Uint8Array) => string | Promise<string>> = {
-  txt: llanos,
+  txt: (b) => conTablasDeTexto(llanos(b)),
   csv: (b) => csv(llanos(b)),
   pdf,
   docx,
@@ -379,12 +458,19 @@ const LEER: Record<string, (b: Uint8Array) => string | Promise<string>> = {
   pptx,
 };
 
-const { tipo, bytes, tope } = workerData as { tipo: string; bytes: Uint8Array; tope: number };
-void (async () => {
+async function contestar({ tipo, bytes, tope }: { tipo: string; bytes: Uint8Array; tope: number }): Promise<void> {
+  try {
+    // Si el servidor se queda sin memoria, que caiga este proceso y no el servicio.
+    writeFileSync('/proc/self/oom_score_adj', '1000');
+  } catch {
+    // Solo existe en Linux.
+  }
   const texto = (await LEER[tipo]!(bytes))
     .replace(/\r/g, '')
     .replace(/[^\S\n]+/g, ' ')
     .replace(/\n\s*\n\s*\n+/g, '\n\n')
     .trim();
-  parentPort!.postMessage({ texto: texto.slice(0, tope), cortado: cortado || texto.length > tope });
-})();
+  process.send!({ texto: texto.slice(0, tope), cortado: cortado || texto.length > tope });
+}
+// Si falla, el proceso acaba sin contestar y el servicio lo cuenta como que no se puede leer.
+process.once('message', (m) => void contestar(m as Parameters<typeof contestar>[0]));

@@ -73,6 +73,9 @@ mejorar su servicio si no se renuncia**: hay que activar en AWS Organizations la
 [política de exclusión](https://docs.aws.amazon.com/transcribe/latest/dg/opt-out.html) antes de poner `VOZ_REGION`, y
 decirlo en la política de privacidad. Cada audio cuenta como una pregunta en el tope diario.
 
+Cada documento se lee en un proceso aparte, que se corta si pasa de 400 MB. Leen dos a la vez: el servicio necesita
+unos 800 MB libres además de los suyos.
+
 ## Construir y arrancar
 
 ```bash

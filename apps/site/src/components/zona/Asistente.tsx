@@ -79,6 +79,8 @@ export function Asistente({
   const [fallo, setFallo] = useState('');
   /** Por el mensaje con el que llegaron. Solo en la memoria de la página: los archivos no se pueden guardar en la pestaña. */
   const [adjuntos, setAdjuntos] = useState<Record<string, Adjunto[]>>({});
+  /** Los que no van con cada borrador, si en la misma conversación hay más de un reto. */
+  const [fuera, setFuera] = useState<Record<string, File[]>>({});
   /** De una pregunta que falló: van con el siguiente intento. */
   const sueltos = useRef<Adjunto[] | undefined>(undefined);
   const campo = useRef<HTMLTextAreaElement>(null);
@@ -111,6 +113,8 @@ export function Asistente({
   const origen = (charla: Turno[], hasta = charla.length) =>
     charla.slice(0, hasta).findLast((t) => adjuntos[t.id])?.id ?? '';
 
+  const suyos = (b: { id: string }, n: number) =>
+    (adjuntos[origen(turnos, n)] ?? []).map((a) => a.archivo).filter((f) => !fuera[b.id]?.includes(f));
   /** Llevaba archivos y se ha recargado la página: ya no están. */
   const perdidos = (n: number) => {
     const de = turnos.slice(0, n).findLast((t) => t.archivos);
@@ -172,6 +176,7 @@ export function Asistente({
   const empezar = () => {
     setTurnos([]);
     setAdjuntos({});
+    setFuera({});
     sueltos.current = undefined;
   };
   const enBorradores = (hacer: (l: Turno['borradores']) => Turno['borradores']) =>
@@ -233,15 +238,16 @@ export function Asistente({
                     b={b}
                     api={api}
                     manda={yo.papel === 'responsable'}
-                    adjuntos={
-                      b.idea || !datos.archivos ? [] : (adjuntos[origen(turnos, n)] ?? []).map((a) => a.archivo)
-                    }
+                    adjuntos={b.idea || !datos.archivos ? [] : suyos(b, n)}
+                    noAdjuntar={(f) => setFuera((l) => ({ ...l, [b.id]: [...(l[b.id] ?? []), f] }))}
                     perdidos={!b.idea && datos.archivos && perdidos(n)}
                     escribir={(texto) => enBorradores((l) => l.map((x) => (x.id === b.id ? { ...x, ...texto } : x)))}
                     alEnviar={(hecho, abrir) => {
                       // Ya están en la idea: el asistente los lee de ahí y no van con otro reto.
                       const de = origen(turnos, n);
-                      if (de && !b.idea) setAdjuntos((l) => ({ ...l, [de]: [] }));
+                      const van = suyos(b, n);
+                      if (de && !b.idea)
+                        setAdjuntos((l) => ({ ...l, [de]: (l[de] ?? []).filter((a) => !van.includes(a.archivo)) }));
                       enBorradores((l) => l.map((x) => (x.id === b.id ? { ...x, enviado: true, hecho } : x)));
                       alCambiar();
                       if (abrir) abrirIdea(abrir);
