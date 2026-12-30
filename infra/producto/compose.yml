@@ -1,0 +1,58 @@
+# El producto entero en local, con las mismas imágenes que se despliegan:
+#   docker compose -f infra/producto/compose.yml up --build
+# Web en http://localhost:3100, servicio en http://localhost:4000 y correos en http://localhost:8025.
+# Las claves de aquí solo valen en local.
+name: landu-producto
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: landu
+      POSTGRES_PASSWORD: solo-en-local
+      POSTGRES_DB: landu
+    volumes:
+      - datos:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U landu -d landu']
+      interval: 3s
+      retries: 20
+
+  # Recoge los correos en vez de enviarlos.
+  correo:
+    image: axllent/mailpit:v1.27
+    ports: ['127.0.0.1:8025:8025']
+
+  servicio:
+    build: { context: ../.., dockerfile: infra/producto/Dockerfile, target: servicio }
+    environment:
+      DATABASE_URL: postgresql://landu:solo-en-local@db:5432/landu
+      CORS_ORIGIN: http://localhost:3100
+      PANEL_CLAVE: clave-solo-en-local
+      SMTP_URL: smtp://correo:1025
+      AVISOS_DE: landu@example.com
+      AVISOS_PARA: equipo@example.com
+      # Lee la fuente oficial de verdad. La primera vez descarga unos 500 MB y puede tardar una hora.
+      LICITACIONES_CARGA: 'true'
+      ARCHIVOS_DIR: /archivos
+    volumes:
+      - archivos:/archivos
+    ports: ['127.0.0.1:4000:4000']
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    build:
+      context: ../..
+      dockerfile: infra/producto/Dockerfile
+      target: web
+      args: { API_URL: 'http://localhost:4000', SITE_URL: 'http://localhost:3100' }
+    environment:
+      API_INTERNA: http://servicio:4000
+    ports: ['127.0.0.1:3100:3100']
+    depends_on:
+      servicio: { condition: service_healthy }
+
+volumes:
+  datos:
+  archivos:

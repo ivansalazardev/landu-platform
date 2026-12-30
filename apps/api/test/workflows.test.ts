@@ -93,10 +93,7 @@ test('WorkflowsService cancels Silent Approval timer immediately on DISPUTE_72H 
   });
   await ledger.transitionMilestone({ milestoneId: ms1!.id, action: 'MARK_IN_PROGRESS' });
   const deliveredAt = new Date('2026-11-27T10:00:00Z');
-  await ledger.transitionMilestone(
-    { milestoneId: ms1!.id, action: 'DELIVER_EVIDENCE' },
-    deliveredAt,
-  );
+  await ledger.transitionMilestone({ milestoneId: ms1!.id, action: 'DELIVER_EVIDENCE' }, deliveredAt);
   workflows.scheduleSilentPositiveApproval({ milestoneId: ms1!.id, deliveredAt });
 
   // Client opens dispute on Day 2 -> cancel timers

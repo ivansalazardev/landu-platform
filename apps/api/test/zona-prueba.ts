@@ -1,0 +1,105 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import type { Readable } from 'node:stream';
+import type { PlataformaPanel } from '@landu/contracts';
+import { createDbConnection } from '@landu/db';
+import { crearRetosApp } from '../src/main-retos';
+import { RetosConfigSchema } from '../src/retos/config';
+import type { Aviso } from '../src/retos/correo';
+import { AvisosService } from '../src/zona/avisos.service';
+
+const CLAVE = 'clave-de-prueba-larga';
+export type Metodo = 'GET' | 'POST' | 'PUT' | 'DELETE';
+
+/** El servicio entero en un esquema propio de PostgreSQL, con un buzón que se puede leer. */
+export async function abrirZona(url: string, nombre: string, variables: Record<string, string> = {}) {
+  const esquema = `${nombre}_${Date.now()}`;
+  const admin = createDbConnection(url);
+  await admin.pool.query(`CREATE SCHEMA ${esquema}`);
+  const conEsquema = new URL(url);
+  conEsquema.searchParams.set('options', `-c search_path=${esquema}`);
+  const config = RetosConfigSchema.parse({
+    NODE_ENV: 'test',
+    DATABASE_URL: conEsquema.toString(),
+    CORS_ORIGIN: 'https://web.test',
+    IP_HEADER: 'x-ip-prueba',
+    PANEL_CLAVE: CLAVE,
+    ...variables,
+  });
+  const db = createDbConnection(config.DATABASE_URL);
+  for (const m of fs.readdirSync(path.resolve('../../supabase/migrations')).filter((f) => f > '0003'))
+    await db.pool.query(fs.readFileSync(path.resolve(`../../supabase/migrations/${m}`), 'utf8'));
+  const buzon: Aviso[] = [];
+  const app = await crearRetosApp(config, async (a) => void buzon.push(a));
+  const avisos = app.get(AvisosService);
+
+  const pide = async (
+    method: Metodo,
+    ruta: string,
+    headers: Record<string, string> = {},
+    payload?: object | string | Buffer | Readable,
+  ) => {
+    const r = await app.inject({ method, url: ruta, payload, headers: { 'x-ip-prueba': randomUUID(), ...headers } });
+    const json = String(r.headers['content-type']).includes('json');
+    return { estado: r.statusCode, cuerpo: json ? r.json() : r.body, cabeceras: r.headers, crudo: r.rawPayload };
+  };
+  const { sesion } = (await pide('POST', '/panel/entrar', {}, { clave: CLAVE })).cuerpo as { sesion: string };
+  const landu = async (ruta: string, payload?: object) => {
+    const r = await pide(
+      payload ? 'POST' : 'GET',
+      `/panel/plataforma${ruta}`,
+      { authorization: `Bearer ${sesion}` },
+      payload,
+    );
+    assert.ok(r.estado < 300, JSON.stringify(r.cuerpo));
+    return r.cuerpo;
+  };
+  const entrarCon = async (enlace: string) => {
+    const r = await pide('POST', '/zona/entrar', {}, { enlace });
+    assert.equal(r.estado, 204);
+    const cookie = String(r.cabeceras['set-cookie']).split(';')[0]!;
+    return (method: Metodo, ruta: string, payload?: object, mas: Record<string, string> = {}) =>
+      pide(method, `/zona${ruta}`, { cookie, ...mas }, payload);
+  };
+  return {
+    db,
+    pide,
+    landu,
+    /** Lo que ha llegado desde la última vez, como `destinatario: asunto`. */
+    async llegan() {
+      await avisos.terminar();
+      return buzon
+        .splice(0)
+        .filter((a) => a.para)
+        .map((a) => `${a.para}: ${a.asunto}`)
+        .sort();
+    },
+    async empresa(nombreEmpresa: string, parte: 'cliente' | 'proveedor' = 'cliente') {
+      const { empresas } = (await landu('/empresas', { nombre: nombreEmpresa, parte })) as PlataformaPanel;
+      return empresas.find((e) => e.nombre === nombreEmpresa)!.id;
+    },
+    /** Con el acceso que da Landu. */
+    async acceso(empresaId: string, persona: string, correo = '') {
+      const { enlace } = (await landu(`/empresas/${empresaId}/accesos`, { persona, correo })) as { enlace: string };
+      return entrarCon(enlace);
+    },
+    /** Pide el enlace con su correo y entra con lo que le llega. `null` si no le llega nada. */
+    async entrar(correo: string) {
+      await avisos.terminar();
+      buzon.length = 0;
+      await db.pool.query("UPDATE avisos SET creado_at = creado_at - interval '1 hour'");
+      assert.equal((await pide('POST', '/zona/pedir-enlace', {}, { correo })).estado, 204);
+      await avisos.terminar();
+      const carta = buzon.splice(0).find((a) => a.para === correo.toLowerCase());
+      return carta ? entrarCon(/entrar#([\w-]{43})/.exec(carta.texto)![1]!) : null;
+    },
+    async cerrar() {
+      await app.close();
+      await db.close();
+      await admin.pool.query(`DROP SCHEMA ${esquema} CASCADE`);
+      await admin.close();
+    },
+  };
+}

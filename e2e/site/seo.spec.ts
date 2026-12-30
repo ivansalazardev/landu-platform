@@ -119,7 +119,13 @@ test('robots.txt deja pasar a los buscadores y a los asistentes que citan', asyn
 
 test('el mapa lleva todas las páginas públicas y solo las que se pueden indexar', async ({ page }) => {
   const mapa = await leerMapa(page);
-  for (const ruta of Object.values(PUBLICAS)) expect(mapa.map((u) => new URL(u).href)).toContain(absoluta(ruta));
+  const direcciones = mapa.map((u) => new URL(u).href);
+  for (const ruta of Object.values(PUBLICAS)) {
+    await page.goto(ruta);
+    // Una licitación vencida se conserva y lo dice, pero sale del mapa.
+    const vencida = (await page.getByText('Ya no admite ofertas').count()) > 0;
+    expect(direcciones.includes(absoluta(ruta)), `${ruta} en el mapa`).toBe(!vencida);
+  }
   for (const url of mapa) {
     expect(url.startsWith(SITIO), url).toBe(true);
     const { estado, robots } = await abrir(page, local(url));

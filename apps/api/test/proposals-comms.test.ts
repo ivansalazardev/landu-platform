@@ -65,10 +65,20 @@ test('ProposalsModule rejects uninvited providers (403) and CommsModule sanitize
       architectureApproach:
         'Pipeline Python desplegado en Azure EU con extracción documental OCR/LLM y conector idempotente a SAP Business One.',
       milestonesPlan: [
-        { number: 1, weightPct: 20, deliveryWeek: 2, binaryDeliverable: 'Arquitectura validada y acceso sandbox SAP B1.' },
+        {
+          number: 1,
+          weightPct: 20,
+          deliveryWeek: 2,
+          binaryDeliverable: 'Arquitectura validada y acceso sandbox SAP B1.',
+        },
         { number: 2, weightPct: 40, deliveryWeek: 5, binaryDeliverable: 'Pipeline OCR/LLM operativo en staging UE.' },
         { number: 3, weightPct: 30, deliveryWeek: 7, binaryDeliverable: 'Integración E2E y UAT aprobada por negocio.' },
-        { number: 4, weightPct: 10, deliveryWeek: 8, binaryDeliverable: 'Producción 15 días estable y transferencia documental.' },
+        {
+          number: 4,
+          weightPct: 10,
+          deliveryWeek: 8,
+          binaryDeliverable: 'Producción 15 días estable y transferencia documental.',
+        },
       ],
       fixedPriceEur: 26_000,
       estimatedHours: 350,

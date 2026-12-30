@@ -72,7 +72,10 @@ test('GET /analytics/benchmark returns strictly k-anonymous aggregates with zero
     // ERS summary endpoint also strictly k-anonymous
     const ersRes = await app.inject({ method: 'GET', url: '/analytics/ers-summary' });
     assert.equal(ersRes.statusCode, 200);
-    const ers = ersRes.json() as { kThreshold: number; categories: Array<{ sampleSize: number; kAnonymityMet: boolean }> };
+    const ers = ersRes.json() as {
+      kThreshold: number;
+      categories: Array<{ sampleSize: number; kAnonymityMet: boolean }>;
+    };
     assert.equal(ers.kThreshold, 5);
     assert.equal(ers.categories.length, 4);
     for (const cat of ers.categories) {
