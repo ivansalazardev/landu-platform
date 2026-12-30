@@ -2,6 +2,7 @@ import type { Pago, Parte } from '@landu/core';
 import { useEffect, useState } from 'react';
 import type { ZonaApi } from '@/lib/zona-api';
 import { dinero, ENTREGA, fecha } from '@/lib/zona-textos';
+import { Titular } from './Ayuda';
 import { Ir } from './contexto';
 import { Marca, Vacio } from './Piezas';
 
@@ -39,12 +40,15 @@ export function Pagos({ api, parte }: { api: ZonaApi; parte: Parte }) {
   );
   return (
     <>
-      <h1>{cliente ? 'Pagos' : 'Cobros'}</h1>
-      <p className="entradilla">
-        {cliente
-          ? 'Cada pago se autoriza al aprobar su entrega.'
-          : 'Cada cobro se autoriza cuando el cliente aprueba la entrega.'}
-      </p>
+      <Titular
+        ayuda={
+          cliente
+            ? 'Cada pago se autoriza al aprobar su entrega.'
+            : 'Cada cobro se autoriza cuando el cliente aprueba la entrega.'
+        }
+      >
+        {cliente ? 'Pagos' : 'Cobros'}
+      </Titular>
       {fallo ? (
         <p className="aviso mal" role="alert">
           No se han podido cargar. Recarga la página para probar otra vez.

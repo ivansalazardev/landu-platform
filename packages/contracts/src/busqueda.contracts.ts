@@ -111,6 +111,13 @@ export const PerfilSchema = z.object({
     .default([]),
 }) satisfies z.ZodType<PerfilProveedor, z.ZodTypeDef, unknown>;
 
+/** Lo que un cliente cuenta de su empresa. No lo ven los proveedores. */
+export const DatosEmpresaSchema = z.object({
+  sector: RetoEntranteSchema.shape.sector,
+  provincia: z.union([provincia, z.literal('')]),
+});
+export type DatosEmpresa = z.infer<typeof DatosEmpresaSchema>;
+
 export const requisitosSchema = z.string().trim().max(1000, 'Resúmelo en menos de 1.000 caracteres.');
 export const BusquedaSchema = z.object({
   persona: PersonaSchema.nullable().default(null),

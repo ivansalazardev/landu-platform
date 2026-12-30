@@ -1,5 +1,5 @@
 import type { InicioZona } from '@landu/contracts';
-import { TOP, cuantos, nota, plazo, QUE_RETO, tareaEn } from '@/lib/zona-textos';
+import { TOP, nota, plazo, QUE_RETO, tareaEn } from '@/lib/zona-textos';
 import { ContarReto } from './ContarReto';
 import { Ir } from './contexto';
 import { textoPorDecidir } from './Ideas';
@@ -11,14 +11,13 @@ export function Inicio({ datos, contar }: { datos: InicioZona; contar: (texto: s
   const { yo, tareas, proyectos, tareasRetos, retos, reputacion: r, ideasPorDecidir } = datos;
   const activos = proyectos.filter((p) => p.estado !== 'terminado' && p.estado !== 'cancelado');
   const vivos = retos.filter((x) => SITUACION_VIVA.includes(x.situacion)).slice(0, 4);
-  const logro = r.logros.filter((l) => !l.conseguido).sort((a, b) => b.progreso / b.meta - a.progreso / a.meta)[0];
   const recibidas = r.sinCerrar.length;
   const sinPerfil = yo.parte === 'proveedor' && !yo.perfil;
   return (
     <>
       <h1>Hola, {yo.persona.split(' ')[0]}</h1>
       {yo.parte === 'cliente' ? <ContarReto equipo={false} asistente={datos.asistente} contar={contar} /> : null}
-      <Ir a="perfil" className="marcador">
+      <Ir a="perfil/reputacion" className="marcador">
         <Emblema progreso={r.camino?.progreso ?? null} tamano={84} />
         <span className="marcador-top">
           <b>{r.camino ? `Tu camino a ${TOP}` : `Eres ${TOP}`}</b>
@@ -46,7 +45,7 @@ export function Inicio({ datos, contar }: { datos: InicioZona; contar: (texto: s
           <ul className="lista">
             {sinPerfil ? (
               <li>
-                <Ir a="retos">
+                <Ir a="perfil">
                   <span>
                     <b>Completa tu perfil</b>
                     <span>Sin él, no te llegan los retos que piden algo concreto.</span>
@@ -116,14 +115,6 @@ export function Inicio({ datos, contar }: { datos: InicioZona; contar: (texto: s
           <Vacio>Ahora mismo no hay ningún proyecto en marcha.</Vacio>
         )}
       </section>
-      {logro ? (
-        <p className="pista-logro">
-          {logro.meta - logro.progreso === 1
-            ? 'Te falta un paso para tu próximo logro.'
-            : `Te faltan ${cuantos(logro.meta - logro.progreso, 'paso', 'pasos')} para tu próximo logro.`}{' '}
-          <Ir a="perfil">Ver logros</Ir>
-        </p>
-      ) : null}
     </>
   );
 }

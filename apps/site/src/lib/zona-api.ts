@@ -1,6 +1,7 @@
 import type {
   Ajustes,
   ConexionZona,
+  DatosEmpresa,
   IdeasZona,
   InicioZona,
   NuevaIdea,
@@ -45,6 +46,7 @@ export interface ZonaApi {
   /** Dónde se abre o se descarga. Vale con la sesión, sin nada más. */
   urlArchivo(archivoId: string): string;
   guardarPerfil(p: PerfilProveedor): Promise<void>;
+  guardarDatos(d: DatosEmpresa): Promise<void>;
   personas(): Promise<PersonasZona>;
   invitar(p: NuevaPersona): Promise<PersonasZona>;
   /** Sin papel, deja de tener acceso. */
@@ -127,6 +129,7 @@ export const zonaApi: ZonaApi = {
     pedir('DELETE', `/ideas/${encodeURIComponent(id)}/archivos/${encodeURIComponent(archivoId)}`),
   urlArchivo: (archivoId) => `${BASE}/zona/archivos/${encodeURIComponent(archivoId)}`,
   guardarPerfil: (p) => pedir('PUT', '/perfil', p),
+  guardarDatos: (d) => pedir('PUT', '/empresa', d),
   personas: () => pedir('GET', '/personas'),
   invitar: (p) => pedir('POST', '/personas', p),
   cambiarPersona: (id, papel) => pedir('PUT', `/personas/${encodeURIComponent(id)}`, { papel }),

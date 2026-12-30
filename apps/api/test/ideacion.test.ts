@@ -52,6 +52,17 @@ test('de la idea al reto: preguntas, archivos, aceptación y a quién le llega',
     assert.equal((await lejos('PUT', '/perfil', { ...PERFIL, provincia: 'Atlántida' })).estado, 400);
     assert.equal((await ana('PUT', '/perfil', PERFIL)).estado, 404);
     assert.equal((await luis('PUT', '/perfil', PERFIL)).estado, 403);
+    // El cliente tiene los datos de su empresa, y no se confunden con el perfil de un proveedor.
+    const datos = { sector: 'logistica', provincia: 'Bizkaia' };
+    assert.equal((await ana('PUT', '/empresa', { ...datos, provincia: 'Atlántida' })).estado, 400);
+    assert.equal((await ana('PUT', '/empresa', { ...datos, sector: 'inventado' })).estado, 400);
+    assert.equal((await cerca('PUT', '/empresa', datos)).estado, 404);
+    assert.equal((await luis('PUT', '/empresa', datos)).estado, 403);
+    assert.equal(((await ana('GET', '/inicio')).cuerpo as InicioZona).yo.datos, null);
+    assert.equal((await ana('PUT', '/empresa', datos)).estado, 204);
+    const { yo } = (await ana('GET', '/inicio')).cuerpo as InicioZona;
+    assert.deepEqual([yo.datos, yo.perfil], [datos, null]);
+    assert.equal(((await cerca('GET', '/inicio')).cuerpo as InicioZona).yo.datos, null);
     assert.equal(((await cerca('GET', '/inicio')).cuerpo as InicioZona).yo.perfil!.anos, 12);
     // Probando provincias se sabría dónde está un cliente. Lo demás se cambia cuando se quiera.
     assert.equal((await cerca('PUT', '/perfil', { ...PERFIL, provincia: 'Sevilla' })).estado, 409);

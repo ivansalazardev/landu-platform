@@ -2,7 +2,7 @@ import type { PersonasZona } from '@landu/contracts';
 import type { Papel } from '@landu/core';
 import { useEffect, useState } from 'react';
 import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
-import { Ir } from './contexto';
+import { Titular } from './Ayuda';
 
 const PAPEL: Record<Papel, string> = { responsable: 'Responsable', equipo: 'Propone ideas' };
 
@@ -39,14 +39,6 @@ export function Equipo({ api }: { api: ZonaApi }) {
   const dominio = d?.dominio ?? d?.dominioPosible;
   return (
     <>
-      <p>
-        <Ir a="ideas">Todas las ideas</Ir>
-      </p>
-      <h1>Tu equipo</h1>
-      <p className="entradilla">
-        Quien propone solo ve sus ideas. Los responsables ven los retos, los proyectos y los pagos, y deciden qué se
-        publica.
-      </p>
       {fallo ? (
         <p className="aviso mal" role="alert">
           {fallo}
@@ -62,8 +54,8 @@ export function Equipo({ api }: { api: ZonaApi }) {
           <h2>Que pueda proponer toda la empresa</h2>
           <p>
             {d.dominio
-              ? `Activado. Cualquiera con un correo @${dominio} puede entrar en la web de Landu, escribir su correo y proponer ideas.`
-              : `Cualquiera con un correo @${dominio} podrá entrar y proponer ideas, sin invitarle uno a uno. No verá nada más.`}
+              ? `Activado: basta con entrar con un correo @${dominio}.`
+              : `Cualquiera con un correo @${dominio} podrá entrar y proponer ideas. No verá nada más.`}
           </p>
           <div className="botones">
             <button
@@ -143,7 +135,12 @@ export function Equipo({ api }: { api: ZonaApi }) {
       </section>
       {d ? (
         <section aria-label="Personas con acceso">
-          <h2>Personas con acceso</h2>
+          <Titular
+            nivel={2}
+            ayuda="Quien propone solo ve sus ideas. Los responsables ven los retos, los proyectos y los pagos, y deciden qué se publica."
+          >
+            Personas con acceso
+          </Titular>
           <ul className="lista tabla">
             {d.personas.map((p) => (
               <li key={p.id} className="fila">

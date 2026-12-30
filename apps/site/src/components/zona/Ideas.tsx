@@ -6,6 +6,7 @@ import { cuantos, faltaEnIdea, quienYCuando, situacionIdea } from '@/lib/zona-te
 import { CamposIdea } from './CamposIdea';
 import { ConNota } from './ConNota';
 import { ContarReto } from './ContarReto';
+import { Titular } from './Ayuda';
 import { Ir } from './contexto';
 import { DetalleIdea } from './DetalleIdea';
 import { Marca, Vacio } from './Piezas';
@@ -144,15 +145,18 @@ export function Ideas({
   const aceptadas = manda ? en('aceptada') : [];
   return (
     <>
-      <h1>{manda ? 'Ideas' : 'Tus ideas'}</h1>
-      <p className="entradilla">
-        {manda
-          ? 'Cualquiera de tu empresa puede proponer un reto. Se madura entre todos, lo aceptas y después eliges si lo resolvéis vosotros o buscáis a alguien de fuera.'
-          : `Cuenta qué te hace perder el tiempo en ${yo.empresa}. Un responsable la revisa, puede preguntarte y te avisamos de lo que decida.`}
-      </p>
+      <Titular
+        ayuda={
+          manda
+            ? 'Cualquiera de tu empresa puede proponer. Se madura entre todos, la aceptas y eliges si la resolvéis vosotros o buscáis a alguien de fuera.'
+            : 'Un responsable la revisa, puede preguntarte y te avisamos de lo que decida.'
+        }
+      >
+        {manda ? 'Ideas' : 'Tus ideas'}
+      </Titular>
       <ContarReto equipo={!manda} asistente={datos.asistente} contar={contar} />
       <p className="accesos-ideas">
-        {manda ? <Ir a="ideas/equipo">Invitar a tu equipo</Ir> : null}
+        {manda ? <Ir a="perfil/equipo">Invitar a tu equipo</Ir> : null}
         {datos.conexion ? <Ir a="ideas/conectar">Proponer desde Claude o ChatGPT</Ir> : null}
         <Ir a="ideas/nueva">Escribirla a mano</Ir>
       </p>
@@ -179,11 +183,7 @@ export function Ideas({
             ))}
           </ul>
         ) : (
-          <Vacio>
-            {manda
-              ? 'No hay ninguna idea esperando. Cuanta más gente pueda proponer, más retos saldrán.'
-              : 'No tienes ninguna idea pendiente. Con una frase basta para empezar.'}
-          </Vacio>
+          <Vacio>{manda ? 'No hay ninguna idea esperando.' : 'No tienes ninguna idea pendiente.'}</Vacio>
         )}
       </section>
       {grupos.map(([titulo, lista]) =>
@@ -339,11 +339,10 @@ function Nueva({
       <p>
         <Ir a="ideas">Todas las ideas</Ir>
       </p>
-      <h1>{manda ? 'Un reto nuevo' : 'Una idea nueva'}</h1>
-      <p className="entradilla">
-        No hace falta que sepas la solución. Evita nombres de personas, de clientes y de la empresa. Después puedes
-        añadir fotos, vídeos y documentos.
-      </p>
+      <Titular ayuda="No hace falta que sepas la solución. Después puedes añadir fotos, vídeos y documentos.">
+        {manda ? 'Un reto nuevo' : 'Una idea nueva'}
+      </Titular>
+      <p className="entradilla">Evita nombres de personas, de clientes y de la empresa.</p>
       <form
         className="caso"
         onSubmit={(e) => {

@@ -124,10 +124,7 @@ function Archivos({ lista, abrir, compartir, ocupado }: DeArchivos & { lista: Ar
   return (
     <>
       <h3>Archivos del cliente</h3>
-      <p className="nota-pie">
-        Ábrelos antes de compartirlos. Pueden decir qué empresa es en un logotipo, en el texto o en las propiedades del
-        documento.
-      </p>
+      <p className="nota-pie">Ábrelos antes: un logotipo, el texto o las propiedades pueden decir qué empresa es.</p>
       <ul className="archivos">
         {lista.map((a) => (
           <li key={a.id}>
@@ -315,8 +312,7 @@ function AbrirReto({
     >
       <h3>{de ? `Ficha para el reto de ${de.empresa}` : 'Ficha de un reto nuevo'}</h3>
       <p className="nota-pie">
-        Los proveedores solo ven esta ficha. Quita lo que permita adivinar la empresa: marcas propias, municipio o
-        cifras muy conocidas. El cliente la revisa y la publica.
+        Quita lo que permita adivinar la empresa: marcas propias, municipio o cifras muy conocidas.
       </p>
       <div className="par">
         <div className="campo">

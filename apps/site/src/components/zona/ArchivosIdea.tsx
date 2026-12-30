@@ -97,7 +97,7 @@ export function ArchivosIdea({
               }}
             />
             <b>Añadir fotos, vídeos o documentos</b>
-            <span>Un vídeo del móvil enseñando el problema suele ser lo que más ayuda. Vídeos de hasta 300 MB.</span>
+            <span>Mejor un vídeo del móvil enseñando el problema. Hasta 300 MB.</span>
           </label>
           {subiendo ? (
             <p role="status" className="subiendo">
@@ -110,10 +110,7 @@ export function ArchivosIdea({
               {fallo}
             </p>
           ) : null}
-          <p className="nota-pie">
-            Los ve tu empresa y, si buscáis fuera, Landu. Un proveedor solo verá los que Landu haya comprobado que no
-            dicen quién sois.
-          </p>
+          <p className="nota-pie">Un proveedor solo verá los que Landu compruebe que no dicen quién sois.</p>
         </>
       ) : null}
     </section>

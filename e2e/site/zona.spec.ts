@@ -102,34 +102,38 @@ test('un proyecto entero: acuerdo, incidencia con mediación, entrega y valoraci
   await valorar(equipo, 5);
   await expect(equipo.getByRole('heading', { name: /Lo que dice Cliente de prueba/ })).toBeVisible();
 
-  await equipo.getByRole('link', { name: 'Reputación' }).click();
+  await equipo.getByRole('link', { name: 'Mi empresa' }).click();
   await expect(equipo.getByText('1 valoración. Faltan 2 para que la vean los demás.')).toBeVisible();
+  await equipo.getByRole('link', { name: 'Incidencias', exact: true }).click();
   await expect(equipo.getByText('Has contestado en plazo 1 de 1')).toBeVisible();
-  await cliente.getByRole('link', { name: 'Mi perfil' }).click();
+  await cliente.getByRole('link', { name: 'Mi empresa' }).click();
+  await cliente.getByRole('link', { name: 'Proveedores', exact: true }).click();
   await cliente.getByRole('button', { name: /Marcar de confianza/ }).click();
   await expect(cliente.getByRole('heading', { name: 'Tus proveedores de confianza' })).toBeVisible();
 
-  await cliente.getByRole('button', { name: 'Tu cuenta: Cliente de prueba' }).click();
+  await cliente.getByRole('button', { name: 'Tu cuenta: Ana Prueba' }).click();
   await cliente.getByRole('button', { name: 'Salir' }).click();
   await cliente.goto('/zona');
   await expect(cliente.getByRole('heading', { name: 'Entra con tu enlace' })).toBeVisible();
 });
 
 test('las pantallas de la zona se ven bien y se pueden usar con lector de pantalla', async ({ browser }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const { clienteId, proveedorId, entrar } = await preparar();
-  for (const [empresa, persona] of [
-    [clienteId, 'Ana Prueba'],
-    [proveedorId, 'Marta Prueba'],
+  for (const [id, persona, parte] of [
+    [clienteId, 'Ana Prueba', 'cliente'],
+    [proveedorId, 'Marta Prueba', 'proveedor'],
   ] as const) {
-    const page = await entrar(browser, empresa, persona);
+    const page = await entrar(browser, id, persona);
     const errores = vigilar(page);
     await page.getByRole('link', { name: /Leer y aceptar el acuerdo/ }).click();
     await page.getByRole('button', { name: 'Aceptar el acuerdo' }).click();
     await expect(page.getByRole('button', { name: 'Aceptar el acuerdo' })).toBeHidden();
     const proyecto = new URL(page.url()).pathname.replace(/\/acuerdo$/, '');
     const pestanas = ['', '/mensajes', '/acuerdo', '/entregas', '/incidencias', '/valoracion'].map((t) => proyecto + t);
-    for (const ruta of ['/zona', '/zona/proyectos', '/zona/pagos', '/zona/perfil', '/zona/retos', ...pestanas]) {
+    const apartados = ['', '/reputacion', '/incidencias', '/relaciones', ...(parte === 'cliente' ? ['/equipo'] : [])];
+    const empresa = apartados.map((t) => `/zona/perfil${t}`);
+    for (const ruta of ['/zona', '/zona/proyectos', '/zona/pagos', '/zona/retos', ...empresa, ...pestanas]) {
       await page.goto(ruta, { waitUntil: 'networkidle' });
       for (const width of ANCHOS) {
         await page.setViewportSize({ width, height: 900 });
@@ -139,6 +143,68 @@ test('las pantallas de la zona se ven bien y se pueden usar con lector de pantal
     }
     expect(errores).toEqual([]);
   }
+});
+
+test('la empresa cuenta lo suyo y las explicaciones salen solo al pedirlas', async ({ browser }) => {
+  const { clienteId, entrar } = await preparar();
+  const page = await entrar(browser, clienteId, 'Ana Prueba');
+  const errores = vigilar(page);
+  await page.getByRole('link', { name: 'Mi empresa' }).click();
+  await expect(page.getByText('Cliente confidencial')).toBeVisible();
+  await page.getByLabel('Sector').selectOption('Industria');
+  await page.getByLabel('Provincia').selectOption('Bizkaia');
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await page.getByRole('link', { name: /ayudas? públicas? para vosotros/ }).click();
+  await expect(page.getByLabel('Provincia')).toHaveValue('Bizkaia');
+  await expect(page.getByLabel('Sector')).toHaveValue('industria');
+
+  // Un compañero cambia los datos con esta página abierta: al volver, se edita sobre lo último.
+  const cambio = await page.context().request.put('http://127.0.0.1:3201/zona/empresa', {
+    data: { sector: 'salud', provincia: 'Madrid' },
+    headers: { origin: new URL(page.url()).origin },
+  });
+  expect(cambio.status()).toBe(204);
+  await page.getByRole('link', { name: 'Mi empresa' }).click();
+  await expect(page.getByRole('region', { name: 'Tu empresa' })).toContainText('Salud');
+  await page.getByRole('button', { name: 'Cambiar' }).click();
+  await expect(page.getByLabel('Provincia')).toHaveValue('Madrid');
+  // Entre pestañas el teclado sigue en la pestaña; desde un enlace que desaparece, va al contenido.
+  const pestanas = page.getByRole('navigation', { name: 'Tu empresa' });
+  await pestanas.getByRole('link', { name: 'Equipo' }).click();
+  await expect(pestanas.getByRole('link', { name: 'Equipo' })).toBeFocused();
+  await pestanas.getByRole('link', { name: 'Perfil' }).click();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: /Tu camino a Top Landu/ })
+    .click();
+  await expect(page.getByRole('main')).toBeFocused();
+  await page.goto('/zona/ideas/equipo');
+  await expect(page.getByRole('heading', { name: 'Invitar a una persona' })).toBeVisible();
+
+  await page.getByRole('navigation', { name: 'Tu zona' }).getByRole('link', { name: 'Retos' }).click();
+  const ayuda = page.getByRole('button', { name: 'Ayuda: Retos' });
+  const texto = page.getByText('Lo sabrá solo el que elijas.');
+  await expect(texto).toBeHidden();
+  // Con el ratón, al pasar por encima; pulsar no la quita.
+  await ayuda.hover();
+  await expect(texto).toBeVisible();
+  await ayuda.click();
+  await expect(texto).toBeVisible();
+  await page.mouse.move(600, 700);
+  await expect(texto).toBeHidden();
+  // Con el teclado, se abre y se cierra.
+  await ayuda.press('Enter');
+  await expect(texto).toBeVisible();
+  await accesible(page);
+  await page.keyboard.press('Escape');
+  await expect(texto).toBeHidden();
+  // En un móvil no se sale de la pantalla.
+  await page.setViewportSize({ width: 360, height: 760 });
+  await page.goto('/zona/perfil');
+  await page.getByRole('button', { name: 'Ayuda: Tu empresa' }).press('Enter');
+  await expect(page.getByText(/Solo lo veis vosotros y Landu/)).toBeVisible();
+  expect(await defectos(page)).toEqual([]);
+  expect(errores).toEqual([]);
 });
 
 test('un acuerdo que no convence se cancela antes de empezar', async ({ browser }) => {

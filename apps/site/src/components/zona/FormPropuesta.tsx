@@ -111,9 +111,7 @@ export function FormPropuesta({
           {error}
         </p>
       ) : null}
-      <p className="nota-pie">
-        Si el cliente la elige, el acuerdo se escribe con estas mismas entregas, fechas e importes.
-      </p>
+      <p className="nota-pie">El acuerdo llevará estas mismas entregas, fechas e importes.</p>
       <div className="botones">
         <button type="submit" className="boton" disabled={ocupado}>
           Enviar a Landu

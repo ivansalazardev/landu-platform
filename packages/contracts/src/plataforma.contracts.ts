@@ -22,7 +22,14 @@ import {
   type TareaReto,
 } from '@landu/core';
 import { z } from 'zod';
-import { CriteriosSchema, Fecha, PerfilSchema, PersonaSchema, requisitosSchema } from './busqueda.contracts.js';
+import {
+  CriteriosSchema,
+  type DatosEmpresa,
+  Fecha,
+  PerfilSchema,
+  PersonaSchema,
+  requisitosSchema,
+} from './busqueda.contracts.js';
 import type { RetoEntrante } from './retos.contracts.js';
 
 const texto = (max: number) => z.string().trim().min(1, 'Escribe algo antes de enviarlo.').max(max);
@@ -243,6 +250,8 @@ export interface Yo {
   papel: Papel;
   /** Lo que ha contado de sí mismo un proveedor: decide qué retos ve. `null` si falta por rellenar. */
   perfil: PerfilProveedor | null;
+  /** Lo que ha contado un cliente de su empresa. `null` si falta por rellenar. */
+  datos: DatosEmpresa | null;
 }
 export interface InicioZona {
   yo: Yo;

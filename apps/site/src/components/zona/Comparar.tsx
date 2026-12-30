@@ -2,6 +2,7 @@ import type { RetoAbierto } from '@landu/contracts';
 import { afinidad, presentada, primerAnoCent, totalCent } from '@landu/core';
 import { useState, type ReactNode } from 'react';
 import { cuantos, dinero, fecha, TOP } from '@/lib/zona-textos';
+import { Titular } from './Ayuda';
 import { CharlaReto } from './CharlaReto';
 import type { HacerReto } from './contexto';
 import { Marca, MarcaTop, Vacio } from './Piezas';
@@ -96,17 +97,23 @@ export function Comparar({ z, hacer, ocupado }: { z: RetoAbierto; hacer: HacerRe
   ];
   return (
     <section aria-label="Propuestas">
-      <h2>{cuantos(filas.length, 'propuesta', 'propuestas')}</h2>
       {r.estado === 'abierto' ? (
-        <p className="entradilla">
-          Landu las ha revisado. Los precios van sin IVA. Al elegir sabréis quién es cada uno, y el proyecto no empieza
-          hasta que los dos aceptéis el acuerdo.
-          {filas.some((f) => f.top)
-            ? ` ${TOP} es quien tiene mejores notas de otros clientes, entrega a tiempo y no deja incidencias sin resolver.`
-            : ''}
-          {r.persona ? ' La experiencia y los casos son lo que cuenta cada uno. Leed su prueba antes de elegir.' : ''}
-        </p>
-      ) : null}
+        <>
+          <Titular
+            nivel={2}
+            ayuda={`Landu las ha revisado. Al elegir sabréis quién es cada uno.${
+              filas.some((f) => f.top)
+                ? ` ${TOP} es quien tiene mejores notas de otros clientes, entrega a tiempo y no deja incidencias sin resolver.`
+                : ''
+            }${r.persona ? ' La experiencia y los casos son lo que cuenta cada uno: nadie los ha comprobado.' : ''}`}
+          >
+            {cuantos(filas.length, 'propuesta', 'propuestas')}
+          </Titular>
+          <p className="entradilla">Precios sin IVA. Nada empieza hasta que los dos aceptéis el acuerdo.</p>
+        </>
+      ) : (
+        <h2>{cuantos(filas.length, 'propuesta', 'propuestas')}</h2>
+      )}
       <div className="comparar" style={{ '--n': filas.length } as React.CSSProperties}>
         {filas.map((f) => (
           <article key={f.c.id} className={r.elegidaId === f.c.id ? 'elegida' : ''} aria-label={f.c.proveedor.nombre}>

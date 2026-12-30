@@ -294,19 +294,9 @@ function Resolver({
       <div className="vias">
         {(
           [
-            ['dentro', 'carpeta', 'Con nuestro equipo', 'No se publica. Queda registrado quién lo lleva y cómo acaba.'],
-            [
-              'fuera',
-              'brujula',
-              'Con alguien de fuera',
-              'Una aplicación o un proyecto a medida. Eliges a quién le llega el reto.',
-            ],
-            [
-              'persona',
-              'persona',
-              'Con una persona concreta',
-              'Un freelance que haya resuelto algo parecido. Cada candidato hace antes una prueba corta.',
-            ],
+            ['dentro', 'carpeta', 'Con nuestro equipo', 'No se publica.'],
+            ['fuera', 'brujula', 'Con alguien de fuera', 'Una aplicación o un proyecto a medida.'],
+            ['persona', 'persona', 'Con una persona concreta', 'Un freelance, con una prueba corta.'],
           ] as const
         ).map(([v, icono, titulo, detalle]) => (
           <button key={v} type="button" aria-pressed={via === v} onClick={() => setVia(v)}>
@@ -392,10 +382,7 @@ function Decidir({
             >
               Aceptar la idea
             </button>
-            <p>
-              Después eliges si la resolvéis vosotros, buscáis a alguien de fuera o a una persona concreta. Todavía no
-              se publica nada.
-            </p>
+            <p>Todavía no se publica nada.</p>
           </div>
         ) : null}
         {puede.includes('resolver') ? (

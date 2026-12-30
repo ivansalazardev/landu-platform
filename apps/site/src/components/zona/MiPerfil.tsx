@@ -1,19 +1,25 @@
 import { CASOS_MAX, PerfilSchema } from '@landu/contracts';
-import type { Caso, PerfilProveedor } from '@landu/core';
+import { FUERA_DE_ESPANA, type Caso, type PerfilProveedor } from '@landu/core';
 import { useState } from 'react';
 import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
-import { resumenPerfil } from '@/lib/zona-textos';
+import { cuantos, PERFIL } from '@/lib/zona-textos';
+import { Titular } from './Ayuda';
 import { CamposPerfil, leerPerfil, PERFIL_VACIO } from './CamposPerfil';
+import { Ir } from './contexto';
+import { Icono, type NombreIcono } from './Piezas';
 
 /** Lo que el proveedor cuenta de sí mismo para que le lleguen los retos que le encajan. */
 export function MiPerfil({
   perfil,
   api,
   alGuardar,
+  retos,
 }: {
   perfil: PerfilProveedor | null;
   api: ZonaApi;
-  alGuardar: () => void;
+  alGuardar: () => Promise<void>;
+  /** Cuántos retos abiertos le encajan. */
+  retos: number;
 }) {
   const [p, setP] = useState(() => {
     if (!perfil) return PERFIL_VACIO;
@@ -28,18 +34,7 @@ export function MiPerfil({
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState('');
   const [errores, setErrores] = useState<Record<string, string>>({});
-  if (!abierto && perfil)
-    return (
-      <p className="fila mi-perfil">
-        <span>
-          Te llegan los retos que encajan contigo: {resumenPerfil(perfil)}.
-          {perfil.casos.length ? '' : ' Añade casos que hayas resuelto: es lo primero que mira un cliente.'}
-        </span>
-        <button type="button" className="enlace" onClick={() => setAbierto(true)}>
-          Cambiarlo
-        </button>
-      </p>
-    );
+  if (!abierto && perfil) return <Ver perfil={perfil} retos={retos} cambiar={() => setAbierto(true)} />;
   return (
     <form
       className="caso"
@@ -63,8 +58,8 @@ export function MiPerfil({
         setFallo('');
         try {
           await api.guardarPerfil(bien.data);
+          await alGuardar();
           setAbierto(false);
-          alGuardar();
         } catch (x) {
           setFallo((x instanceof ErrorZona && x.message) || 'No se ha podido guardar. Prueba otra vez en un momento.');
         } finally {
@@ -72,8 +67,12 @@ export function MiPerfil({
         }
       }}
     >
-      <h2>{perfil ? 'Tu perfil' : 'Completa tu perfil para ver más retos'}</h2>
-      <p>Cada cliente elige a qué proveedores les llega su reto. Con esto sabemos cuáles encajan contigo.</p>
+      <Titular
+        nivel={2}
+        ayuda="Cada cliente elige a qué proveedores les llega su reto. Con esto sabemos cuáles encajan contigo."
+      >
+        {perfil ? 'Tu perfil' : 'Completa tu perfil para ver más retos'}
+      </Titular>
       <CamposPerfil id="perfil" p={p} cambiar={(k, v) => setP({ ...p, [k]: v })} errores={errores} />
       <div className="campo">
         <label htmlFor="perfil-habilidades">Qué sabes hacer, separado por comas</label>
@@ -92,10 +91,7 @@ export function MiPerfil({
       </div>
       <fieldset className="prueba">
         <legend>Casos que has resuelto</legend>
-        <p>
-          Con ellos te encontramos cuando alguien tiene un problema parecido, y los ve el cliente si te presentas a un
-          reto que busca a una persona. Sin nombres de clientes.
-        </p>
+        <p>Sin nombres de clientes. Los ve quien busca a una persona, si te presentas.</p>
         {casos.map((c, i) => (
           <div key={i} className="un-caso">
             <div className="campo">
@@ -149,5 +145,75 @@ export function MiPerfil({
         ) : null}
       </div>
     </form>
+  );
+}
+
+const FICHA = [
+  ['tipo', 'Quién eres', 'persona'],
+  ['ofrece', 'Qué ofreces', 'carpeta'],
+  ['trabajo', 'Cómo trabajas', 'manos'],
+] as const satisfies [keyof typeof PERFIL, string, NombreIcono][];
+
+function Ver({ perfil: p, retos, cambiar }: { perfil: PerfilProveedor; retos: number; cambiar: () => void }) {
+  const ficha: [string, string, NombreIcono][] = [
+    ...FICHA.map(([k, nombre, icono]): [string, string, NombreIcono] => [
+      nombre,
+      PERFIL[k].find(([v]) => v === p[k])![1],
+      icono,
+    ]),
+    ['Dónde estás', p.provincia === FUERA_DE_ESPANA ? 'Fuera de España' : p.provincia, 'brujula'],
+    ['Experiencia', cuantos(p.anos, 'año', 'años'), 'reloj'],
+  ];
+  return (
+    <section aria-label="Tu perfil" className="caso">
+      <div className="fila">
+        <Titular nivel={2} ayuda="Decide qué retos te llegan. La provincia solo se puede cambiar una vez al mes.">
+          Lo que cuentas de ti
+        </Titular>
+        <button type="button" className="enlace" onClick={cambiar}>
+          Cambiar
+        </button>
+      </div>
+      <dl className="datos-empresa">
+        {ficha.map(([nombre, valor, icono]) => (
+          <div key={nombre}>
+            <Icono de={icono} />
+            <dt>{nombre}</dt>
+            <dd>{valor}</dd>
+          </div>
+        ))}
+      </dl>
+      <h3>Qué sabes hacer</h3>
+      {p.habilidades.length ? (
+        <ul className="fichas">
+          {p.habilidades.map((h) => (
+            <li key={h}>{h}</li>
+          ))}
+        </ul>
+      ) : (
+        <button type="button" className="enlace" onClick={cambiar}>
+          Añadir lo que sabes hacer
+        </button>
+      )}
+      <h3>Casos resueltos</h3>
+      {p.casos.length ? (
+        <ul className="casos-resueltos">
+          {p.casos.map((c, i) => (
+            <li key={i}>
+              <b>{c.problema}</b>
+              <p>{c.solucion}</p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <button type="button" className="enlace" onClick={cambiar}>
+          Añadir un caso: es lo primero que mira un cliente
+        </button>
+      )}
+      <Ir a="retos" className="llevar">
+        <Icono de="brujula" />
+        {cuantos(retos, 'reto abierto', 'retos abiertos')} para ti
+      </Ir>
+    </section>
   );
 }
