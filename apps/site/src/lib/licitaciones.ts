@@ -53,6 +53,18 @@ export interface Filtro {
 }
 export const SIN_FILTRO: Filtro = { texto: '', tecnologia: '', zona: '', importe: '', dias: '' };
 
+const opciones = (valores: string[]) =>
+  [...new Set(valores)].sort((a, b) => a.localeCompare(b, 'es')).map((v) => [v, v] as const);
+/** Los desplegables, con lo que hay en la lista. */
+export const filtrosDe = (
+  lista: ResumenLicitacion[],
+): [Exclude<keyof Filtro, 'texto'>, string, (readonly [string, string])[]][] => [
+  ['tecnologia', 'Tecnología', [['', 'Todas'], ...opciones(lista.map((l) => l.tecnologia))]],
+  ['zona', 'Zona', [['', 'Todas'], ...opciones(lista.map((l) => l.zona))]],
+  ['importe', 'Importe sin IVA', [...IMPORTES]],
+  ['dias', 'Cierra', [...PLAZOS]],
+];
+
 const llano = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 export function filtrar(lista: ResumenLicitacion[], f: Filtro, ahora: string): ResumenLicitacion[] {
   const palabras = llano(f.texto).split(/\s+/).filter(Boolean);

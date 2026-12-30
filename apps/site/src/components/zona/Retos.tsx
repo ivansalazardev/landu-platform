@@ -3,7 +3,6 @@ import type { ResumenReto } from '@landu/core';
 import { useState } from 'react';
 import type { ZonaApi } from '@/lib/zona-api';
 import { cuantos, fecha, SITUACION } from '@/lib/zona-textos';
-import { RUTAS } from '@/lib/rutas';
 import { Titular } from './Ayuda';
 import { Ir } from './contexto';
 import { Marca, Vacio } from './Piezas';
@@ -96,7 +95,7 @@ export function Retos({ datos, api }: { datos: InicioZona; api: ZonaApi }) {
           <Rejilla retos={abiertos} />
         ) : (
           <Vacio>
-            Ahora no hay retos nuevos. Mira las <a href={RUTAS.licitaciones}>licitaciones públicas</a>.
+            Ahora no hay retos nuevos. Mira las <Ir a="licitaciones">licitaciones públicas</Ir>.
           </Vacio>
         )}
         {datos.avisarRetos === null ? null : <Avisar inicial={datos.avisarRetos} api={api} />}

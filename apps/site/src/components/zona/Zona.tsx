@@ -1,6 +1,6 @@
 'use client';
 
-import type { Borrador, InicioZona, Yo } from '@landu/contracts';
+import type { Borrador, InicioZona, ListaLicitaciones, Yo } from '@landu/contracts';
 import type { Parte } from '@landu/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RUTAS } from '@/lib/rutas';
@@ -14,6 +14,7 @@ import { Ir, NavegacionCtx } from './contexto';
 import { Empresa, esAutonomo } from './Empresa';
 import { Ideas } from './Ideas';
 import { Inicio } from './Inicio';
+import { Licitaciones } from './Licitaciones';
 import { Pagos } from './Pagos';
 import { PedirEnlace } from './PedirEnlace';
 import { Menu, type EntradaMenu } from './Menu';
@@ -38,6 +39,7 @@ const MENU: Record<Parte, [ruta: string, nombre: string, icono: NombreIcono][]> 
     ['', 'Inicio', 'casa'],
     ['retos', 'Retos', 'brujula'],
     ['proyectos', 'Proyectos', 'carpeta'],
+    ['licitaciones', 'Licitaciones', 'columnas'],
     ['pagos', 'Cobros', 'recibo'],
     ['perfil', 'Mi empresa', 'edificio'],
   ],
@@ -45,6 +47,7 @@ const MENU: Record<Parte, [ruta: string, nombre: string, icono: NombreIcono][]> 
 /** Quien solo propone ideas no tiene más pantallas que la suya. */
 const MENU_EQUIPO: (typeof MENU)[Parte] = [['ideas', 'Tus ideas', 'bombilla']];
 const menuDe = (yo: Yo) => (yo.papel === 'equipo' ? MENU_EQUIPO : MENU[yo.parte]);
+const UNA_HORA = 3_600_000;
 const TOP_VISTO = 'landu-top-visto';
 
 /** Dice si ha pasado a ser Top Landu desde la última visita en este navegador. */
@@ -80,6 +83,7 @@ export function Zona({
   const [propuesta, setPropuesta] = useState<Extract<Borrador, { tipo: 'propuesta' }> | null>(null);
   const [encargo, setEncargo] = useState<string | null>(null);
   const [semilla, setSemilla] = useState('');
+  const [licitaciones, setLicitaciones] = useState<ListaLicitaciones | null | 'fallo'>(null);
   const cabeza = useRef<HTMLElement>(null);
   const primera = useRef(true);
 
@@ -104,6 +108,25 @@ export function Zona({
   // Las pestañas de la empresa enseñan los mismos datos: no se vuelven a pedir.
   const pantalla = seccion === 'perfil' ? seccion : `${seccion}/${proyectoId ?? ''}`;
   useEffect(() => void cargar(), [cargar, pantalla]);
+  // La lista es larga y cambia una vez al día: se pide al llegar a donde sale, y otra vez si falló o ha pasado una hora.
+  const proveedor = datos?.yo.parte === 'proveedor';
+  const leidas = useRef(0);
+  useEffect(() => {
+    if (!proveedor || Date.now() - leidas.current < UNA_HORA || !['', 'licitaciones'].includes(seccion)) return;
+    let sigue = true;
+    api.licitaciones().then(
+      (l) => {
+        if (!sigue) return;
+        leidas.current = Date.now();
+        setLicitaciones(l);
+      },
+      // Si ya había una lista, se queda: es de hace un rato, no falsa.
+      () => sigue && setLicitaciones((l) => l ?? 'fallo'),
+    );
+    return () => {
+      sigue = false;
+    };
+  }, [api, proveedor, seccion]);
   // Al cambiar de pantalla, el lector y el teclado siguen desde el contenido nuevo.
   useEffect(() => {
     if (primera.current) primera.current = false;
@@ -182,12 +205,7 @@ export function Zona({
           nombre="Tu zona"
           inicio={RUTAS.inicio}
           principal={entradas.slice(0, 4)}
-          resto={[
-            ...entradas.slice(4),
-            ...(yo.parte === 'proveedor'
-              ? [{ nombre: 'Licitaciones', icono: 'columnas', href: RUTAS.licitaciones } as const]
-              : []),
-          ]}
+          resto={entradas.slice(4)}
           cuenta={{ titulo: yo.empresa, persona: yo.persona, salir: () => void salir() }}
         />
         <main id="contenido" ref={cabeza} tabIndex={-1}>
@@ -206,7 +224,7 @@ export function Zona({
               </button>
             </div>
           ) : null}
-          {seccion === '' ? <Inicio datos={datos} contar={contar} /> : null}
+          {seccion === '' ? <Inicio datos={datos} contar={contar} licitaciones={licitaciones} /> : null}
           {seccion === 'ideas' && proyectoId === 'conectar' && datos.conexion ? (
             <ConectarIA api={api} direccion={datos.conexion} manda={yo.papel === 'responsable'} />
           ) : null}
@@ -256,6 +274,9 @@ export function Zona({
               alCambiar={cargar}
               recarga={recarga}
             />
+          ) : null}
+          {seccion === 'licitaciones' && yo.parte === 'proveedor' ? (
+            <Licitaciones api={api} lista={licitaciones} perfil={yo.perfil} ruta={proyectoId} />
           ) : null}
           {seccion === 'pagos' ? <Pagos api={api} parte={yo.parte} /> : null}
           {seccion === 'perfil' && yo.papel === 'responsable' ? (

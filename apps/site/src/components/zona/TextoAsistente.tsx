@@ -14,7 +14,7 @@ function enLinea(texto: string): ReactNode[] {
     partes.push(texto.slice(desde, m.index));
     if (negrita) partes.push(<b>{negrita}</b>);
     else if (EN_LA_ZONA.test(destino)) partes.push(<Ir a={destino}>{nombre}</Ir>);
-    else if (LICITACION.test(destino)) partes.push(<a href={destino}>{nombre}</a>);
+    else if (LICITACION.test(destino)) partes.push(<Ir a={destino.slice(1)}>{nombre}</Ir>);
     else partes.push(nombre);
     desde = m.index + entero.length;
   }

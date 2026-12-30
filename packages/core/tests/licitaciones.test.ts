@@ -4,6 +4,7 @@ import {
   componer,
   esTecnologica,
   instanteMadrid,
+  licitacionesPara,
   numeroDe,
   ordenar,
   parecidas,
@@ -17,6 +18,7 @@ import {
   zonaDe,
   type AvisoOficial,
   type Clasificable,
+  type ResumenLicitacion,
 } from '../src/index.js';
 
 const c = (titulo: string, cpv: string[] = [], tipo: Clasificable['tipo'] = 'servicios') => ({ titulo, cpv, tipo });
@@ -177,4 +179,42 @@ test('cada elegida a mano tiene dirección propia, texto de Landu y datos cohere
     const pesos = l.criterios.reduce((s, [, n]) => s + n, 0);
     assert.ok(pesos === 0 || pesos === 100, l.ruta);
   }
+});
+
+test('a un proveedor se le enseñan las licitaciones que tienen que ver con lo que sabe hacer', () => {
+  const l = (titulo: string, tecnologia: string) => ({ ...base, titulo, tecnologia });
+  const base = { ruta: 'r', organismo: 'O', zona: 'Madrid', importe: null, cierra: '2027-01-20T12:00:00Z', encaja: '' };
+  const lista = [
+    l('Asistente virtual para la atención ciudadana', 'Inteligencia artificial'),
+    l('Renovación del programa de nóminas', 'Software de gestión'),
+    l('Mantenimiento de scripts en Python', 'Sistemas y soporte'),
+    l('Audiencia y diario oficial', 'Webs y aplicaciones'),
+    l('Sensores de nivel', 'Datos y sensores'),
+    l('Auditoría de cumplimiento', 'Ciberseguridad'),
+  ] as ResumenLicitacion[];
+  const para = (...habilidades: string[]) =>
+    licitacionesPara(lista, { habilidades }).map((x) => [lista.indexOf(x.l), x.por]);
+  assert.deepEqual(para('Agentes de IA', 'Python'), [
+    [0, ['Agentes de IA']],
+    [2, ['Python']],
+  ]);
+  // Una palabra corta no casa con el trozo de otra: «IA» no es «audiencia».
+  assert.deepEqual(para('IA'), [[0, ['IA']]]);
+  // Con las palabras que usa la gente. Cada una con lo suyo y con nada más.
+  const de = (h: string) => para(h).map(([n]) => lista[n as number]!.tecnologia);
+  for (const [habilidad, ...suyas] of [
+    ['Desarrollo de software', 'Software de gestión', 'Webs y aplicaciones'],
+    ['Java', 'Software de gestión', 'Webs y aplicaciones'],
+    ['Aplicación móvil', 'Webs y aplicaciones'],
+    ['Visión por computador', 'Inteligencia artificial'],
+    ['Redes neuronales', 'Inteligencia artificial'],
+    ['Business intelligence', 'Datos y sensores'],
+    ['Seguridad informática', 'Ciberseguridad'],
+    ['Protección de datos'],
+    ['Redes sociales'],
+  ] as const)
+    assert.deepEqual(de(habilidad), [...suyas], habilidad);
+  assert.deepEqual(para('C++ (embebido)'), []);
+  assert.deepEqual(licitacionesPara(lista, null), []);
+  assert.deepEqual(para(), []);
 });
