@@ -13,11 +13,14 @@ export function ArchivosIdea({
   i,
   api,
   yo,
+  asistente,
   alCambiar,
 }: {
   i: Idea;
   api: ZonaApi;
   yo: { persona: string; manda: boolean };
+  /** Hay asistente, y lee los documentos. */
+  asistente: boolean;
   alCambiar: (i: Idea) => void;
 }) {
   const [subiendo, setSubiendo] = useState<{ nombre: string; parte: number } | null>(null);
@@ -110,7 +113,12 @@ export function ArchivosIdea({
               {fallo}
             </p>
           ) : null}
-          <p className="nota-pie">Un proveedor solo verá los que Landu compruebe que no dicen quién sois.</p>
+          <p className="nota-pie">
+            Un proveedor solo verá los que Landu compruebe que no dicen quién sois.
+            {asistente
+              ? ' La IA puede leer los documentos: quita antes los nombres de clientes y de otras personas.'
+              : ''}
+          </p>
         </>
       ) : null}
     </section>

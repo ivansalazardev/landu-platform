@@ -1890,6 +1890,81 @@ details.caso[open] > summary::after {
   align-items: center;
   gap: 8px;
 }
+/* La pregunta es el título; lo demás que hay dentro, texto normal. */
+.contar .contar-medios label {
+  font: inherit;
+  font-weight: 600;
+}
+.contar-medios {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.contar-medios .tiempo {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.contar-medios .grabando i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ff8f7a;
+  animation: grabando 1.2s ease-in-out infinite;
+}
+@keyframes grabando {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .contar-medios .grabando i {
+    animation: none;
+  }
+}
+.elegir-archivo {
+  position: relative;
+  cursor: pointer;
+}
+.elegir-archivo input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.elegir-archivo:focus-within {
+  outline: 3px solid var(--petroleo);
+  outline-offset: 2px;
+}
+.elegir-archivo.ocupado {
+  opacity: 0.6;
+}
+.adjuntos {
+  display: grid;
+  gap: 8px;
+}
+.adjuntos li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--blanco);
+}
+.adjuntos b {
+  overflow-wrap: anywhere;
+}
+.adjuntos li > span {
+  flex: 1 1 160px;
+  color: var(--tinta-2);
+}
+.adjuntos-turno {
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
 .contar .fila {
   justify-content: flex-start;
   color: var(--tinta-2);

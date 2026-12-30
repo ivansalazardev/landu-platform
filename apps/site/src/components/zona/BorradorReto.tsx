@@ -10,6 +10,8 @@ export function BorradorReto({
   b,
   api,
   manda,
+  adjuntos,
+  perdidos,
   escribir,
   alEnviar,
   descartar,
@@ -17,13 +19,17 @@ export function BorradorReto({
   b: Extract<BorradorGuardado, { tipo: 'reto' }>;
   api: ZonaApi;
   manda: boolean;
+  /** Se guardan con la idea nueva. */
+  adjuntos: File[];
+  /** Los que había se han ido al recargar la página. */
+  perdidos: boolean;
   escribir: (t: TextoIdea) => void;
   /** `abrir`: la idea que hay que enseñar para seguir decidiendo. */
   alEnviar: (hecho: string, abrir?: string) => void;
   descartar: () => void;
 }) {
   const id = useId();
-  const [enviando, setEnviando] = useState(false);
+  const [enviando, setEnviando] = useState('');
   const [fallo, setFallo] = useState('');
   if (b.enviado)
     return (
@@ -35,23 +41,30 @@ export function BorradorReto({
   const enviar = async (aceptar: boolean) => {
     const falta = faltaEnIdea(texto);
     if (falta) return setFallo(falta);
-    setEnviando(true);
+    setEnviando('Guardando…');
     setFallo('');
     try {
       if (b.idea) await api.actuarIdea(b.idea.id, b.idea.version, { tipo: 'mejorar', ...texto });
       const nueva = b.idea ? null : await api.crearIdea({ ...texto, envioId: b.id, origen: 'asistente', aceptar });
-      alEnviar(
-        b.idea
-          ? 'Cambios guardados.'
-          : aceptar
-            ? 'Guardado. Elige en la pantalla cómo se resuelve.'
-            : manda
-              ? 'Guardado en Ideas. Ahí puedes seguir desarrollándolo.'
-              : 'Propuesta. Un responsable de tu empresa la revisa y te avisamos.',
-        aceptar ? nueva?.id : undefined,
-      );
+      const sinSubir: string[] = [];
+      for (const f of nueva ? adjuntos : []) {
+        setEnviando(`Adjuntando ${f.name}`);
+        await api.adjuntar(nueva!.id, f, () => undefined).catch(() => sinSubir.push(f.name));
+      }
+      const hecho = b.idea
+        ? 'Cambios guardados.'
+        : aceptar
+          ? sinSubir.length
+            ? 'Guardado. Ábrelo en Ideas para elegir cómo se resuelve.'
+            : 'Guardado. Elige en la pantalla cómo se resuelve.'
+          : manda
+            ? 'Guardado en Ideas. Ahí puedes seguir desarrollándolo.'
+            : 'Propuesta. Un responsable de tu empresa la revisa y te avisamos.';
+      const faltan = sinSubir.length ? ` No se ha podido adjuntar ${sinSubir.join(', ')}: añádelo desde la idea.` : '';
+      // En el móvil, abrir la idea esconde este panel: se queda aquí si hay algo que contar.
+      alEnviar(hecho + faltan, aceptar && !sinSubir.length ? nueva?.id : undefined);
     } catch (x) {
-      setEnviando(false);
+      setEnviando('');
       setFallo((x instanceof ErrorZona && x.message) || 'No se ha podido enviar. Prueba otra vez en un momento.');
     }
   };
@@ -76,21 +89,30 @@ export function BorradorReto({
           </ul>
         </div>
       ) : null}
+      {adjuntos.length ? <p>Se adjuntará al guardarlo: {adjuntos.map((f) => f.name).join(', ')}</p> : null}
+      {perdidos ? (
+        <p>Al recargar la página se han soltado los archivos. Añádelos en la idea cuando la guardes.</p>
+      ) : null}
+      {enviando ? (
+        <p role="status" className="solo-lector">
+          {enviando}
+        </p>
+      ) : null}
       {fallo ? (
         <p className="error" role="alert">
           {fallo}
         </p>
       ) : null}
       <div className="botones">
-        <button type="submit" value={manda && !b.idea ? 'aceptar' : ''} className="boton" disabled={enviando}>
+        <button type="submit" value={manda && !b.idea ? 'aceptar' : ''} className="boton" disabled={enviando !== ''}>
           {b.idea ? 'Guardar los cambios' : manda ? 'Elegir cómo se resuelve' : 'Proponer a mi empresa'}
         </button>
         {manda && !b.idea ? (
-          <button type="submit" value="" className="boton suave" disabled={enviando}>
+          <button type="submit" value="" className="boton suave" disabled={enviando !== ''}>
             Guardar en Ideas
           </button>
         ) : null}
-        <button type="button" className="enlace" onClick={descartar} disabled={enviando}>
+        <button type="button" className="enlace" onClick={descartar} disabled={enviando !== ''}>
           Descartar
         </button>
       </div>

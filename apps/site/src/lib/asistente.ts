@@ -7,10 +7,22 @@ export type BorradorGuardado = Borrador & {
   /** Lo que se le dice a la persona cuando ya está enviado. */
   hecho?: string;
 };
+/** Lo que se adjunta al contar un reto. `texto` es lo que puede leer la IA; `null`, si de él no se saca texto. */
+export interface Adjunto {
+  archivo: File;
+  texto: string | null;
+}
+/** Lo que se le pide desde otra parte de la pantalla. Con `adjuntos`, es un reto nuevo, aunque no traiga ninguno. */
+export interface Encargo {
+  texto: string;
+  adjuntos?: Adjunto[];
+}
 export interface Turno {
   id: string;
   de: 'yo' | 'asistente';
   texto: string;
+  /** Los nombres de lo que adjuntó. */
+  archivos?: string[];
   borradores: BorradorGuardado[];
 }
 

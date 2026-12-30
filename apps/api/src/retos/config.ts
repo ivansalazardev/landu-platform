@@ -27,6 +27,13 @@ export const RetosConfigSchema = z
     ASISTENTE_TOPE_DIARIO: z.preprocess(vacioEsAusente, z.coerce.number().int().positive().default(60)),
     /** Otra dirección del modelo, para las pruebas. */
     ASISTENTE_URL: z.preprocess(vacioEsAusente, z.string().url().optional()),
+    /**
+     * Región de Amazon Transcribe para contar un reto hablando. Solo de la Unión Europea: son voces de personas. Sin
+     * ella, o sin asistente, no se ofrece.
+     */
+    VOZ_REGION: z.preprocess(vacioEsAusente, z.enum(['eu-central-1', 'eu-west-1']).optional()),
+    /** Otra dirección para transcribir, para las pruebas. */
+    VOZ_URL: z.preprocess(vacioEsAusente, z.string().url().optional()),
     /** Dirección pública de este servicio, para conectar Claude y ChatGPT. Sin ella no se ofrece la conexión. */
     SERVICIO_URL: z.preprocess(vacioEsAusente, z.string().url().optional()),
     /** De qué sitios se acepta una conexión, separados por comas. */

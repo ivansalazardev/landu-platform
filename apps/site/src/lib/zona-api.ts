@@ -13,6 +13,7 @@ import type {
   ProyectoZona,
   RelacionZona,
   RespuestaAsistente,
+  TextoLeido,
   RetoAbierto,
   SolicitudAlta,
   SolicitudConexion,
@@ -36,6 +37,10 @@ export interface ZonaApi {
   salir(): Promise<void>;
   ajustar(a: Ajustes): Promise<void>;
   preguntar(p: PeticionAsistente): Promise<RespuestaAsistente>;
+  /** Lo que dice un audio. */
+  escuchar(audio: File): Promise<TextoLeido>;
+  /** El texto de un documento que todavía no está en ninguna idea. */
+  leerDocumento(archivo: File): Promise<TextoLeido>;
   ideas(): Promise<Idea[]>;
   idea(id: string): Promise<Idea>;
   /** `envioId` lo crea la página: repetir el envío no duplica la idea. */
@@ -92,6 +97,20 @@ async function pedir<T>(metodo: string, ruta: string, cuerpo?: unknown, raiz = '
   return (await res.json()) as T;
 }
 
+/** Manda un archivo y espera lo que se ha sacado de él. */
+async function sacarTexto(ruta: string, archivo: File): Promise<TextoLeido> {
+  if (!BASE) throw new ErrorZona(0);
+  const res = await fetch(`${BASE}/zona/asistente/${ruta}`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/octet-stream', 'X-Nombre': encodeURIComponent(archivo.name) },
+    body: archivo,
+  });
+  if (res.ok) return (await res.json()) as TextoLeido;
+  const { message } = (await res.json().catch(() => ({}))) as { message?: unknown };
+  throw new ErrorZona(res.status, res.status === 409 && typeof message === 'string' ? message : '');
+}
+
 /** `fetch` no dice cuánto lleva subido, y un vídeo tarda. */
 function subir(ruta: string, archivo: File, avance: (parte: number) => void): Promise<Idea> {
   return new Promise((bien, mal) => {
@@ -123,6 +142,8 @@ export const zonaApi: ZonaApi = {
   pedirEnlace: (correo) => pedir('POST', '/pedir-enlace', { correo }),
   salir: () => pedir('POST', '/salir'),
   ajustar: (a) => pedir('PUT', '/ajustes', a),
+  escuchar: (a) => sacarTexto('voz', a),
+  leerDocumento: (a) => sacarTexto('leer', a),
   preguntar: (p) => pedir('POST', '/asistente', p),
   ideas: async () => (await pedir<IdeasZona>('GET', '/ideas')).ideas,
   idea: (id) => pedir('GET', `/ideas/${encodeURIComponent(id)}`),

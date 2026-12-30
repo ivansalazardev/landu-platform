@@ -38,6 +38,12 @@ export default defineConfig({
       url: 'http://127.0.0.1:3203/',
     },
     {
+      // Quien pasa la voz a texto, inventado también.
+      command: 'pnpm tsx test/voz-navegador.ts 3207',
+      cwd: '../../apps/api',
+      url: 'http://127.0.0.1:3207/',
+    },
+    {
       // El buzón: lo que manda el servicio se lee aquí.
       command: 'pnpm tsx test/correo-navegador.ts 3204 3205',
       cwd: '../../apps/api',
@@ -56,6 +62,10 @@ export default defineConfig({
         LICITACIONES_URL: 'http://127.0.0.1:3202',
         ANTHROPIC_API_KEY: 'clave-inventada',
         ASISTENTE_URL: 'http://127.0.0.1:3203',
+        VOZ_REGION: 'eu-central-1',
+        VOZ_URL: 'http://127.0.0.1:3207',
+        AWS_ACCESS_KEY_ID: 'inventada',
+        AWS_SECRET_ACCESS_KEY: 'inventada',
         SERVICIO_URL: 'http://127.0.0.1:3201',
         // Quien hace de Claude en las pruebas.
         CONEXION_ORIGENES: 'http://127.0.0.1:3206',

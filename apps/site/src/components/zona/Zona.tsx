@@ -4,6 +4,7 @@ import type { Borrador, InicioZona, ListaLicitaciones, Yo } from '@landu/contrac
 import type { Parte } from '@landu/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RUTAS } from '@/lib/rutas';
+import type { Adjunto, Encargo } from '@/lib/asistente';
 import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
 import { TOP } from '@/lib/zona-textos';
 import { LanduLogo } from '../LanduLogo';
@@ -81,7 +82,7 @@ export function Zona({
   /** Cambia cuando algo se ha enviado desde el asistente: la pantalla abierta vuelve a pedir sus datos. */
   const [recarga, setRecarga] = useState(0);
   const [propuesta, setPropuesta] = useState<Extract<Borrador, { tipo: 'propuesta' }> | null>(null);
-  const [encargo, setEncargo] = useState<string | null>(null);
+  const [encargo, setEncargo] = useState<Encargo | null>(null);
   const [semilla, setSemilla] = useState('');
   const [licitaciones, setLicitaciones] = useState<ListaLicitaciones | null | 'fallo'>(null);
   const cabeza = useRef<HTMLElement>(null);
@@ -172,12 +173,20 @@ export function Zona({
     aviso: avisos[r],
   }));
   const pedir = (texto: string) => {
-    setEncargo(texto);
+    setEncargo({ texto });
     setConAsistente(true);
   };
   /** De una frase al reto escrito. Sin asistente, al formulario con esa frase puesta. */
-  const contar = (texto: string) => {
-    if (datos.asistente) return pedir(`Quiero proponer un reto: ${texto}`);
+  const contar = (texto: string, adjuntos: Adjunto[]) => {
+    if (datos.asistente) {
+      setEncargo({
+        texto: texto
+          ? `Quiero proponer un reto: ${texto}`
+          : 'Quiero proponer un reto. Lo explican los archivos que adjunto.',
+        adjuntos,
+      });
+      return setConAsistente(true);
+    }
     setSemilla(texto);
     ir('ideas/nueva');
   };
@@ -224,7 +233,7 @@ export function Zona({
               </button>
             </div>
           ) : null}
-          {seccion === '' ? <Inicio datos={datos} contar={contar} licitaciones={licitaciones} /> : null}
+          {seccion === '' ? <Inicio api={api} datos={datos} contar={contar} licitaciones={licitaciones} /> : null}
           {seccion === 'ideas' && proyectoId === 'conectar' && datos.conexion ? (
             <ConectarIA api={api} direccion={datos.conexion} manda={yo.papel === 'responsable'} />
           ) : null}
