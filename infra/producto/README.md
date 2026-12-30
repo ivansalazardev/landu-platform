@@ -42,6 +42,7 @@ Firefox. Para empezar de cero, `docker compose -f infra/producto/compose.yml dow
 | `LICITACIONES_CARGA`    | Con `true`, lee cada día las licitaciones de la fuente oficial. Necesita salida a `contrataciondelsectorpublico.gob.es`                                                                                    |
 | `ANTHROPIC_API_KEY`     | Clave de Anthropic para el asistente de la zona. Tiene coste por uso. Sin ella, el asistente no aparece y lo demás funciona igual                                                                          |
 | `ASISTENTE_TOPE_DIARIO` | Preguntas al asistente por empresa y día. 60 si no se pone                                                                                                                                                 |
+| `VOZ_REGION`            | `eu-central-1` (Fráncfort) o `eu-west-1` (Irlanda). Permite contar un reto con un audio, con Amazon Transcribe. Tiene coste por minuto. Necesita también el asistente. Sin ella, no aparece                |
 | `SERVICIO_URL`          | Dirección pública de este servicio, `https://api.ejemplo.es`. Permite proponer retos desde Claude o ChatGPT. Necesita salida a `claude.ai`, `claude.com` y `chatgpt.com`. Sin ella, la conexión no aparece |
 | `ARCHIVOS_DIR`          | Carpeta donde se guardan los archivos que adjuntan los clientes, `/archivos`. Tiene que estar en un disco que sobreviva al servicio y entrar en las copias. Sin ella no se puede adjuntar nada             |
 | `ARCHIVOS_TOPE_MB`      | Cuánto pueden ocupar los archivos de cada empresa. 5000 si no se pone                                                                                                                                      |
@@ -61,6 +62,19 @@ El asistente necesita salir a `api.anthropic.com`. Recibe lo que la persona ve e
 teléfonos tapados, y nunca los mensajes entre empresas. Anthropic lo conserva hasta 30 días: hay que decirlo en la
 política de privacidad antes de activarlo. Lo que gasta cada empresa está en la tabla `asistente_usos`. Para apagarlo,
 se quita la clave y se reinicia el servicio.
+
+Si el cliente adjunta documentos, el asistente recibe su texto, tapado igual. Los nombres de otras personas que no están
+en su zona no se pueden tapar del todo: de las tablas se quitan las columnas de personas, salvo en un PDF, y la pantalla avisa. Las fotos,
+los vídeos y lo escaneado no le llegan.
+
+Para los audios, el servicio llama a `transcribe.<región>.amazonaws.com` con sus propias credenciales de AWS, sin clave:
+su rol necesita el permiso `transcribe:TranscribeAudio`. Landu no guarda el audio, pero **Amazon puede usarlo para
+mejorar su servicio si no se renuncia**: hay que activar en AWS Organizations la
+[política de exclusión](https://docs.aws.amazon.com/transcribe/latest/dg/opt-out.html) antes de poner `VOZ_REGION`, y
+decirlo en la política de privacidad. Cada audio cuenta como una pregunta en el tope diario.
+
+Cada documento se lee en un proceso aparte, que se corta si pasa de 400 MB. Leen dos a la vez: el servicio necesita
+unos 800 MB libres además de los suyos.
 
 ## Construir y arrancar
 

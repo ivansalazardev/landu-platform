@@ -266,6 +266,8 @@ export interface InicioZona {
   avisarRetos: boolean | null;
   /** Si el asistente está encendido. */
   asistente: boolean;
+  /** Si se puede contar un reto hablando. */
+  voz: boolean;
   /** Ideas de la empresa que esperan una decisión. Solo para sus responsables. */
   ideasPorDecidir: number;
   /** La dirección para conectar Claude o ChatGPT. `null` si no está encendida o la persona no tiene correo. */

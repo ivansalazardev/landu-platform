@@ -1,5 +1,7 @@
 import type { InicioZona, ListaLicitaciones } from '@landu/contracts';
 import { TOP, nota, plazo, QUE_RETO, tareaEn } from '@/lib/zona-textos';
+import type { Adjunto } from '@/lib/asistente';
+import type { ZonaApi } from '@/lib/zona-api';
 import { ContarReto } from './ContarReto';
 import { Ir } from './contexto';
 import { textoPorDecidir } from './Ideas';
@@ -9,12 +11,14 @@ import { TarjetaProyecto } from './Proyectos';
 import { SITUACION_VIVA, TarjetaReto } from './Retos';
 
 export function Inicio({
+  api,
   datos,
   contar,
   licitaciones,
 }: {
+  api: ZonaApi;
   datos: InicioZona;
-  contar: (texto: string) => void;
+  contar: (texto: string, adjuntos: Adjunto[]) => void;
   licitaciones: ListaLicitaciones | null | 'fallo';
 }) {
   const { yo, tareas, proyectos, tareasRetos, retos, reputacion: r, ideasPorDecidir } = datos;
@@ -25,7 +29,7 @@ export function Inicio({
   return (
     <>
       <h1>Hola, {yo.persona.split(' ')[0]}</h1>
-      {yo.parte === 'cliente' ? <ContarReto equipo={false} asistente={datos.asistente} contar={contar} /> : null}
+      {yo.parte === 'cliente' ? <ContarReto api={api} datos={datos} contar={contar} /> : null}
       <Ir a="perfil/reputacion" className="marcador">
         <Emblema progreso={r.camino?.progreso ?? null} tamano={84} />
         <span className="marcador-top">

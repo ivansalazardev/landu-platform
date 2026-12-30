@@ -1,12 +1,28 @@
+import type { Readable } from 'node:stream';
 import {
+  BadRequestException,
   ConflictException,
   HttpException,
   Inject,
   Injectable,
   Logger,
+  NotFoundException,
   ServiceUnavailableException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
-import type { InicioZona, PeticionAsistente, RespuestaAsistente, RetoAbierto, Yo } from '@landu/contracts';
+import {
+  ARCHIVOS,
+  extension,
+  faltaEnLectura,
+  MAXIMO_PREGUNTA,
+  TOPE_AUDIO,
+  type InicioZona,
+  type PeticionAsistente,
+  type RespuestaAsistente,
+  type RetoAbierto,
+  type TextoLeido,
+  type Yo,
+} from '@landu/contracts';
 import { crearTapador, MAX_REPREGUNTAS, SIN_NOMBRE, SIN_PERFIL, type Idea, type Tapador } from '@landu/core';
 import type { DbConnection } from '@landu/db';
 import { LicitacionesService } from '../licitaciones/licitaciones.service';
@@ -14,9 +30,11 @@ import { DB } from '../retos/retos.service';
 import { IdeasService } from '../zona/ideas.service';
 import { RetosZonaService } from '../zona/retos-zona.service';
 import { ZonaService } from '../zona/zona.service';
+import { conSitio, enMemoria, leerDocumento } from './documento';
 import { caja, enTextos, euros, herramientasDe } from './herramientas';
 import { ENTREVISTA, instruccionesPara } from './instrucciones';
 import type { Bloque, Modelo, Turno } from './modelo';
+import { VOZ, type Transcribir } from './voz';
 
 export const MODELO = Symbol('MODELO');
 export const TOPE_DIARIO = Symbol('TOPE_DIARIO');
@@ -37,6 +55,7 @@ export class AsistenteService {
   constructor(
     @Inject(DB) private readonly db: DbConnection,
     @Inject(MODELO) private readonly modelo: Modelo | null,
+    @Inject(VOZ) private readonly transcribir: Transcribir | null,
     @Inject(TOPE_DIARIO) private readonly tope: number,
     @Inject(ZonaService) private readonly zona: ZonaService,
     @Inject(RetosZonaService) private readonly retos: RetosZonaService,
@@ -44,7 +63,49 @@ export class AsistenteService {
     @Inject(LicitacionesService) private readonly licitaciones: LicitacionesService,
   ) {}
 
-  async contestar(yo: Yo, { pantalla, mensajes }: PeticionAsistente): Promise<RespuestaAsistente> {
+  /** Cuenta como una pregunta: también cuesta dinero. */
+  escuchar(yo: Yo, nombre: string, contenido: Readable): Promise<TextoLeido> {
+    return conSitio(yo.empresaId, () => this.oir(yo, nombre, contenido));
+  }
+  private async oir(yo: Yo, nombre: string, contenido: Readable): Promise<TextoLeido> {
+    if (yo.parte !== 'cliente') throw new NotFoundException();
+    if (!this.transcribir || !this.modelo) throw new ServiceUnavailableException();
+    const raro = faltaEnLectura(nombre, 1, 'audio');
+    if (raro) throw new BadRequestException(raro);
+    const audio = await enMemoria(contenido, TOPE_AUDIO);
+    if (!audio.length) throw new BadRequestException(faltaEnLectura(nombre, 0, 'audio'));
+    await this.contar(yo);
+    let texto: string;
+    try {
+      texto = await this.transcribir(audio, AbortSignal.timeout(PLAZO_MS));
+    } catch (e) {
+      const { name, $metadata } = e as Error & { $metadata?: { httpStatusCode?: number } };
+      this.log.error(`No se ha podido transcribir: ${name}`);
+      if ($metadata?.httpStatusCode === 400 && name === 'BadRequestException')
+        throw new UnprocessableEntityException('No hemos podido escuchar ese audio. Prueba a grabarlo otra vez.');
+      if (name === 'LimitExceededException')
+        throw new ConflictException(
+          'Es demasiado largo o hay muchos audios a la vez. Tiene que durar menos de una hora.',
+        );
+      throw new ServiceUnavailableException();
+    }
+    if (!texto) throw new UnprocessableEntityException('No se oye a nadie en ese audio. Prueba a grabarlo otra vez.');
+    // Lo que añade la petición cabe siempre.
+    const tope = MAXIMO_PREGUNTA - 200;
+    return { texto: texto.slice(0, tope), cortado: texto.length > tope };
+  }
+
+  async leer(yo: Yo, nombre: string, contenido: Readable): Promise<TextoLeido> {
+    if (yo.parte !== 'cliente') throw new NotFoundException();
+    if (!this.modelo) throw new ServiceUnavailableException();
+    const raro = faltaEnLectura(nombre, 1, 'documento');
+    if (raro) throw new BadRequestException(raro);
+    return conSitio(yo.empresaId, async () =>
+      leerDocumento(nombre, await enMemoria(contenido, ARCHIVOS[extension(nombre)]!.tope)),
+    );
+  }
+
+  async contestar(yo: Yo, { pantalla, mensajes, documentos = [] }: PeticionAsistente): Promise<RespuestaAsistente> {
     if (!this.modelo) throw new ServiceUnavailableException();
     await this.contar(yo);
 
@@ -59,6 +120,19 @@ export class AsistenteService {
         proyecto: (id) => this.zona.proyecto(yo, id),
         pagos: () => this.zona.pagos(yo),
         idea: (id) => this.ideas.una(yo, id),
+        documento: async (id) => {
+          const a = await this.ideas.abrirArchivo(yo, id);
+          const raro = faltaEnLectura(a.nombre, a.bytes, 'documento');
+          if (raro) return null;
+          return conSitio(yo.empresaId, async () => {
+            const bytes = await enMemoria(a.leer(), a.bytes).catch(() => {
+              this.log.error(`Falta en el disco el archivo ${id}`);
+              throw new ConflictException('Ese archivo no se puede abrir ahora.');
+            });
+            // Con los que se dejan leer en una pregunta, queda tiempo para contestar.
+            return leerDocumento(a.nombre, bytes, 8);
+          });
+        },
         licitaciones: async () => (await this.licitaciones.lista()).abiertas,
       },
       tapador,
@@ -73,6 +147,14 @@ export class AsistenteService {
       role: 'user',
       content: [
         { type: 'text', text: `<contexto>\n${contexto(inicio, ideas, pantalla, tapador)}\n</contexto>` },
+        ...(documentos.length && yo.parte === 'cliente'
+          ? [
+              {
+                type: 'text' as const,
+                text: `<archivos>\n${JSON.stringify(enTextos(documentos, tapador.tapar))}\n</archivos>`,
+              },
+            ]
+          : []),
         { type: 'text', text: pregunta.content as string },
       ],
     });

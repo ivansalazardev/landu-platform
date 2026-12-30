@@ -1,5 +1,15 @@
 import { HttpException } from '@nestjs/common';
-import { TextoIdeaSchema, type Borrador, type ProyectoZona, type RetoAbierto, type Yo } from '@landu/contracts';
+import {
+  DOCUMENTOS_A_LA_VEZ,
+  extension,
+  SE_LEEN,
+  TextoIdeaSchema,
+  type Borrador,
+  type ProyectoZona,
+  type RetoAbierto,
+  type TextoLeido,
+  type Yo,
+} from '@landu/contracts';
 import {
   accionesIdea,
   otraParte,
@@ -24,6 +34,8 @@ export interface Fuentes {
   pagos(): Promise<Pago[]>;
   licitaciones(): Promise<ResumenLicitacion[]>;
   idea(id: string): Promise<Idea>;
+  /** El texto de un archivo de una idea. `null` si es de los que no tienen. */
+  documento(id: string): Promise<TextoLeido | null>;
 }
 
 const formato = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
@@ -72,6 +84,7 @@ const ENTRADAS = {
     corrige: z.boolean().default(false),
   }),
   ver_idea: z.object({ id }),
+  leer_archivo: z.object({ id }),
   preparar_reto: TextoIdeaSchema.extend({
     alcance: TextoIdeaSchema.shape.alcance.default(''),
     preguntas: z.array(texto(160)).max(3).default([]),
@@ -186,6 +199,13 @@ const TODAS: Record<Nombre, Herramienta & { para?: Parte }> = {
     input_schema: objeto({ id: cadena('Identificador de la idea') }),
     para: 'cliente',
   },
+  leer_archivo: {
+    name: 'leer_archivo',
+    description:
+      'El texto de un documento adjunto a una idea. De las tablas da las primeras filas. No sirve para fotos, vídeos ni audios.',
+    input_schema: objeto({ id: cadena('Identificador del archivo, de los que da ver_idea') }),
+    para: 'cliente',
+  },
   preparar_reto: {
     name: 'preparar_reto',
     description:
@@ -215,7 +235,7 @@ export const herramientasDe = ({ parte, papel }: Pick<Yo, 'parte' | 'papel'>): H
   Object.values(TODAS)
     .filter((h) => !h.para || h.para === parte)
     // Quien solo propone ideas no llega a los retos ni a los proyectos de su empresa.
-    .filter((h) => papel === 'responsable' || h.name === 'preparar_reto' || h.name === 'ver_idea')
+    .filter((h) => papel === 'responsable' || ['preparar_reto', 'ver_idea', 'leer_archivo'].includes(h.name))
     .map(({ para: _, ...h }) => h);
 
 function verReto(z: RetoAbierto, parte: Parte) {
@@ -344,6 +364,7 @@ export class NoSePuede extends Error {}
 /** Usa las herramientas en nombre de una persona y junta los borradores que deja preparados. */
 export function caja(yo: Yo, fuentes: Fuentes, tapador: Tapador) {
   const borradores: Borrador[] = [];
+  let leidos = 0;
   const permitidas = new Set(herramientasDe(yo).map((h) => h.name));
 
   /** `cambia`: ocupa el sitio del último igual. Si no, es otro más: se pueden contar dos retos a la vez. */
@@ -442,11 +463,22 @@ export function caja(yo: Yo, fuentes: Fuentes, tapador: Tapador) {
         ...{ id: i.id, titulo: i.titulo, descripcion: i.descripcion, loQueConvieneSaber: i.alcance, estado: i.estado },
         propuestaPor: i.autor.nombre,
         // Sin las notas: suelen decir quién se encarga, y puede ser alguien que no está dado de alta.
-        archivosAdjuntos: i.archivos.length,
-        // Ni lo que se escriben entre compañeros ni los archivos: solo si hay algo sin contestar.
+        archivosAdjuntos: i.archivos.map((a) => ({
+          id: a.id,
+          nombre: a.nombre,
+          sePuedeLeer: SE_LEEN.includes(extension(a.nombre)),
+        })),
+        // Lo que se escriben entre compañeros, no: solo si hay algo sin contestar.
         leHanPreguntadoYNoHaContestado: i.mensajes.length > 0 && i.mensajes.at(-1)!.autorId !== yo.personaId,
         decisiones: i.pasos.map(({ que, persona, at }) => ({ que, persona, at })),
       };
+    },
+    leer_archivo: async (e) => {
+      if (++leidos > DOCUMENTOS_A_LA_VEZ)
+        throw new NoSePuede('Ya has leído bastantes en esta pregunta. Contesta con lo que tienes y di cuáles faltan.');
+      const leido = await fuentes.documento(e.id);
+      if (!leido) throw new NoSePuede('Ese archivo no tiene texto. Pide a la persona que te cuente qué hay en él.');
+      return leido;
     },
     preparar_reto: async ({ idea_id: ideaId, corrige, ...texto }) => {
       const i = ideaId ? await fuentes.idea(ideaId) : null;
@@ -469,6 +501,8 @@ export function caja(yo: Yo, fuentes: Fuentes, tapador: Tapador) {
         return { texto: JSON.stringify(enTextos(sale, tapador.tapar)), mal: false };
       } catch (e) {
         if (e instanceof NoSePuede) return mal(e.message);
+        // Un archivo que no se deja leer: el motivo ya está escrito para personas.
+        if (e instanceof HttpException && [409, 422].includes(e.getStatus())) return mal(e.message);
         if (e instanceof HttpException && e.getStatus() === 404) return mal('No existe o esta persona no puede verlo.');
         throw e;
       }
