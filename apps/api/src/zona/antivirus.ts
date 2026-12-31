@@ -32,11 +32,11 @@ export class Antivirus {
   constructor(@Inject(ANTIVIRUS) private readonly url: string | null) {}
 
   /** No devuelve nada si está limpio. El motivo de lo que falla ya está escrito para personas. */
-  async revisar(contenido: AsyncIterable<Buffer>): Promise<void> {
+  async revisar(abrir: () => AsyncIterable<Buffer>, plazo = PLAZO_MS): Promise<void> {
     if (!this.url) return;
     let dice: string;
     try {
-      dice = await this.pedir(enTrozos(contenido));
+      dice = await this.pedir(enTrozos(abrir()), plazo);
       if (!/^stream: (OK|.+ FOUND)$/.test(dice)) throw new Error(dice || 'sin respuesta');
     } catch (e) {
       const { code, message } = e as Error & { code?: string };
@@ -64,14 +64,14 @@ export class Antivirus {
   private async mirarFirmas(): Promise<void> {
     if (Date.now() - this.firmasMiradas < DIA_MS) return;
     this.firmasMiradas = Date.now();
-    const version = await this.pedir([Buffer.from('zVERSION\0')]).catch(() => '');
+    const version = await this.pedir([Buffer.from('zVERSION\0')], PLAZO_MS).catch(() => '');
     const de = Date.parse(version.split('/')[2] ?? '');
     if (!(Date.now() - de < FIRMAS_VIEJAS_MS)) this.log.error(`El antivirus lleva días sin actualizarse: ${version}`);
   }
 
-  private async pedir(manda: AsyncIterable<Buffer> | Iterable<Buffer>): Promise<string> {
+  private async pedir(manda: AsyncIterable<Buffer> | Iterable<Buffer>, plazo: number): Promise<string> {
     const { hostname, port } = new URL(this.url!);
-    const conexion = createConnection({ host: hostname, port: Number(port), signal: AbortSignal.timeout(PLAZO_MS) });
+    const conexion = createConnection({ host: hostname, port: Number(port), signal: AbortSignal.timeout(plazo) });
     const envio = Readable.from(manda);
     envio.on('error', (e) => conexion.destroy(e));
     // Se deja abierta: cierra él cuando ha contestado.

@@ -49,6 +49,9 @@ const dia = new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', dateSt
  * El asistente de la zona. Lee lo mismo que ve la persona, con sus permisos, y nunca cambia nada: lo que prepara lo
  * envía ella por las rutas de siempre. Ni guarda ni registra lo que se escribe.
  */
+/** Un documento es pequeño. Si el antivirus se atasca, no puede dejar ocupado el sitio de los demás. */
+const REVISAR_MS = 45_000;
+
 @Injectable()
 export class AsistenteService {
   private readonly log = new Logger('Asistente');
@@ -104,7 +107,7 @@ export class AsistenteService {
     if (raro) throw new BadRequestException(raro);
     return conSitio(yo.empresaId, async () => {
       const bytes = await enMemoria(contenido, ARCHIVOS[extension(nombre)]!.tope);
-      if (bytes.length) await this.antivirus.revisar(Readable.from([bytes]));
+      if (bytes.length) await this.antivirus.revisar(() => Readable.from([bytes]), REVISAR_MS);
       return leerDocumento(nombre, bytes);
     });
   }

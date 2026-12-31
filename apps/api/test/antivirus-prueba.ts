@@ -9,7 +9,7 @@ const firma = (b: Buffer) =>
 /** Hace de ClamAV: entiende lo mismo que él y encuentra `EICAR` y lo que empiece por `Heuristics.`. */
 export async function abrirAntivirus(puerto = 0) {
   const recibidos: Buffer[] = [];
-  const estado = { firmas: new Date(), contesta: null as string | null };
+  const estado = { firmas: new Date(), contesta: null as string | null, callado: false };
   const abiertas = new Set<Socket>();
   const servidor = createServer((s) => {
     abiertas.add(s);
@@ -26,6 +26,7 @@ export async function abrirAntivirus(puerto = 0) {
         if (!ocupa) {
           const todo = Buffer.concat(trozos);
           recibidos.push(todo);
+          if (estado.callado) return;
           const hay = firma(todo);
           return void s.end(`${estado.contesta ?? (hay ? `stream: ${hay} FOUND` : 'stream: OK')}\0`);
         }

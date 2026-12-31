@@ -62,8 +62,8 @@ export const RetosConfigSchema = z
     'Para avisar por correo hacen falta SMTP_URL, AVISOS_DE y AVISOS_PARA.',
   )
   .refine(
-    (c) => c.NODE_ENV !== 'production' || !c.ARCHIVOS_DIR || c.ANTIVIRUS_URL,
-    'Para guardar archivos hace falta un antivirus: pon ANTIVIRUS_URL.',
+    (c) => c.NODE_ENV !== 'production' || c.ANTIVIRUS_URL || !(c.ARCHIVOS_DIR || c.ANTHROPIC_API_KEY),
+    'Para guardar archivos (ARCHIVOS_DIR) o leerlos (ANTHROPIC_API_KEY) hace falta un antivirus: pon ANTIVIRUS_URL.',
   )
   .refine(
     (c) => c.NODE_ENV !== 'production' || !c.SERVICIO_URL || c.SERVICIO_URL.startsWith('https://'),

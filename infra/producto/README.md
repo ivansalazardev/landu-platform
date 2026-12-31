@@ -45,7 +45,7 @@ Firefox. Para empezar de cero, `docker compose -f infra/producto/compose.yml dow
 | `VOZ_REGION`            | `eu-central-1` (Fráncfort) o `eu-west-1` (Irlanda). Permite contar un reto con un audio, con Amazon Transcribe. Tiene coste por minuto. Necesita también el asistente. Sin ella, no aparece                |
 | `SERVICIO_URL`          | Dirección pública de este servicio, `https://api.ejemplo.es`. Permite proponer retos desde Claude o ChatGPT. Necesita salida a `claude.ai`, `claude.com` y `chatgpt.com`. Sin ella, la conexión no aparece |
 | `ARCHIVOS_DIR`          | Carpeta donde se guardan los archivos que adjuntan los clientes, `/archivos`. Tiene que estar en un disco que sobreviva al servicio y entrar en las copias. Sin ella no se puede adjuntar nada             |
-| `ANTIVIRUS_URL`         | Dónde está el antivirus, `tcp://antivirus:3310`. En producción es obligatoria si hay `ARCHIVOS_DIR`: sin ella el servicio no arranca                                                                       |
+| `ANTIVIRUS_URL`         | Dónde está el antivirus, `tcp://antivirus:3310`. En producción es obligatoria si hay `ARCHIVOS_DIR` o `ANTHROPIC_API_KEY`: sin ella el servicio no arranca                                                 |
 | `ARCHIVOS_TOPE_MB`      | Cuánto pueden ocupar los archivos de cada empresa. 5000 si no se pone                                                                                                                                      |
 | `CONEXION_ORIGENES`     | De qué sitios se acepta una conexión, separados por comas. Claude y ChatGPT si no se pone                                                                                                                  |
 
@@ -79,9 +79,9 @@ unos 800 MB libres además de los suyos.
 
 ## Antivirus
 
-Cada archivo se revisa con ClamAV antes de guardarlo o de leerlo. Si lleva un virus, contraseña o no se puede revisar
+Cada archivo se revisa con ClamAV antes de guardarlo o de sacarle el texto. Los audios no: ni se guardan ni se abren aquí. Si lleva un virus, contraseña o no se puede revisar
 entero, se borra y la persona ve por qué. Si el antivirus no contesta, no se admite ningún archivo y lo demás sigue
-funcionando. Ningún archivo sale del alojamiento.
+funcionando. Para revisarlos, los archivos no salen del alojamiento.
 
 - Se arranca con las variables `CLAMD_CONF_…` de `compose.yml`. Sin ellas rechaza los vídeos grandes y deja pasar lo que
   no puede abrir.

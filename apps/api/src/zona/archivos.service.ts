@@ -176,7 +176,7 @@ export class ArchivosService implements OnModuleInit {
       await pipeline(contenido, medir, createWriteStream(sitio, { flags: 'wx', mode: 0o600 }));
       if (!bytes) throw new BadRequestException(faltaEnArchivo(nombre, 0));
       if (faltaEnArchivo(nombre, bytes)) throw new PayloadTooLargeException(faltaEnArchivo(nombre, bytes));
-      await this.antivirus.revisar(createReadStream(sitio));
+      await this.antivirus.revisar(() => createReadStream(sitio));
       await transaccion(async (c) => {
         // De uno en uno por empresa: dos a la vez no se saltan los topes.
         await c.query('SELECT 1 FROM empresas WHERE id = $1 FOR UPDATE', [yo.empresaId]);

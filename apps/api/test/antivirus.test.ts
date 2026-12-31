@@ -14,7 +14,7 @@ import { docx } from './documentos-prueba';
 import { abrirModelo } from './modelo-prueba';
 import { abrirZona } from './zona-prueba';
 
-test('en producción no se guardan archivos sin antivirus', () => {
+test('en producción no se guardan ni se leen archivos sin antivirus', () => {
   const vale = (mas: object) =>
     RetosConfigSchema.safeParse({
       NODE_ENV: 'production',
@@ -24,6 +24,8 @@ test('en producción no se guardan archivos sin antivirus', () => {
     }).success;
   assert.equal(vale({}), true);
   assert.equal(vale({ ARCHIVOS_DIR: '/archivos' }), false);
+  // El asistente lee documentos aunque no se guarden.
+  assert.equal(vale({ ANTHROPIC_API_KEY: 'clave-inventada' }), false);
   assert.equal(vale({ ARCHIVOS_DIR: '/archivos', ANTIVIRUS_URL: '' }), false);
   assert.equal(vale({ ARCHIVOS_DIR: '/archivos', ANTIVIRUS_URL: 'https://antivirus:3310' }), false);
   assert.equal(vale({ ARCHIVOS_DIR: '/archivos', ANTIVIRUS_URL: 'tcp://antivirus' }), false);
@@ -38,26 +40,39 @@ test('se revisa todo el contenido y se avisa si el antivirus está sin actualiza
     const a = new Antivirus(falso.url);
     // Un trozo vacío en medio no esconde lo que viene detrás.
     const partes = [Buffer.from('hola'), Buffer.alloc(0), Buffer.from(EICAR)];
-    await assert.rejects(a.revisar(Readable.from(partes)), /algo peligroso/);
+    await assert.rejects(a.revisar(() => Readable.from(partes)), /algo peligroso/);
     assert.equal(falso.recibidos[0]!.toString(), `hola${EICAR}`);
     const grande = Buffer.alloc(3 * 1024 * 1024, 7);
-    await a.revisar(Readable.from([grande]));
+    await a.revisar(() => Readable.from([grande]));
     assert.ok(falso.recibidos[1]!.equals(grande));
     assert.equal(errores.callCount(), 0);
 
     // Si el archivo no se puede leer, no pasa por bueno.
     const roto = new Readable({ read: () => roto.destroy(new Error('disco')) });
-    await assert.rejects(a.revisar(roto), /Ahora no podemos/);
+    await assert.rejects(
+      a.revisar(() => roto),
+      /Ahora no podemos/,
+    );
     for (const raro of ['', 'INSTREAM size limit exceeded. ERROR', 'stream: OK y algo más']) {
       falso.estado.contesta = raro;
-      await assert.rejects(a.revisar(Readable.from([grande])), /Ahora no podemos/);
+      await assert.rejects(
+        a.revisar(() => Readable.from([grande])),
+        /Ahora no podemos/,
+      );
     }
     falso.estado.contesta = null;
+    // Contesta a la llamada y se queda callado.
+    falso.estado.callado = true;
+    await assert.rejects(
+      a.revisar(() => Readable.from([grande]), 200),
+      /Ahora no podemos/,
+    );
+    falso.estado.callado = false;
 
     falso.estado.firmas = new Date(Date.now() - 8 * 86_400_000);
     const antes = errores.callCount();
     const otro = new Antivirus(falso.url);
-    await otro.revisar(Readable.from(['a']));
+    await otro.revisar(() => Readable.from(['a']));
     for (let i = 0; i < 50 && errores.callCount() === antes; i++) await new Promise((r) => setTimeout(r, 20));
     assert.match(String(errores.calls.at(-1)!.arguments[0]), /sin actualizarse/);
   } finally {
