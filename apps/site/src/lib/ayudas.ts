@@ -36,7 +36,6 @@ const CASTILLA_Y_LEON = [
 ];
 const EXTREMADURA = ['Badajoz', 'Cáceres'];
 const EUSKADI = ['Álava', 'Bizkaia', 'Gipuzkoa'];
-const CALENDARIO = 'https://millennialsconsulting.es/calendario-ayudas-digitalizacion-2027/';
 const FIRMA_DESPUES = 'No se puede firmar con el proveedor antes de solicitarla.';
 const FIRMA_SIN_CONFIRMAR = 'Falta por confirmar si se puede firmar antes de solicitarla.';
 const AVISOS = {
@@ -63,10 +62,9 @@ export const AYUDAS: Ayuda[] = [
     nombre: 'Adelante Digitalización, industria (Castilla-La Mancha)',
     provincias: CASTILLA_LA_MANCHA,
     nota: `El 50 % en pequeñas y el 40 % en medianas, hasta 120.000 € y desde 15.000 € de inversión. Cierra el 20 de enero de 2027. ${FIRMA_DESPUES}`,
-    enlace:
-      'https://deducible.es/actualidad/adelante-digitaliza-2026-en-castilla-la-mancha-ayudas-de-hasta-120-000-e-para-impulsar-tu-pyme/',
-    confirmada: false,
-    comprobada: EN_DICIEMBRE_26,
+    enlace: 'https://www.infosubvenciones.es/bdnstrans/GE/es/convocatorias/941478',
+    confirmada: true,
+    comprobada: EN_DICIEMBRE_31,
     soloSector: 'industria',
     cierra: '2027-01-20',
   },
@@ -84,10 +82,10 @@ export const AYUDAS: Ayuda[] = [
   {
     nombre: 'Modernización industrial (Illes Balears)',
     provincias: ['Illes Balears'],
-    nota: 'Del 18 de enero al 18 de febrero de 2027. Falta por confirmar cuánto cubre y si se puede firmar antes de solicitarla.',
-    enlace: CALENDARIO,
-    confirmada: false,
-    comprobada: EN_DICIEMBRE_26,
+    nota: 'El 50 % de la inversión digital y el 60 % en diseño e innovación, hasta 150.000 € en Mallorca, 175.000 € en Menorca e Ibiza y 200.000 € en Formentera. Del 18 de enero al 18 de febrero de 2027. Sirve para inversiones pagadas entre el 25 de septiembre de 2026 y el 30 de septiembre de 2027.',
+    enlace: 'https://www.infosubvenciones.es/bdnstrans/GE/es/convocatorias/948708',
+    confirmada: true,
+    comprobada: EN_DICIEMBRE_31,
     soloSector: 'industria',
     cierra: '2027-02-18',
   },
@@ -277,9 +275,9 @@ export const AYUDAS: Ayuda[] = [
   {
     nombre: 'I+D empresarial, segunda convocatoria (Andalucía TRADE)',
     provincias: ANDALUCIA,
-    nota: 'Hasta el 30 de noviembre de 2027 o hasta agotar 16,5 millones de euros. En la convocatoria anterior cubría hasta el 50 % y no se podía empezar antes de solicitarla. Código 952902 en la Base de Datos Nacional de Subvenciones.',
-    enlace: 'https://claroayudas.com/subvenciones/resolucion-11-diciembre-2026-2-convocatoria-ayudas-i-d-no-952902',
-    confirmada: false,
+    nota: `Para pymes; una gran empresa, solo junto a una pyme. Proyectos desde 30.000 €, con un máximo de 1.000.000 € de ayuda. Se abre al tercer día hábil de publicarse el extracto en el BOJA y cierra el 30 de noviembre de 2027 o al agotarse 16,5 millones de euros. En la anterior cubría hasta el 50 %. ${FIRMA_DESPUES}`,
+    enlace: 'https://www.infosubvenciones.es/bdnstrans/GE/es/convocatorias/952902',
+    confirmada: true,
     comprobada: EN_DICIEMBRE_31,
     cierra: '2027-11-30',
   },
@@ -385,14 +383,22 @@ export const AYUDAS: Ayuda[] = [
   },
   // Región de Murcia
   {
+    nombre: 'Maquinaria y equipos nuevos (INFO, Murcia)',
+    provincias: ['Murcia'],
+    nota: 'Para automatizar con equipos nuevos; no cubre software. El 50 % en pequeñas y el 40 % en medianas, hasta 50.000 €, con una inversión mínima de 100.000 €. Del 11 de enero al 11 de marzo de 2027. Solo cuenta lo que se hace desde la solicitud.',
+    enlace: 'https://www.infosubvenciones.es/bdnstrans/GE/es/convocatorias/951505',
+    confirmada: true,
+    comprobada: EN_DICIEMBRE_31,
+    cierra: '2027-03-11',
+  },
+  {
     nombre: 'Cheque TIC (INFO, Murcia)',
     provincias: ['Murcia'],
-    nota: 'La de 2026 cerró el 30 de diciembre: inteligencia artificial, ciberseguridad y digitalización, de 2.000 a 20.000 €.',
-    enlace:
-      'https://www.murcia.com/region/noticias/2026/10/21-empresa-destina-900000-euros-para-ayudar-a-las-pymes-a-invertir-en-proyectos-de-inteligencia-artific.asp',
-    aviso: 'cerrada',
-    confirmada: false,
+    nota: 'La de 2026 cerró el 30 de diciembre: el 70 %, o el 85 % en sectores prioritarios, para servicios de inteligencia artificial, ciberseguridad y digitalización.',
+    enlace: 'https://www.infosubvenciones.es/bdnstrans/GE/es/convocatorias/934562',
+    confirmada: true,
     comprobada: EN_DICIEMBRE_31,
+    aviso: 'cerrada',
   },
   {
     nombre: 'I+D para pymes (INFO, Murcia)',
