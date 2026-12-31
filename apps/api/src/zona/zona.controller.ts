@@ -53,6 +53,7 @@ import { PanelService } from '../retos/panel.service';
 import { AltasService } from './altas.service';
 import { mandar } from './archivos.service';
 import { AvisosService } from './avisos.service';
+import { GuardadasService } from './guardadas.service';
 import { IdeasService } from './ideas.service';
 import { PersonasService } from './personas.service';
 import { RetosZonaService } from './retos-zona.service';
@@ -92,6 +93,7 @@ export class ZonaController {
     @Inject(IdeasService) private readonly ideas: IdeasService,
     @Inject(PersonasService) private readonly personas: PersonasService,
     @Inject(ConexionService) private readonly conexion: ConexionService,
+    @Inject(GuardadasService) private readonly guardadas: GuardadasService,
     @Inject(COOKIE_SEGURA) private readonly segura: boolean,
   ) {}
 
@@ -296,6 +298,24 @@ export class ZonaController {
   async cambiarDatos(@Headers('cookie') cookies: string | undefined, @Body() cuerpo: unknown): Promise<void> {
     const yo = await this.zona.quien(sesionDe(cookies));
     await this.zona.cambiarDatos(yo, leer(DatosEmpresaSchema, cuerpo));
+  }
+
+  // ---------- Licitaciones que guarda un proveedor ----------
+
+  @Get('licitaciones')
+  @Header('Cache-Control', 'no-store')
+  async verGuardadas(@Headers('cookie') cookies: string | undefined) {
+    return this.guardadas.lista(await this.zona.quien(sesionDe(cookies)));
+  }
+
+  @Put('licitaciones/:ruta')
+  async guardarLicitacion(@Headers('cookie') cookies: string | undefined, @Param('ruta') ruta: string) {
+    return this.guardadas.guardar(await this.zona.quien(sesionDe(cookies)), ruta);
+  }
+
+  @Delete('licitaciones/:ruta')
+  async quitarLicitacion(@Headers('cookie') cookies: string | undefined, @Param('ruta') ruta: string) {
+    return this.guardadas.quitar(await this.zona.quien(sesionDe(cookies)), ruta);
   }
 
   // ---------- Quién entra por la empresa ----------

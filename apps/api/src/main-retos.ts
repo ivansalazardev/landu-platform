@@ -25,6 +25,7 @@ import { ArchivosService, BYTES_POR_EMPRESA, CARPETA_ARCHIVOS } from './zona/arc
 import { AltasService } from './zona/altas.service';
 import { AvisosService, WEB_URL } from './zona/avisos.service';
 import { FamaService } from './zona/fama.service';
+import { GuardadasService } from './zona/guardadas.service';
 import { IdeasService } from './zona/ideas.service';
 import { CONEXION, HAY_ASISTENTE, HAY_VOZ } from './zona/marcas';
 import { PersonasService } from './zona/personas.service';
@@ -97,6 +98,7 @@ class RetosAppModule {
         ZonaService,
         LicitacionesService,
         CargaService,
+        GuardadasService,
         AsistenteService,
         IdeasService,
         PersonasService,
@@ -124,6 +126,8 @@ class RetosAppModule {
 
 /** Sin base de datos no hay carga; se vuelve a probar en una hora. */
 const sinCarga = () => console.error('No se ha podido empezar la carga de licitaciones.');
+
+const sinAvisar = () => console.error('No se han podido preparar los avisos de licitaciones guardadas.');
 
 export async function crearRetosApp(
   config: RetosConfig,
@@ -164,6 +168,7 @@ export async function crearRetosApp(
   const avisos = app.get(AvisosService);
   const reintento = setInterval(() => {
     void app.get(RetosService).avisarPendientes();
+    void app.get(GuardadasService).avisar().catch(sinAvisar);
     avisos.empezar();
   }, REINTENTO_MS);
   reintento.unref();
@@ -190,6 +195,7 @@ async function arrancar(): Promise<void> {
   const app = await crearRetosApp(config);
   if (!config.SMTP_URL) console.warn('Correo sin configurar: los retos se guardan, pero no se avisa.');
   void app.get(RetosService).avisarPendientes();
+  void app.get(GuardadasService).avisar().catch(sinAvisar);
   app.get(AvisosService).empezar();
   await app.listen(config.PORT, config.HOST);
   if (config.LICITACIONES_CARGA) void app.get(CargaService).alDia().catch(sinCarga);

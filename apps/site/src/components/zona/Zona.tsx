@@ -1,7 +1,7 @@
 'use client';
 
 import type { Borrador, InicioZona, ListaLicitaciones, Yo } from '@landu/contracts';
-import type { Parte } from '@landu/core';
+import { cierraPronto, type Parte } from '@landu/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RUTAS } from '@/lib/rutas';
 import type { Adjunto, Encargo } from '@/lib/asistente';
@@ -13,6 +13,7 @@ import { Ayudas } from './Ayudas';
 import { ConectarIA } from './ConectarIA';
 import { Ir, NavegacionCtx } from './contexto';
 import { Empresa, esAutonomo } from './Empresa';
+import { useGuardado } from './Guardar';
 import { Ideas } from './Ideas';
 import { Inicio } from './Inicio';
 import { Licitaciones } from './Licitaciones';
@@ -128,6 +129,7 @@ export function Zona({
       sigue = false;
     };
   }, [api, proveedor, seccion]);
+  const guardado = useGuardado(api, proveedor, pantalla);
   // Al cambiar de pantalla, el lector y el teclado siguen desde el contenido nuevo.
   useEffect(() => {
     if (primera.current) primera.current = false;
@@ -161,8 +163,11 @@ export function Zona({
     );
 
   const { yo } = datos;
+  const porCerrar = (guardado.guardadas ?? [])
+    .filter((g) => g.situacion === 'abierta' && cierraPronto(g.licitacion.cierra, new Date()))
+    .map((g) => g.licitacion);
   const avisos: Record<string, EntradaMenu['aviso']> = {
-    '': { cuantas: datos.tareas.length + datos.tareasRetos.length, que: 'pendientes' },
+    '': { cuantas: datos.tareas.length + datos.tareasRetos.length + porCerrar.length, que: 'pendientes' },
     ideas: { cuantas: datos.ideasPorDecidir, que: 'por decidir' },
   };
   const entradas = menuDe(yo).map(([r, nombre, icono]): EntradaMenu => ({
@@ -233,7 +238,16 @@ export function Zona({
               </button>
             </div>
           ) : null}
-          {seccion === '' ? <Inicio api={api} datos={datos} contar={contar} licitaciones={licitaciones} /> : null}
+          {seccion === '' ? (
+            <Inicio
+              api={api}
+              datos={datos}
+              contar={contar}
+              licitaciones={licitaciones}
+              guardado={guardado}
+              porCerrar={porCerrar}
+            />
+          ) : null}
           {seccion === 'ideas' && proyectoId === 'conectar' && datos.conexion ? (
             <ConectarIA api={api} direccion={datos.conexion} manda={yo.papel === 'responsable'} />
           ) : null}
@@ -285,7 +299,7 @@ export function Zona({
             />
           ) : null}
           {seccion === 'licitaciones' && yo.parte === 'proveedor' ? (
-            <Licitaciones api={api} lista={licitaciones} perfil={yo.perfil} ruta={proyectoId} />
+            <Licitaciones api={api} lista={licitaciones} perfil={yo.perfil} ruta={proyectoId} guardado={guardado} />
           ) : null}
           {seccion === 'pagos' ? <Pagos api={api} parte={yo.parte} /> : null}
           {seccion === 'perfil' && yo.papel === 'responsable' ? (

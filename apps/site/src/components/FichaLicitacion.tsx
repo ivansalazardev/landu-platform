@@ -17,11 +17,14 @@ export function FichaLicitacion({
   ficha: { licitacion: l, parecidas: otras },
   ahora,
   migas,
+  acciones,
   Enlace,
 }: {
   ficha: Datos;
   ahora: Date;
   migas: ReactNode;
+  /** Lo que se puede hacer con ella además de abrir el anuncio. */
+  acciones?: ReactNode;
   Enlace: (p: { a: string; children: ReactNode }) => ReactNode;
 }) {
   // Lo guardado puede tener unos minutos: el plazo se mira en el momento.
@@ -66,6 +69,7 @@ export function FichaLicitacion({
         <a className="boton" href={l.enlace} rel="noopener">
           {abierta ? 'Ver anuncio oficial y presentar oferta' : 'Ver qué ha pasado en el anuncio oficial'}
         </a>
+        {acciones}
         <p className="fuentes">Contrato de un organismo público. No es un cliente de Landu.</p>
       </aside>
       <div className="cuerpo">
