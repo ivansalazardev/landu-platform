@@ -12,6 +12,8 @@ interface Ayuda {
   soloSector?: 'industria' | 'comercio';
   /** Último día para solicitarla, AAAA-MM-DD. Después deja de sugerirse. */
   cierra?: string;
+  /** Por qué no sirve para un proyecto nuevo. Se antepone a la nota. */
+  aviso?: keyof typeof AVISOS;
   /** Día en el que se comprobó por última vez, AAAA-MM-DD. */
   comprobada: string;
 }
@@ -37,13 +39,14 @@ const EUSKADI = ['Álava', 'Bizkaia', 'Gipuzkoa'];
 const CALENDARIO = 'https://millennialsconsulting.es/calendario-ayudas-digitalizacion-2027/';
 const FIRMA_DESPUES = 'No se puede firmar con el proveedor antes de solicitarla.';
 const FIRMA_SIN_CONFIRMAR = 'Falta por confirmar si se puede firmar antes de solicitarla.';
-const YA_PAGADO = 'Solo para gastos hechos y pagados en 2026: no sirve para un proyecto nuevo.';
-/** La última edición ha cerrado y la siguiente no está publicada. */
-const CERRADA = 'Ahora no se puede pedir: no hay convocatoria de 2027 publicada.';
-
+const AVISOS = {
+  /** La última edición ha cerrado y la siguiente no está publicada. */
+  cerrada: 'Ahora no se puede pedir: no hay convocatoria de 2027 publicada.',
+  ya_pagado: 'Solo para gastos hechos y pagados en 2026: no sirve para un proyecto nuevo.',
+};
 /**
  * Ayudas revisadas a mano: abiertas, con fecha, previstas o que suelen repetirse cada año.
- * Las que ahora no se pueden pedir lo dicen al principio de la nota. Conviene revisarlas cada semana.
+ * Las que ahora no se pueden pedir llevan aviso. Conviene revisarlas cada semana.
  */
 export const AYUDAS: Ayuda[] = [
   {
@@ -186,8 +189,9 @@ export const AYUDAS: Ayuda[] = [
   {
     nombre: 'Cheque de Innovación, digitalización (ADER, La Rioja)',
     provincias: ['La Rioja'],
-    nota: `${YA_PAGADO} El 50 %, o el 70 % en ciberseguridad, sobre un gasto de 3.000 a 20.000 €. No admite comercio minorista. Hasta el 12 de febrero de 2027.`,
+    nota: 'El 50 %, o el 70 % en ciberseguridad, sobre un gasto de 3.000 a 20.000 €. No admite comercio minorista. Hasta el 12 de febrero de 2027.',
     enlace: 'https://www.ader.es/ayudas/ayudas-por-areas/innovacion/chd-cheques-de-innovacion-digitalizacion/',
+    aviso: 'ya_pagado',
     confirmada: true,
     comprobada: EN_DICIEMBRE_31,
     cierra: '2027-02-12',
@@ -250,9 +254,10 @@ export const AYUDAS: Ayuda[] = [
   {
     nombre: 'Digitalización básica para microempresas (Castilla y León)',
     provincias: CASTILLA_Y_LEON,
-    nota: `${YA_PAGADO} De 1.200 a 1.800 €, según el gasto, con un mínimo de 1.500 €. Hasta el 15 de febrero de 2027.`,
+    nota: 'De 1.200 a 1.800 €, según el gasto, con un mínimo de 1.500 €. Hasta el 15 de febrero de 2027.',
     enlace:
       'https://www.tramitacastillayleon.jcyl.es/web/jcyl/AdministracionElectronica/es/Plantilla100Detalle/1251181050732/Ayuda012/1285693554264/Propuesta',
+    aviso: 'ya_pagado',
     confirmada: true,
     comprobada: EN_DICIEMBRE_31,
     cierra: '2027-02-15',
@@ -260,9 +265,10 @@ export const AYUDAS: Ayuda[] = [
   {
     nombre: 'Industria 4.0 (Castilla y León)',
     provincias: CASTILLA_Y_LEON,
-    nota: `${CERRADA} La de 2026 cerró el 25 de mayo: el 65 o 75 %, hasta 150.000 €, solo para gastos posteriores a la solicitud.`,
+    nota: 'La de 2026 cerró el 25 de mayo: el 65 o 75 %, hasta 150.000 €, solo para gastos posteriores a la solicitud.',
     enlace:
       'https://www.tramitacastillayleon.jcyl.es/web/jcyl/AdministracionElectronica/es/Plantilla100Detalle/1251181050732/Ayuda012/1285632775757/Propuesta',
+    aviso: 'cerrada',
     confirmada: true,
     comprobada: EN_DICIEMBRE_31,
     soloSector: 'industria',
@@ -290,27 +296,30 @@ export const AYUDAS: Ayuda[] = [
   {
     nombre: 'Transformación digital (Sekuens, Asturias)',
     provincias: ['Asturias'],
-    nota: `${CERRADA} La de 2026 cerró el 5 de mayo: hasta el 50 %, para proyectos de 10.000 a 175.000 €. Había que solicitarla antes de empezar.`,
+    nota: 'La de 2026 cerró el 5 de mayo: hasta el 50 %, para proyectos de 10.000 a 175.000 €. Había que solicitarla antes de empezar.',
     enlace:
       'https://www.idepa.es/detalle-ayuda/-/asset_publisher/EorU9gEBOv3g/content/ayuda-sekuens-programa-de-ayuda-a-la-transformacion-digital-atd-',
+    aviso: 'cerrada',
     confirmada: true,
     comprobada: EN_DICIEMBRE_31,
   },
   {
     nombre: 'Cheques de innovación (Sekuens, Asturias)',
     provincias: ['Asturias'],
-    nota: `${CERRADA} La de 2026 cerró el 30 de abril: para pymes, hasta 7.500 € en asesoramiento tecnológico y 5.000 € en digitalización. Había que solicitarla antes de empezar.`,
+    nota: 'La de 2026 cerró el 30 de abril: para pymes, hasta 7.500 € en asesoramiento tecnológico y 5.000 € en digitalización. Había que solicitarla antes de empezar.',
     enlace:
       'https://www.idepa.es/detalle-ayuda/-/asset_publisher/EorU9gEBOv3g/content/ayuda-sekuens-ayudas-a-empresas-del-principado-de-asturias-en-el-marco-del-programa-cheques-de-innovacion-y-desarrollo-empresarial',
+    aviso: 'cerrada',
     confirmada: true,
     comprobada: EN_DICIEMBRE_31,
   },
   {
     nombre: 'Proyectos de I+D (Sekuens, Asturias)',
     provincias: ['Asturias'],
-    nota: `${CERRADA} La de 2026 cerró el 25 de junio: del 25 al 60 % según tamaño y tipo, para proyectos desde 20.000 €. Había que solicitarla antes de empezar.`,
+    nota: 'La de 2026 cerró el 25 de junio: del 25 al 60 % según tamaño y tipo, para proyectos desde 20.000 €. Había que solicitarla antes de empezar.',
     enlace:
       'https://www.idepa.es/centros-de-i-d-i-empresariales/presentacion/-/asset_publisher/fz4YsglGlCqH/content/ayuda-sekuens-subvenciones-dirigidas-a-la-ejecucion-de-proyectos-de-i-d-en-el-principado-de-asturias-pid-',
+    aviso: 'cerrada',
     confirmada: true,
     comprobada: EN_DICIEMBRE_31,
   },
@@ -318,16 +327,18 @@ export const AYUDAS: Ayuda[] = [
   {
     nombre: 'Digitalización de empresas (Canarias)',
     provincias: CANARIAS,
-    nota: `${CERRADA} La de 2026 cerró el 21 de abril: el 100 %, de 5.000 a 25.000 €, para empresas con más de tres años y al menos una persona en plantilla.`,
+    nota: 'La de 2026 cerró el 21 de abril: el 100 %, de 5.000 a 25.000 €, para empresas con más de tres años y al menos una persona en plantilla.',
     enlace: 'https://sede.gobiernodecanarias.org/sede/tramites/10206',
+    aviso: 'cerrada',
     confirmada: true,
     comprobada: EN_DICIEMBRE_31,
   },
   {
     nombre: 'Industria 4.0 (Canarias)',
     provincias: CANARIAS,
-    nota: `${CERRADA} La de 2026 cerró el 10 de diciembre: el 70 % en pequeñas, el 60 % en medianas y el 50 % en grandes.`,
+    nota: 'La de 2026 cerró el 10 de diciembre: el 70 % en pequeñas, el 60 % en medianas y el 50 % en grandes.',
     enlace: 'https://sede.gobiernodecanarias.org/sede/tramites/10819',
+    aviso: 'cerrada',
     confirmada: true,
     comprobada: EN_DICIEMBRE_31,
     soloSector: 'industria',
@@ -346,26 +357,29 @@ export const AYUDAS: Ayuda[] = [
   {
     nombre: 'Implantación de inteligencia artificial (Extremadura)',
     provincias: EXTREMADURA,
-    nota: `${CERRADA} En 2026 cubrió el 85 %, hasta 100.000 €, y el plazo ya terminó.`,
+    nota: 'En 2026 cubrió el 85 %, hasta 100.000 €, y el plazo ya terminó.',
     enlace: 'https://www.extremaduraavante.es/wp-content/uploads/2026/01/F_Ayudas-implantacion-IA.pdf',
+    aviso: 'cerrada',
     confirmada: true,
     comprobada: EN_DICIEMBRE_31,
   },
   {
     nombre: 'Digitalización de pymes (Extremadura)',
     provincias: EXTREMADURA,
-    nota: `${CERRADA} La de 2026 cerró el 13 de agosto: hasta el 80 %, con un máximo de 20.000 €.`,
+    nota: 'La de 2026 cerró el 13 de agosto: hasta el 80 %, con un máximo de 20.000 €.',
     enlace:
       'https://www.extremaduraempresarial.es/2026/05/14/abierta-la-convocatoria-de-ayudas-para-impulsar-la-digitalizacion-de-pymes-del-sector-servicios/',
+    aviso: 'cerrada',
     confirmada: true,
     comprobada: EN_DICIEMBRE_31,
   },
   {
     nombre: 'Investigación industrial y desarrollo para pymes (Extremadura)',
     provincias: EXTREMADURA,
-    nota: `${CERRADA} La de 2026 se pidió del 8 de enero al 9 de febrero: de 15.000 a 250.000 €, según la modalidad.`,
+    nota: 'La de 2026 se pidió del 8 de enero al 9 de febrero: de 15.000 a 250.000 €, según la modalidad.',
     enlace:
       'https://www.extremaduraempresarial.es/2026/01/08/abierta-la-convocatoria-de-las-ayudas-para-proyectos-de-investigacion-industrial/',
+    aviso: 'cerrada',
     confirmada: true,
     comprobada: EN_DICIEMBRE_31,
   },
@@ -373,17 +387,19 @@ export const AYUDAS: Ayuda[] = [
   {
     nombre: 'Cheque TIC (INFO, Murcia)',
     provincias: ['Murcia'],
-    nota: `${CERRADA} La de 2026 cerró el 30 de diciembre: inteligencia artificial, ciberseguridad y digitalización, de 2.000 a 20.000 €.`,
+    nota: 'La de 2026 cerró el 30 de diciembre: inteligencia artificial, ciberseguridad y digitalización, de 2.000 a 20.000 €.',
     enlace:
       'https://www.murcia.com/region/noticias/2026/10/21-empresa-destina-900000-euros-para-ayudar-a-las-pymes-a-invertir-en-proyectos-de-inteligencia-artific.asp',
+    aviso: 'cerrada',
     confirmada: false,
     comprobada: EN_DICIEMBRE_31,
   },
   {
     nombre: 'I+D para pymes (INFO, Murcia)',
     provincias: ['Murcia'],
-    nota: `${CERRADA} La de 2026 cerró el 18 de septiembre: el 45 % en pequeñas y el 35 % en medianas, hasta 120.000 €, para proyectos desde 70.000 €. Había que solicitarla antes de empezar.`,
+    nota: 'La de 2026 cerró el 18 de septiembre: el 45 % en pequeñas y el 35 % en medianas, hasta 120.000 €, para proyectos desde 70.000 €. Había que solicitarla antes de empezar.',
     enlace: 'https://sede.institutofomentomurcia.es/infodirecto/servlet/Controlador?idServicio=1334',
+    aviso: 'cerrada',
     confirmada: true,
     comprobada: EN_DICIEMBRE_31,
   },
@@ -391,7 +407,7 @@ export const AYUDAS: Ayuda[] = [
 
 export const SIN_CONFIRMAR = 'Sin confirmar en fuente oficial.';
 
-type Sugerida = AyudaHoja & { confirmada: boolean; soloSector: Ayuda['soloSector'] };
+type Sugerida = AyudaHoja & { confirmada: boolean; soloSector: Ayuda['soloSector']; aviso: Ayuda['aviso'] };
 
 /**
  * Las que podrían encajar por zona y sector y no han cerrado. Sin sector contestado
@@ -403,11 +419,13 @@ export function ayudasPara(provincia: string, sector: string, hoy: string): Suge
     .filter((a) => !a.cierra || a.cierra >= hoy)
     .map((a) => ({
       nombre: a.nombre,
-      // La marca va en el texto para que también la vea el cliente.
-      nota: a.confirmada ? a.nota : `${a.nota} ${SIN_CONFIRMAR}`,
+      // El aviso y la marca van en el texto para que también los vea el cliente.
+      nota: [a.aviso && AVISOS[a.aviso], a.nota, !a.confirmada && SIN_CONFIRMAR].filter(Boolean).join(' '),
       enlace: a.enlace,
       comprobada: a.comprobada,
       confirmada: a.confirmada,
       soloSector: a.soloSector,
-    }));
+      aviso: a.aviso,
+    }))
+    .sort((a, b) => Number(a.aviso === 'cerrada') - Number(b.aviso === 'cerrada'));
 }
