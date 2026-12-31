@@ -2,6 +2,7 @@ import {
   admitePropuestas,
   cancelado,
   type Criterios,
+  type Licitacion,
   otraParte,
   presentada,
   tareas,
@@ -55,6 +56,24 @@ const TAREA_RETO: Partial<Record<TareaReto['que'], string>> = {
 const dia = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' });
 const plazo = (antesDe: string | null) =>
   antesDe ? ` Plazo: ${dia.format(new Date(antesDe.length === 10 ? `${antesDe}T12:00:00Z` : antesDe))}.` : '';
+
+const conHora = new Intl.DateTimeFormat('es-ES', {
+  day: 'numeric',
+  month: 'long',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Europe/Madrid',
+});
+export const avisoDeLicitacion = (empresaId: string, l: Licitacion): Aviso => ({
+  para: { empresaId },
+  asunto: `La licitación que guardaste cierra el ${dia.format(new Date(l.cierra))}`,
+  texto: [
+    `«${l.titulo}», de ${l.organismo}.`,
+    `Admite ofertas hasta el ${conHora.format(new Date(l.cierra))}, hora peninsular. Confírmalo en el anuncio oficial: es el que manda.`,
+    'Si ya no te interesa, quítala de tus guardadas y no te avisaremos más.',
+  ].join('\n\n'),
+  ruta: `licitaciones/${l.ruta}`,
+});
 
 /** Los correos dicen qué ha pasado y dónde, sin repetir lo que se ha escrito: eso se lee dentro. */
 export function avisosDeProyecto(antes: Proyecto | null, p: Proyecto, ahora: Date): Aviso[] {

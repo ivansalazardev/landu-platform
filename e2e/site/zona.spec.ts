@@ -19,7 +19,8 @@ async function preparar() {
     proveedorId,
     entregas: [{ titulo: 'Prueba real', importeCent: 600_000, vence: '2099-01-15', criterios: ['Lee el 90 %'] }],
   });
-  const entrar = (browser: Browser, empresa: string, persona: string) => entrarEnZona(browser, pide, empresa, persona);
+  const entrar = (browser: Browser, empresa: string, persona: string, correo?: string) =>
+    entrarEnZona(browser, pide, empresa, persona, correo);
   return { clienteId, proveedorId, entrar, sesion };
 }
 const abrir = async (page: Page, pestana: string) => {
@@ -261,6 +262,69 @@ test('un proveedor busca licitaciones sin salir de su zona y ve primero las suya
   const cliente = await entrar(browser, clienteId, 'Ana Prueba');
   await cliente.goto('/zona/licitaciones');
   await expect(cliente.getByRole('heading', { name: 'Esta página no existe' })).toBeVisible();
+});
+
+test('un proveedor guarda licitaciones y sabe cuándo se le avisará', async ({ browser }) => {
+  const { proveedorId, entrar } = await preparar();
+  const page = await entrar(browser, proveedorId, 'Marta Prueba', `marta${Date.now()}@equipo.example`);
+  const errores = vigilar(page);
+  await page.goto('/zona/licitaciones');
+  const filas = page.getByRole('main').locator('.lista > li');
+  await page.getByRole('button', { name: 'Guardadas 0' }).click();
+  await expect(page.getByText(/Guarda las que te interesen/)).toBeVisible();
+
+  // Desde la lista, con el marcador.
+  await page.getByRole('button', { name: /^Todas/ }).click();
+  await page.getByLabel('Buscar').fill('aguas implantacion');
+  const marcador = filas.getByRole('button', { name: /^Guardar: Implantación de un erp/ });
+  await marcador.click();
+  await expect(marcador).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Guardadas 1' }).click();
+  await expect(filas).toHaveCount(1);
+  for (const width of ANCHOS) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await defectos(page), `las guardadas a ${width} px`).toEqual([]);
+  }
+  await accesible(page);
+
+  // En la ficha se ve cuándo llegarán los avisos, y sigue guardada al volver a entrar.
+  await filas.getByRole('link').click();
+  await expect(page.getByText(/^Guardada\. Os avisamos por correo el .+ y el .+\.$/)).toBeVisible();
+  for (const width of ANCHOS) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await defectos(page), `la ficha a ${width} px`).toEqual([]);
+  }
+  await accesible(page);
+  await page.reload();
+  await page.getByRole('button', { name: 'Quitar de guardadas' }).click();
+  await expect(page.getByRole('button', { name: 'Guardar y avisarme' })).toBeVisible();
+  await page.getByRole('link', { name: 'Todas las licitaciones' }).click();
+  await expect(page.getByRole('button', { name: 'Guardadas 0' })).toBeVisible();
+  expect(errores).toEqual([]);
+
+  // Dos pulsaciones seguidas y un cambio de pantalla con la red lenta: no se pierde ninguna.
+  await page.route('**/zona/licitaciones/**', async (r) => {
+    if (r.request().method() === 'PUT') await new Promise((bien) => setTimeout(bien, 400));
+    await r.continue();
+  });
+  for (const n of [0, 1])
+    await filas
+      .nth(n)
+      .getByRole('button', { name: /^Guardar:/ })
+      .click();
+  await filas.nth(1).getByRole('link').click();
+  await expect(page.getByText(/^Guardada\./)).toBeVisible();
+  await page.getByRole('link', { name: 'Todas las licitaciones' }).click();
+  await expect(page.getByRole('button', { name: 'Guardadas 2' })).toBeVisible();
+
+  // Si falla, se dice cuál y no se queda marcada.
+  await page.route('**/zona/licitaciones/**', (r) => (r.request().method() === 'PUT' ? r.abort() : r.continue()));
+  await filas
+    .nth(2)
+    .getByRole('button', { name: /^Guardar:/ })
+    .click();
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('No se ha podido guardar «');
+  await expect(filas.nth(2).getByRole('button', { name: /^Guardar:/ })).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('un acuerdo que no convence se cancela antes de empezar', async ({ browser }) => {

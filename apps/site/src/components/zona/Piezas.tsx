@@ -26,6 +26,7 @@ const TRAZOS = {
   edificio: 'M5 21V4h9v17M14 9h5v12M3 21h18M8 8h3M8 12h3M8 16h3',
   micro: 'M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3zM6 11a6 6 0 0012 0M12 17v4M9 21h6',
   clip: 'M19 11l-7.5 7.5a4.5 4.5 0 01-6.4-6.4l8-8a3 3 0 014.3 4.3l-8 8a1.5 1.5 0 01-2.2-2.2L14.5 7',
+  guardar: 'M7 4h10v16l-5-4-5 4z',
   candado: 'M6 11h12v9H6zM9 11V8a3 3 0 016 0v3',
 } as const;
 export type NombreIcono = keyof typeof TRAZOS;

@@ -3,6 +3,7 @@ import type {
   ConexionZona,
   DatosEmpresa,
   FichaLicitacion,
+  GuardadasZona,
   IdeasZona,
   InicioZona,
   ListaLicitaciones,
@@ -76,6 +77,9 @@ export interface ZonaApi {
   /** Las mismas de la web pública. */
   licitaciones(): Promise<ListaLicitaciones>;
   licitacion(ruta: string): Promise<FichaLicitacion>;
+  /** Las que ha guardado la empresa. */
+  guardadas(): Promise<GuardadasZona>;
+  guardar(ruta: string, si: boolean): Promise<GuardadasZona>;
 }
 
 const BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '');
@@ -176,6 +180,8 @@ export const zonaApi: ZonaApi = {
   actuar: (id, version, accion) => pedir('POST', `/proyectos/${encodeURIComponent(id)}/acciones`, { version, accion }),
   licitaciones: () => pedir('GET', '', undefined, '/licitaciones'),
   licitacion: (ruta) => pedir('GET', `/${encodeURIComponent(ruta)}`, undefined, '/licitaciones'),
+  guardadas: () => pedir('GET', '/licitaciones'),
+  guardar: (ruta, si) => pedir(si ? 'PUT' : 'DELETE', `/licitaciones/${encodeURIComponent(ruta)}`),
 };
 
 export const pedirAlta = (s: SolicitudAlta) => pedir<unknown>('POST', '/altas', s, '');

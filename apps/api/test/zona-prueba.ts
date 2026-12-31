@@ -9,6 +9,7 @@ import { crearRetosApp } from '../src/main-retos';
 import { RetosConfigSchema } from '../src/retos/config';
 import type { Aviso } from '../src/retos/correo';
 import { AvisosService } from '../src/zona/avisos.service';
+import { GuardadasService } from '../src/zona/guardadas.service';
 
 const CLAVE = 'clave-de-prueba-larga';
 export type Metodo = 'GET' | 'POST' | 'PUT' | 'DELETE';
@@ -65,6 +66,7 @@ export async function abrirZona(url: string, nombre: string, variables: Record<s
   };
   return {
     db,
+    guardadas: app.get(GuardadasService),
     pide,
     landu,
     /** Lo que ha llegado desde la última vez, como `destinatario: asunto`. */

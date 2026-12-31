@@ -19,4 +19,5 @@ export * from './domains/plataforma/idea.js';
 export * from './domains/licitaciones/clasificar.js';
 export * from './domains/licitaciones/licitacion.js';
 export * from './domains/licitaciones/encaje.js';
+export * from './domains/licitaciones/guardadas.js';
 export * from './domains/licitaciones/seleccion.js';

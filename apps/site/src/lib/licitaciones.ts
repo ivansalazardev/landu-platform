@@ -75,7 +75,7 @@ export function filtrar(lista: ResumenLicitacion[], f: Filtro, ahora: string): R
       (!f.tecnologia || l.tecnologia === f.tecnologia) &&
       (!f.zona || l.zona === f.zona) &&
       (!f.importe || (l.importe !== null && l.importe <= Number(f.importe))) &&
-      (!f.dias || falta(l.cierra, ahora) <= Number(f.dias) * DIA)
+      (!f.dias || (falta(l.cierra, ahora) > 0 && falta(l.cierra, ahora) <= Number(f.dias) * DIA))
     );
   });
 }

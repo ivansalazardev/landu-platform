@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  avisoQueToca,
+  avisosQueFaltan,
+  cierraPronto,
   componer,
   esTecnologica,
   instanteMadrid,
@@ -217,4 +220,32 @@ test('a un proveedor se le enseñan las licitaciones que tienen que ver con lo q
   assert.deepEqual(para('C++ (embebido)'), []);
   assert.deepEqual(licitacionesPara(lista, null), []);
   assert.deepEqual(para(), []);
+});
+
+test('de una guardada se avisa a los 7 y a los 2 días de que cierre, una vez cada uno', () => {
+  const dia = (n: number, hora = '12:00') => new Date(`2027-01-${String(n).padStart(2, '0')}T${hora}:00Z`);
+  const cierra = dia(20).toISOString();
+  const toca = (guardada: Date, avisada: Date | null, ahora: Date, hasta = cierra) =>
+    avisoQueToca({ cierra: hasta, guardadaAt: guardada, avisadaAt: avisada }, ahora)?.getTime();
+  assert.deepEqual(avisosQueFaltan(cierra, dia(1)), [dia(13), dia(18)]);
+  assert.deepEqual(avisosQueFaltan(cierra, dia(14)), [dia(18)]);
+  assert.deepEqual(avisosQueFaltan(cierra, dia(19)), []);
+
+  assert.equal(toca(dia(1), null, dia(13, '11:59')), undefined);
+  assert.equal(toca(dia(1), null, dia(13)), dia(13).getTime());
+  assert.equal(toca(dia(1), dia(13, '12:03'), dia(17)), undefined);
+  assert.equal(toca(dia(1), dia(13, '12:03'), dia(18)), dia(18).getTime());
+  // Si el servicio ha estado parado, sale uno solo: el último.
+  assert.equal(toca(dia(1), null, dia(19)), dia(18).getTime());
+  // Guardada ya en la última semana: el primero sobra. Cerrada o sin plazo: ninguno.
+  assert.equal(toca(dia(14), null, dia(15)), undefined);
+  assert.equal(toca(dia(14), null, dia(18)), dia(18).getTime());
+  assert.equal(toca(dia(1), null, dia(20)), undefined);
+  assert.equal(toca(dia(1), null, dia(20), ''), undefined);
+  // Con el plazo ampliado se vuelve a avisar.
+  assert.equal(toca(dia(1), dia(18), dia(24), dia(30).toISOString()), dia(23).getTime());
+
+  assert.equal(cierraPronto(cierra, dia(12)), false);
+  assert.equal(cierraPronto(cierra, dia(13)), true);
+  assert.equal(cierraPronto(cierra, dia(20)), false);
 });

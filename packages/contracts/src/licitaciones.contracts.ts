@@ -1,4 +1,4 @@
-import type { Licitacion, ResumenLicitacion } from '@landu/core';
+import type { Licitacion, ResumenLicitacion, SituacionLicitacion } from '@landu/core';
 
 export interface ListaLicitaciones {
   /** Solo las que admiten ofertas. */
@@ -11,4 +11,10 @@ export interface ListaLicitaciones {
 export interface FichaLicitacion {
   licitacion: Licitacion;
   parecidas: ResumenLicitacion[];
+}
+/** Las que ha guardado un proveedor. Siguen ahí al cerrarse, para saber en qué quedaron. */
+export interface GuardadasZona {
+  guardadas: { licitacion: ResumenLicitacion; situacion: SituacionLicitacion; avisos: string[] }[];
+  /** `false`: no hay a quién escribir, así que no se promete ningún correo. */
+  porCorreo: boolean;
 }

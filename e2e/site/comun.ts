@@ -61,8 +61,9 @@ export async function entrarEnZona(
   pide: Awaited<ReturnType<typeof landu>>['pide'],
   empresa: string,
   persona: string,
+  correo = '',
 ): Promise<Page> {
-  const { enlace } = await pide(`/empresas/${empresa}/accesos`, { persona });
+  const { enlace } = await pide(`/empresas/${empresa}/accesos`, { persona, correo });
   const page = await (await browser.newContext({ reducedMotion: 'reduce' })).newPage();
   await page.goto(`/entrar#${enlace}`);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
