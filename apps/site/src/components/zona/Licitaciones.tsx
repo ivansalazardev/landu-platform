@@ -19,7 +19,7 @@ import { cuantos } from '@/lib/zona-textos';
 import { FichaLicitacion } from '../FichaLicitacion';
 import { Titular } from './Ayuda';
 import { Ir } from './contexto';
-import { BotonGuardar, GuardarFicha, QUE_PASO, type Guardado } from './Guardar';
+import { BotonGuardar, FalloAlGuardar, GuardarFicha, QUE_PASO, type Guardado } from './Guardar';
 import { Marca, Vacio } from './Piezas';
 
 const DE_UNA_VEZ = 20;
@@ -82,8 +82,10 @@ export function Licitaciones({
   const listas: Record<Vista, ResumenLicitacion[]> = {
     tuyas: tuyas.map((x) => x.l),
     todas: abiertas,
-    guardadas: guardadas.map((g) => g.licitacion),
+    // Al filtrar por plazo solo tienen sentido las que siguen abiertas.
+    guardadas: guardadas.filter((g) => !filtro.dias || g.situacion === 'abierta').map((g) => g.licitacion),
   };
+  const cuantasHay = { tuyas: tuyas.length, todas: abiertas.length, guardadas: guardadas.length };
   const base = listas[vista];
   const halladas = filtrar(base, filtro, ahora.toISOString());
   const cambiar = (f: Filtro) => {
@@ -114,7 +116,7 @@ export function Licitaciones({
                 setCuantas(DE_UNA_VEZ);
               }}
             >
-              {nombre} <span>{listas[v].length}</span>
+              {nombre} {v === 'guardadas' && !guardado.guardadas ? null : <span>{cuantasHay[v]}</span>}
             </button>
           ))}
         </div>
@@ -151,11 +153,7 @@ export function Licitaciones({
       <p role="status" className="solo-lector">
         {cuantos(halladas.length, 'licitación', 'licitaciones')}
       </p>
-      {guardado.fallo ? (
-        <p className="aviso mal" role="alert">
-          {guardado.fallo}
-        </p>
-      ) : null}
+      <FalloAlGuardar guardado={guardado} />
       {halladas.length ? (
         <ul className="lista">
           {halladas.slice(0, cuantas).map((l) => (
@@ -164,8 +162,24 @@ export function Licitaciones({
         </ul>
       ) : (
         <Vacio>
-          {vista === 'guardadas' && !guardadas.length ? (
-            <>Guarda las que te interesen con el marcador que hay junto a cada una. Te avisamos antes de que cierren.</>
+          {vista === 'guardadas' && !guardado.guardadas ? (
+            guardado.sinLeer ? (
+              <>
+                No se han podido cargar.{' '}
+                <button type="button" className="enlace" onClick={guardado.leer}>
+                  Probar otra vez
+                </button>
+              </>
+            ) : (
+              'Buscando tus guardadas…'
+            )
+          ) : vista === 'guardadas' && !guardadas.length ? (
+            <>
+              Guarda las que te interesen con el marcador que hay junto a cada una.{' '}
+              {guardado.porCorreo
+                ? 'Te avisamos por correo antes de que cierren.'
+                : 'Las verás en «Inicio» la última semana.'}
+            </>
           ) : vista === 'tuyas' && !tuyas.length ? (
             <>
               Con <Ir a="perfil">lo que sabes hacer</Ir> te enseñamos aquí las que tienen que ver contigo.
@@ -296,6 +310,7 @@ export function LicitacionesParaTi({
         <h2>Licitaciones para ti</h2>
         <Ir a="licitaciones">Ver las {tuyas.length}</Ir>
       </div>
+      <FalloAlGuardar guardado={guardado} />
       <ul className="lista">
         {tuyas.slice(0, 3).map(({ l, por }) => (
           <Fila key={l.ruta} l={l} por={por} ahora={ahora} guardado={guardado} />

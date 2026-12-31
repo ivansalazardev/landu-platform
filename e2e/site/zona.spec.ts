@@ -301,6 +301,30 @@ test('un proveedor guarda licitaciones y sabe cuándo se le avisará', async ({ 
   await page.getByRole('link', { name: 'Todas las licitaciones' }).click();
   await expect(page.getByRole('button', { name: 'Guardadas 0' })).toBeVisible();
   expect(errores).toEqual([]);
+
+  // Dos pulsaciones seguidas y un cambio de pantalla con la red lenta: no se pierde ninguna.
+  await page.route('**/zona/licitaciones/**', async (r) => {
+    if (r.request().method() === 'PUT') await new Promise((bien) => setTimeout(bien, 400));
+    await r.continue();
+  });
+  for (const n of [0, 1])
+    await filas
+      .nth(n)
+      .getByRole('button', { name: /^Guardar:/ })
+      .click();
+  await filas.nth(1).getByRole('link').click();
+  await expect(page.getByText(/^Guardada\./)).toBeVisible();
+  await page.getByRole('link', { name: 'Todas las licitaciones' }).click();
+  await expect(page.getByRole('button', { name: 'Guardadas 2' })).toBeVisible();
+
+  // Si falla, se dice cuál y no se queda marcada.
+  await page.route('**/zona/licitaciones/**', (r) => (r.request().method() === 'PUT' ? r.abort() : r.continue()));
+  await filas
+    .nth(2)
+    .getByRole('button', { name: /^Guardar:/ })
+    .click();
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('No se ha podido guardar «');
+  await expect(filas.nth(2).getByRole('button', { name: /^Guardar:/ })).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('un acuerdo que no convence se cancela antes de empezar', async ({ browser }) => {

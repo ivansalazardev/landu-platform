@@ -1,6 +1,6 @@
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { GuardadasZona, Yo } from '@landu/contracts';
-import { AVISAR_DIAS, avisoQueToca, avisosQueFaltan, resumirLicitacion } from '@landu/core';
+import { AVISAR_DIAS, avisoQueToca, avisosQueFaltan, resumirLicitacion, type Licitacion } from '@landu/core';
 import type { DbConnection } from '@landu/db';
 import { LicitacionesService } from '../licitaciones/licitaciones.service';
 import { DB } from '../retos/retos.service';
@@ -9,6 +9,8 @@ import { AvisosService } from './avisos.service';
 import { transaccion } from './transaccion';
 
 const MAX = 200;
+/** El anuncio puede quedarse sin plazo: esas van al final. */
+const cierre = (l: Licitacion) => (l.cierra ? Date.parse(l.cierra) : 0);
 
 interface Fila {
   empresa_id: string;
@@ -39,7 +41,7 @@ export class GuardadasService {
         rows.map((r) => r.ruta),
         ahora,
       )
-    ).sort((a, b) => Date.parse(a.cierra) - Date.parse(b.cierra));
+    ).sort((a, b) => cierre(a) - cierre(b));
     const abiertas = todas.filter((l) => l.situacion === 'abierta');
     const cerradas = todas.filter((l) => l.situacion !== 'abierta').reverse();
     return {
@@ -60,16 +62,18 @@ export class GuardadasService {
     if (!l) throw new NotFoundException();
     if (l.situacion !== 'abierta')
       throw new ConflictException('Ya no admite ofertas, así que no hay plazo que vigilar.');
-    const { rows } = await this.db.pool.query<{ n: number }>(
-      `WITH nueva AS (
-         INSERT INTO licitaciones_guardadas (empresa_id, ruta)
-         SELECT $1, $2 WHERE (SELECT count(*) FROM licitaciones_guardadas WHERE empresa_id = $1) < ${MAX}
-         ON CONFLICT DO NOTHING RETURNING 1
-       ) SELECT (SELECT count(*) FROM nueva)::int
-              + (SELECT count(*) FROM licitaciones_guardadas WHERE empresa_id = $1 AND ruta = $2)::int AS n`,
+    await this.db.pool.query(
+      `INSERT INTO licitaciones_guardadas (empresa_id, ruta)
+       SELECT $1, $2 WHERE (SELECT count(*) FROM licitaciones_guardadas WHERE empresa_id = $1) < ${MAX}
+       ON CONFLICT DO NOTHING`,
       [yo.empresaId, ruta],
     );
-    if (!rows[0]!.n) throw new ConflictException(`Ya tienes ${MAX} guardadas. Quita alguna para guardar otra.`);
+    // Aparte: así también ve la que otra persona estuviera guardando a la vez.
+    const { rowCount } = await this.db.pool.query(
+      'SELECT 1 FROM licitaciones_guardadas WHERE empresa_id = $1 AND ruta = $2',
+      [yo.empresaId, ruta],
+    );
+    if (!rowCount) throw new ConflictException(`Ya tienes ${MAX} guardadas. Quita alguna para guardar otra.`);
     return this.lista(yo);
   }
 

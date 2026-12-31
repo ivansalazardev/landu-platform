@@ -65,8 +65,13 @@ test('guardar una licitación y recibir el aviso antes de que cierre, contra Pos
     assert.deepEqual(await ver(), { guardadas: [], porCorreo: true });
 
     // Guardar dos veces no la duplica. Las ve toda la empresa y nadie más. La que antes cierra va delante.
-    await marta('PUT', '/licitaciones/erp-inventado-1');
-    await marta('PUT', '/licitaciones/erp-inventado-1');
+    const aLaVez = await Promise.all(
+      [marta, luis, marta, luis].map((quien) => quien('PUT', '/licitaciones/erp-inventado-1')),
+    );
+    assert.deepEqual(
+      aLaVez.map((r) => r.estado),
+      [200, 200, 200, 200],
+    );
     const g = lista(await marta('PUT', '/licitaciones/web-inventada-2'));
     assert.deepEqual(rutas(g), ['web-inventada-2', 'erp-inventado-1']);
     assert.deepEqual(
