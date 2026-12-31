@@ -57,6 +57,24 @@ test('las ayudas solo para industria no se sugieren a otros sectores', () => {
   assert.match(nombres(''), /BidaIA/);
 });
 
+test('las ayudas solo para comercio no se sugieren a la industria', () => {
+  const nombres = (sector: string) =>
+    ayudasPara('Badajoz', sector, '2026-12-31')
+      .map((a) => a.nombre)
+      .join();
+  assert.match(nombres('comercio'), /comercio minorista/);
+  assert.match(nombres(''), /comercio minorista/);
+  assert.doesNotMatch(nombres('industria'), /comercio minorista/);
+});
+
+test('Andalucía, Asturias, Canarias, Extremadura, Murcia y Castilla y León tienen ayudas propias', () => {
+  const propias = ['Sevilla', 'Asturias', 'Las Palmas', 'Cáceres', 'Murcia', 'Soria'];
+  for (const p of propias) {
+    const nacionales = ayudasPara('', '', '2026-12-31').length;
+    assert.ok(ayudasPara(p, '', '2026-12-31').length > nacionales, p);
+  }
+});
+
 test('cada ayuda es válida para la hoja y lleva la marca si no está confirmada', () => {
   for (const a of AYUDAS) {
     for (const p of a.provincias) assert.ok((PROVINCIAS as readonly string[]).includes(p), p);

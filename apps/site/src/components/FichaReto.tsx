@@ -365,10 +365,10 @@ Un saludo.`;
           ))}
           {rev.ayudas.length < 10 ? (
             <div className="sugeridas">
-              {sugeridas.map(({ confirmada, soloIndustria, ...a }) => (
+              {sugeridas.map(({ confirmada, soloSector, ...a }) => (
                 <button type="button" key={a.nombre} onClick={() => poner({ ayudas: [...rev.ayudas, a] })}>
                   Añadir {a.nombre}
-                  {soloIndustria ? ' (solo industria)' : ''}
+                  {soloSector ? ` (solo ${soloSector})` : ''}
                   {confirmada ? '' : ' (sin confirmar)'}
                 </button>
               ))}

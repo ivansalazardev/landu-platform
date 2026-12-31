@@ -58,12 +58,9 @@ export function Ayudas({ empresa }: { empresa: DatosEmpresa | null }) {
           ))}
         </ul>
       ) : (
-        <Vacio>No tenemos ninguna abierta con esos datos.</Vacio>
+        <Vacio>No tenemos ninguna con esos datos.</Vacio>
       )}
-      <p className="nota-pie">
-        Sin revisar: Andalucía, Asturias, Canarias, Extremadura y Murcia. En parte: Castilla y León. Manda la
-        convocatoria oficial.
-      </p>
+      <p className="nota-pie">Algunas no se pueden pedir ahora: lo dice cada una. Manda la convocatoria oficial.</p>
     </>
   );
 }
