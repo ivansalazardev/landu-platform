@@ -40,7 +40,10 @@ test('se revisa todo el contenido y se avisa si el antivirus está sin actualiza
     const a = new Antivirus(falso.url);
     // Un trozo vacío en medio no esconde lo que viene detrás.
     const partes = [Buffer.from('hola'), Buffer.alloc(0), Buffer.from(EICAR)];
-    await assert.rejects(a.revisar(() => Readable.from(partes)), /algo peligroso/);
+    await assert.rejects(
+      a.revisar(() => Readable.from(partes)),
+      /algo peligroso/,
+    );
     assert.equal(falso.recibidos[0]!.toString(), `hola${EICAR}`);
     const grande = Buffer.alloc(3 * 1024 * 1024, 7);
     await a.revisar(() => Readable.from([grande]));
