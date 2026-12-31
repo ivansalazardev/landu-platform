@@ -15,5 +15,7 @@ variable "dominios" {
   type = map(object({
     zona        = string
     direcciones = list(string)
+    # Los que ya tenía el dominio, sobre todo los del correo. El nombre va sin el dominio; vacío, el propio dominio.
+    registros = optional(list(object({ nombre = string, tipo = string, valores = list(string) })), [])
   }))
 }

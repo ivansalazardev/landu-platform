@@ -38,10 +38,15 @@ output "servidores_de_nombres" {
   value = { for nombre, zona in aws_route53_zone.plataforma : nombre => zona.name_servers }
 }
 
+output "limite_permisos_arn" {
+  value = "arn:aws:iam::${data.aws_caller_identity.cuenta.account_id}:policy/plataformas-limite"
+}
+
 output "registros" {
   description = "Lo que comprueban las pruebas."
   value = {
     validacion  = { for direccion, r in aws_route53_record.validacion : direccion => r.name }
     direcciones = [for r in aws_route53_record.direccion : r.name]
+    propios     = { for clave, r in aws_route53_record.propio : clave => { nombre = r.name, valores = r.records } }
   }
 }

@@ -4,6 +4,10 @@ mock_provider "aws" {
     defaults = { names = ["zona-a", "zona-b", "zona-c"] }
   }
 
+  mock_data "aws_caller_identity" {
+    defaults = { account_id = "123456789012" }
+  }
+
   mock_resource "aws_lb" {
     defaults = {
       arn        = "arn:aws:elasticloadbalancing:eu-south-2:123456789012:loadbalancer/app/prueba/1"
@@ -215,5 +219,56 @@ run "los_audios_solo_se_mandan_a_la_region_elegida" {
   assert {
     condition     = keys(module.landu.revision.permisos) == ["api"] && contains(keys(module.landu.revision.secretos.api), "ANTHROPIC_API_KEY")
     error_message = "Los audios necesitan también la clave del asistente, y nada en la web."
+  }
+}
+
+run "el_correo_del_dominio_se_conserva" {
+  command = apply
+
+  variables {
+    landu = {
+      dominio     = "ejemplo.es"
+      dominio_api = "api.ejemplo.es"
+      registros = [
+        { nombre = "", tipo = "MX", valores = ["0 mx1.correo.example", "0 mx2.correo.example"] },
+        { nombre = "firma._domainkey", tipo = "TXT", valores = [join("", [for i in range(400) : "a"])] },
+      ]
+    }
+  }
+
+  assert {
+    condition = module.compartido.registros.propios["landu MX "] == {
+      nombre  = "ejemplo.es"
+      valores = toset(["0 mx1.correo.example", "0 mx2.correo.example"])
+    }
+    error_message = "Los servidores de correo van en el propio dominio."
+  }
+
+  assert {
+    condition = (
+      module.compartido.registros.propios["landu TXT firma._domainkey"].nombre == "firma._domainkey.ejemplo.es" &&
+      [for t in split("\"\"", one(module.compartido.registros.propios["landu TXT firma._domainkey"].valores)) : length(t)] == [255, 145]
+    )
+    error_message = "La firma del correo se parte en trozos de 255 letras como mucho, sin perder ninguna."
+  }
+}
+
+run "ningun_permiso_pasa_del_limite" {
+  command = apply
+
+  variables {
+    landu = {
+      dominio     = "ejemplo.es"
+      dominio_api = "api.ejemplo.es"
+      asistente   = { region_voz = "eu-central-1" }
+    }
+  }
+
+  assert {
+    condition = alltrue([
+      for r in module.landu.revision.roles :
+      r.path == "/plataformas/" && r.permissions_boundary == "arn:aws:iam::123456789012:policy/plataformas-limite"
+    ])
+    error_message = "acceso.yml solo deja crear permisos con ese límite y en esa ruta."
   }
 }

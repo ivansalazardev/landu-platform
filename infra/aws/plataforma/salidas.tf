@@ -14,6 +14,7 @@ output "revision" {
     copias_archivos   = aws_efs_backup_policy.archivos
     entrada_archivos  = aws_vpc_security_group_ingress_rule.archivos
     permisos          = aws_iam_role_policy.programa
+    roles             = merge(aws_iam_role.arranque, aws_iam_role.programa)
     tareas            = aws_ecs_task_definition.servicio
   }
   sensitive = true

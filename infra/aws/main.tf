@@ -9,6 +9,7 @@ module "compartido" {
     landu = {
       zona        = var.landu.dominio
       direcciones = [var.landu.dominio, var.landu.dominio_api]
+      registros   = var.landu.registros
     }
   }
 }

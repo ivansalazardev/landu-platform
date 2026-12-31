@@ -40,3 +40,20 @@ resource "aws_route53_record" "direccion" {
     evaluate_target_health = false
   }
 }
+
+resource "aws_route53_record" "propio" {
+  for_each = merge([
+    for nombre, d in var.dominios : {
+      for r in d.registros : "${nombre} ${r.tipo} ${r.nombre}" => merge(r, { plataforma = nombre, zona = d.zona })
+    }
+  ]...)
+
+  zone_id = aws_route53_zone.plataforma[each.value.plataforma].zone_id
+  name    = trimprefix("${each.value.nombre}.${each.value.zona}", ".")
+  type    = each.value.tipo
+  ttl     = 300
+  # Un texto de más de 255 letras, como la firma del correo, se manda en trozos.
+  records = [
+    for v in each.value.valores : each.value.tipo == "TXT" ? join("\"\"", regexall(".{1,255}", v)) : v
+  ]
+}

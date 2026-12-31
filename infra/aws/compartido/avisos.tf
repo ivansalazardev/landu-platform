@@ -1,3 +1,5 @@
+data "aws_caller_identity" "cuenta" {}
+
 resource "aws_ecs_cluster" "plataformas" {
   name = "plataformas"
 }

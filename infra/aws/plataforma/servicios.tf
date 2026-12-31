@@ -104,7 +104,9 @@ locals {
 resource "aws_iam_role" "arranque" {
   for_each = var.servicios
 
-  name = "${var.nombre}-${each.key}-arranque"
+  name                 = "${var.nombre}-${each.key}-arranque"
+  path                 = "/plataformas/"
+  permissions_boundary = var.compartido.limite_permisos_arn
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
@@ -141,8 +143,10 @@ resource "aws_iam_role_policy" "secretos" {
 resource "aws_iam_role" "programa" {
   for_each = { for nombre, s in var.servicios : nombre => s if length(s.permisos) > 0 }
 
-  name               = "${var.nombre}-${each.key}-programa"
-  assume_role_policy = aws_iam_role.arranque[each.key].assume_role_policy
+  name                 = "${var.nombre}-${each.key}-programa"
+  path                 = "/plataformas/"
+  permissions_boundary = var.compartido.limite_permisos_arn
+  assume_role_policy   = aws_iam_role.arranque[each.key].assume_role_policy
 }
 
 resource "aws_iam_role_policy" "programa" {

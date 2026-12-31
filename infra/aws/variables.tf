@@ -20,6 +20,8 @@ variable "landu" {
   type = object({
     dominio     = string
     dominio_api = string
+    # Los que ya tiene el dominio, sobre todo los del correo. Si falta alguno, deja de funcionar al mover el dominio.
+    registros = optional(list(object({ nombre = string, tipo = string, valores = list(string) })), [])
     # Etiqueta de las imágenes. Sin ella se crea todo, pero no arranca nada.
     version = optional(string)
     # Hasta que se rellene el secreto SMTP_URL, dejarlo vacío.

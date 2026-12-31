@@ -23,6 +23,8 @@ variable "compartido" {
     balanceador_sg     = string
     balanceador_sufijo = string
     alertas_arn        = string
+    # Lo máximo que puede llegar a hacer cualquier permiso de aquí. Lo crea acceso.yml.
+    limite_permisos_arn = string
   })
 }
 
