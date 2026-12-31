@@ -12,6 +12,7 @@ export function Ayudas({ empresa }: { empresa: DatosEmpresa | null }) {
     () => ayudasPara(provincia, sector, new Date().toISOString().slice(0, 10)),
     [provincia, sector],
   );
+  const cerradas = lista.filter((a) => a.aviso === 'cerrada').length;
   return (
     <>
       <h1>Ayudas</h1>
@@ -40,13 +41,17 @@ export function Ayudas({ empresa }: { empresa: DatosEmpresa | null }) {
           </select>
         </div>
       </div>
-      <p role="status">{cuantos(lista.length, 'ayuda', 'ayudas')}</p>
+      <p role="status">
+        {cuantos(lista.length - cerradas, 'ayuda', 'ayudas')}
+        {cerradas ? ` y ${cuantos(cerradas, 'cerrada', 'cerradas')} por ahora` : ''}
+      </p>
       {lista.length ? (
         <ul className="tramites">
           {lista.map((a) => (
             <li key={a.nombre}>
               <span className="fila">
                 <b className="titulo">{a.nombre}</b>
+                {a.aviso === 'cerrada' ? <Marca tono="ojo">Cerrada</Marca> : null}
                 <Marca tono={a.confirmada ? 'bien' : 'ojo'}>{a.confirmada ? 'Fuente oficial' : 'Sin confirmar'}</Marca>
               </span>
               <p>{a.nota.replace(` ${SIN_CONFIRMAR}`, '')}</p>
@@ -58,12 +63,9 @@ export function Ayudas({ empresa }: { empresa: DatosEmpresa | null }) {
           ))}
         </ul>
       ) : (
-        <Vacio>No tenemos ninguna abierta con esos datos.</Vacio>
+        <Vacio>No tenemos ninguna con esos datos.</Vacio>
       )}
-      <p className="nota-pie">
-        Sin revisar: Andalucía, Asturias, Canarias, Extremadura y Murcia. En parte: Castilla y León. Manda la
-        convocatoria oficial.
-      </p>
+      <p className="nota-pie">Manda la convocatoria oficial.</p>
     </>
   );
 }

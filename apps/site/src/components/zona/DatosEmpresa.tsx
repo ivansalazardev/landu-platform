@@ -22,7 +22,9 @@ export function DatosEmpresa({
   const [d, setD] = useState<Datos>(datos ?? { sector: '', provincia: '' });
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState('');
-  const ayudas = ayudasPara(d.provincia, d.sector, new Date().toISOString().slice(0, 10)).length;
+  const ayudas = ayudasPara(d.provincia, d.sector, new Date().toISOString().slice(0, 10)).filter(
+    (a) => a.aviso !== 'cerrada',
+  ).length;
   return (
     <section aria-label="Tu empresa" className="caso">
       <div className="fila">
