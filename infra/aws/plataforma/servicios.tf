@@ -9,6 +9,14 @@ resource "aws_ecr_repository" "imagen" {
   }
 }
 
+# Copia propia de la imagen de otros: si Docker Hub falla o pone límites, el servicio arranca igual.
+resource "aws_ecr_repository" "auxiliar" {
+  for_each = { for nombre, s in var.servicios : nombre => s.auxiliar if s.auxiliar != null }
+
+  name                 = "${var.nombre}/${each.value.nombre}"
+  image_tag_mutability = "IMMUTABLE"
+}
+
 resource "aws_ecr_lifecycle_policy" "imagen" {
   for_each = var.servicios
 
@@ -198,7 +206,7 @@ resource "aws_ecs_task_definition" "servicio" {
     }
   }
 
-  container_definitions = jsonencode([{
+  container_definitions = jsonencode(concat([{
     name         = each.key
     image        = "${aws_ecr_repository.imagen[each.key].repository_url}:${coalesce(var.version_, "pendiente")}"
     essential    = true
@@ -214,7 +222,22 @@ resource "aws_ecs_task_definition" "servicio" {
         awslogs-stream-prefix = "app"
       }
     }
-  }])
+    }], each.value.auxiliar == null ? [] : [{
+    name          = each.value.auxiliar.nombre
+    image         = "${aws_ecr_repository.auxiliar[each.key].repository_url}:${each.value.auxiliar.version}"
+    essential     = false
+    memory        = each.value.auxiliar.memoria
+    restartPolicy = { enabled = true }
+    environment   = [for clave, valor in each.value.auxiliar.variables : { name = clave, value = valor }]
+    logConfiguration = {
+      logDriver = "awslogs"
+      options = {
+        awslogs-group         = aws_cloudwatch_log_group.servicio[each.key].name
+        awslogs-region        = var.region
+        awslogs-stream-prefix = each.value.auxiliar.nombre
+      }
+    }
+  }]))
 }
 
 # Una sola copia de cada uno: el límite de intentos se lleva en memoria. Al publicar, la nueva tiene que

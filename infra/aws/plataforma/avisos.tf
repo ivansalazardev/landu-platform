@@ -34,3 +34,40 @@ resource "aws_cloudwatch_metric_alarm" "disco" {
     DBInstanceIdentifier = aws_db_instance.bd.identifier
   }
 }
+
+locals {
+  textos = merge([
+    for nombre, s in var.servicios : {
+      for clave, texto in s.avisar_si_escribe : clave => { servicio = nombre, texto = texto }
+    }
+  ]...)
+}
+
+resource "aws_cloudwatch_log_metric_filter" "texto" {
+  for_each = local.textos
+
+  name           = "${var.nombre}-${each.key}"
+  log_group_name = aws_cloudwatch_log_group.servicio[each.value.servicio].name
+  pattern        = "\"${each.value.texto}\""
+
+  metric_transformation {
+    name      = each.key
+    namespace = "plataformas/${var.nombre}"
+    value     = "1"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "texto" {
+  for_each = local.textos
+
+  alarm_name          = "${var.nombre}-${each.key}"
+  namespace           = "plataformas/${var.nombre}"
+  metric_name         = aws_cloudwatch_log_metric_filter.texto[each.key].metric_transformation[0].name
+  statistic           = "Sum"
+  comparison_operator = "GreaterThanThreshold"
+  threshold           = 0
+  period              = 300
+  evaluation_periods  = 1
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.compartido.alertas_arn]
+}

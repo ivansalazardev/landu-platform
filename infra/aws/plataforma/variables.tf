@@ -48,6 +48,15 @@ variable "servicios" {
     permisos = optional(list(object({ accion = string, region = string })), [])
     # Carpeta que se conserva al cambiar de versión. Como mucho, un servicio por plataforma.
     archivos = optional(string)
+    # Otro programa que corre a su lado y solo él puede usar. Si se cae, vuelve a arrancar sin tirar el servicio.
+    auxiliar = optional(object({
+      nombre    = string
+      version   = string
+      memoria   = number
+      variables = optional(map(string), {})
+    }))
+    # Textos de sus registros que mandan una alerta.
+    avisar_si_escribe = optional(map(string), {})
   }))
 }
 

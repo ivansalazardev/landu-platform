@@ -46,7 +46,8 @@ Crear recursos cuesta dinero desde el primer día. `ejemplo.tfvars` se copia a `
 3. `terraform apply -var-file=landu.tfvars`. Crea todo, certificados incluidos, sin arrancar nada: aún no hay
    imágenes. Confirmar el correo de alertas.
 4. Construir las imágenes para ARM (`--platform linux/arm64`), con una etiqueta nueva en cada versión, y subirlas a
-   las direcciones de `imagenes_landu`.
+   las direcciones de `imagenes_landu`. Copiar también allí, una vez, el antivirus `clamav/clamav-debian:1.5` para ARM
+   con la etiqueta `1.5`.
 5. Poner esa etiqueta en `version` y volver a aplicar.
 
 La clave del panel se genera sola: se lee en Secrets Manager, `landu/PANEL_CLAVE`. Para activar el correo, primero se

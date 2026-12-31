@@ -272,3 +272,37 @@ run "ningun_permiso_pasa_del_limite" {
     error_message = "acceso.yml solo deja crear permisos con ese límite y en esa ruta."
   }
 }
+
+run "el_antivirus_corre_junto_al_servicio_y_nadie_mas_llega" {
+  command = apply
+
+  assert {
+    condition = [
+      for c in jsondecode(module.landu.revision.tareas["api"].container_definitions) : [c.name, c.essential]
+    ] == [["api", true], ["antivirus", false]]
+    error_message = "El antivirus va en la tarea del servicio, y si se cae no lo tira."
+  }
+
+  assert {
+    condition     = length(jsondecode(module.landu.revision.tareas["web"].container_definitions)) == 1
+    error_message = "La web no lleva antivirus."
+  }
+
+  assert {
+    condition     = [for n, r in module.landu.revision.entrada_servicios : r.to_port if n == "api"] == [4000]
+    error_message = "Desde fuera de la tarea solo se abre el puerto del servicio, no el del antivirus."
+  }
+
+  assert {
+    condition = (
+      tonumber(module.landu.revision.tareas["api"].memory) -
+      jsondecode(module.landu.revision.tareas["api"].container_definitions)[1].memory >= 2048
+    )
+    error_message = "Al servicio le tienen que quedar 2 GB después del antivirus."
+  }
+
+  assert {
+    condition     = toset(keys(module.landu.revision.alertas_de_texto)) == toset(["antivirus-viejo", "archivo-sin-revisar"])
+    error_message = "Hay que enterarse si el antivirus se queda viejo o no puede revisar algo."
+  }
+}

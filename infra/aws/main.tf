@@ -46,6 +46,8 @@ module "landu" {
           LICITACIONES_CARGA = "true"
           SERVICIO_URL       = "https://${var.landu.dominio_api}"
           ARCHIVOS_DIR       = "/archivos"
+          # En la misma tarea: nadie más llega a él, que no tiene clave ni cifrado.
+          ANTIVIRUS_URL = "tcp://127.0.0.1:3310"
         },
         var.landu.correo == null ? {} : {
           AVISOS_DE   = var.landu.correo.de
@@ -62,9 +64,31 @@ module "landu" {
         { accion = "transcribe:TranscribeAudio", region = local.region_voz },
       ]
       # Lee los documentos que adjuntan los clientes en procesos aparte.
-      memoria       = 2048
+      # De la memoria, 3 GB son del antivirus.
+      cpu           = 1024
+      memoria       = 5120
       base_de_datos = true
       archivos      = "/archivos"
+      auxiliar = {
+        nombre  = "antivirus"
+        version = "1.5"
+        memoria = 3072
+        # Las mismas que en infra/producto/compose.yml. Sin ellas rechaza los vídeos grandes y deja pasar lo que no
+        # puede abrir.
+        variables = {
+          CLAMD_CONF_StreamMaxLength          = "301M"
+          CLAMD_CONF_MaxFileSize              = "301M"
+          CLAMD_CONF_MaxScanTime              = "240000"
+          CLAMD_CONF_AlertExceedsMax          = "yes"
+          CLAMD_CONF_AlertEncrypted           = "yes"
+          CLAMD_CONF_ConcurrentDatabaseReload = "no"
+          CLAMD_CONF_MaxThreads               = "4"
+        }
+      }
+      avisar_si_escribe = {
+        antivirus-viejo     = "El antivirus lleva"
+        archivo-sin-revisar = "No se ha podido revisar un archivo"
+      }
     }
   }
 
