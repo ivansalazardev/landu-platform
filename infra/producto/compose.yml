@@ -23,6 +23,27 @@ services:
     image: axllent/mailpit:v1.27
     ports: ['127.0.0.1:8025:8025']
 
+  # Revisa los archivos que se suben. Baja las firmas nuevas una vez al día.
+  antivirus:
+    image: clamav/clamav-debian:1.5
+    environment:
+      # Un vídeo ocupa hasta 300 MB: si no cabe entero, no se puede revisar.
+      CLAMD_CONF_StreamMaxLength: 301M
+      CLAMD_CONF_MaxFileSize: 301M
+      CLAMD_CONF_MaxScanTime: '240000'
+      # Lo que no se puede revisar entero, o lleva contraseña, no se da por bueno.
+      CLAMD_CONF_AlertExceedsMax: 'yes'
+      CLAMD_CONF_AlertEncrypted: 'yes'
+      # Sin dos copias de las firmas en memoria al actualizarlas.
+      CLAMD_CONF_ConcurrentDatabaseReload: 'no'
+      CLAMD_CONF_MaxThreads: '4'
+    volumes:
+      - firmas:/var/lib/clamav
+    healthcheck:
+      test: ['CMD', 'clamdcheck.sh']
+      interval: 5s
+      retries: 60
+
   servicio:
     build: { context: ../.., dockerfile: infra/producto/Dockerfile, target: servicio }
     environment:
@@ -35,11 +56,13 @@ services:
       # Lee la fuente oficial de verdad. La primera vez descarga unos 500 MB y puede tardar una hora.
       LICITACIONES_CARGA: 'true'
       ARCHIVOS_DIR: /archivos
+      ANTIVIRUS_URL: tcp://antivirus:3310
     volumes:
       - archivos:/archivos
     ports: ['127.0.0.1:4000:4000']
     depends_on:
       db: { condition: service_healthy }
+      antivirus: { condition: service_healthy }
 
   web:
     build:
@@ -56,3 +79,4 @@ services:
 volumes:
   datos:
   archivos:
+  firmas:

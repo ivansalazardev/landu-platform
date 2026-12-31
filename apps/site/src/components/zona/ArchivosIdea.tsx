@@ -104,7 +104,7 @@ export function ArchivosIdea({
           </label>
           {subiendo ? (
             <p role="status" className="subiendo">
-              Subiendo {subiendo.nombre}
+              {subiendo.parte < 1 ? 'Subiendo' : 'Comprobando que es seguro:'} {subiendo.nombre}
               <progress max={1} value={subiendo.parte} aria-label={`Subiendo ${subiendo.nombre}`} />
             </p>
           ) : null}

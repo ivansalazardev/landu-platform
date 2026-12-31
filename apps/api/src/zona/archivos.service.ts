@@ -18,6 +18,7 @@ import { ARCHIVOS, ARCHIVOS_POR_IDEA, extension, faltaEnArchivo, type Yo } from 
 import type { Archivo } from '@landu/core';
 import type { Conexion, DbConnection } from '@landu/db';
 import { DB } from '../retos/retos.service';
+import { Antivirus } from './antivirus';
 import { agrupar } from './transaccion';
 
 export const CARPETA_ARCHIVOS = Symbol('CARPETA_ARCHIVOS');
@@ -68,6 +69,7 @@ export class ArchivosService implements OnModuleInit {
     @Inject(DB) private readonly db: DbConnection,
     @Inject(CARPETA_ARCHIVOS) private readonly carpeta: string | null,
     @Inject(BYTES_POR_EMPRESA) private readonly tope: number,
+    @Inject(Antivirus) private readonly antivirus: Antivirus,
   ) {}
 
   get encendido(): boolean {
@@ -174,6 +176,7 @@ export class ArchivosService implements OnModuleInit {
       await pipeline(contenido, medir, createWriteStream(sitio, { flags: 'wx', mode: 0o600 }));
       if (!bytes) throw new BadRequestException(faltaEnArchivo(nombre, 0));
       if (faltaEnArchivo(nombre, bytes)) throw new PayloadTooLargeException(faltaEnArchivo(nombre, bytes));
+      await this.antivirus.revisar(createReadStream(sitio));
       await transaccion(async (c) => {
         // De uno en uno por empresa: dos a la vez no se saltan los topes.
         await c.query('SELECT 1 FROM empresas WHERE id = $1 FOR UPDATE', [yo.empresaId]);

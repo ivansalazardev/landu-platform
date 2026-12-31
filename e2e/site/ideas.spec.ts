@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { expect, test, type Page } from '@playwright/test';
+import { EICAR } from '../../apps/api/test/antivirus-prueba';
 import { accesible, ANCHOS, defectos, entrarEnZona, landu, mesaDeLandu, vigilar } from './comun';
 
 /** El enlace que ha llegado al buzón de esa persona. */
@@ -153,6 +154,9 @@ test('un empleado propone, también desde Claude, y un responsable decide', asyn
     const elegir = adjuntos.locator('input[type=file]');
     await elegir.setInputFiles({ name: 'programa.exe', mimeType: 'application/octet-stream', buffer: foto });
     await expect(adjuntos.getByRole('alert')).toContainText('no se puede adjuntar');
+    // El del virus no se queda, y los que vienen después en la misma tanda se pueden volver a elegir.
+    await elegir.setInputFiles({ name: 'avisos.csv', mimeType: 'text/csv', buffer: Buffer.from(EICAR) });
+    await expect(adjuntos.getByRole('alert')).toContainText('avisos.csv: No lo hemos guardado');
     await elegir.setInputFiles([
       { name: 'pizarra.png', mimeType: 'image/png', buffer: foto },
       { name: 'avisos de marzo.csv', mimeType: 'text/csv', buffer: Buffer.from('fecha;aviso') },
