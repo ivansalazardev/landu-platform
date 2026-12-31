@@ -75,7 +75,7 @@ export const CriteriosSchema = z.object({
   tipo: z.enum(['cualquiera', 'empresa', 'freelance']),
   experiencia: z.enum(['cualquiera', 'senior']),
   inicio: z.enum(['cualquiera', 'pronto', 'trimestre']),
-}) satisfies z.ZodType<Criterios, z.ZodTypeDef, unknown>;
+}) satisfies z.ZodType<Criterios>;
 
 const habilidades = z
   .array(z.string().trim().min(1).max(60, 'Cada cosa, en pocas palabras y separada por comas.'))
@@ -89,16 +89,16 @@ export const PersonaSchema = z.object({
     .array(z.string().trim().min(5, 'Escribe la pregunta completa.').max(300, 'Haz las preguntas más cortas.'))
     .min(1, 'Pon al menos una pregunta.')
     .max(6, 'Con seis preguntas basta: se tienen que poder contestar en menos de una hora.'),
-}) satisfies z.ZodType<PedidoPersona, z.ZodTypeDef, unknown>;
+}) satisfies z.ZodType<PedidoPersona>;
 
 export const PerfilSchema = z.object({
   ofrece: z.enum(['proyectos', 'software', 'ambos']),
   tipo: z.enum(['empresa', 'freelance']),
   provincia: z.union([provincia, z.literal(FUERA_DE_ESPANA)], {
-    errorMap: () => ({ message: 'Elige dónde estáis.' }),
+    error: 'Elige dónde estáis.',
   }),
   trabajo: z.enum(['ambos', 'remoto', 'presencial']),
-  anos: z.number({ invalid_type_error: 'Escribe cuántos años.' }).int('Escribe años enteros.').min(0).max(80),
+  anos: z.number({ error: 'Escribe cuántos años.' }).int('Escribe años enteros.').min(0).max(80),
   habilidades: habilidades.default([]),
   casos: z
     .array(
@@ -109,7 +109,7 @@ export const PerfilSchema = z.object({
     )
     .max(CASOS_MAX)
     .default([]),
-}) satisfies z.ZodType<PerfilProveedor, z.ZodTypeDef, unknown>;
+}) satisfies z.ZodType<PerfilProveedor>;
 
 /** Lo que un cliente cuenta de su empresa. No lo ven los proveedores. */
 export const DatosEmpresaSchema = z.object({
@@ -129,7 +129,7 @@ export const BusquedaSchema = z.object({
   presupuesto: RetoEntranteSchema.shape.presupuesto,
   requisitos: requisitosSchema,
   proponerAntes: Fecha,
-}) satisfies z.ZodType<Busqueda, z.ZodTypeDef, unknown>;
+}) satisfies z.ZodType<Busqueda>;
 
 // ---------- Archivos de una idea ----------
 

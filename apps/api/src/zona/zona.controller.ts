@@ -58,7 +58,7 @@ import { PersonasService } from './personas.service';
 import { RetosZonaService } from './retos-zona.service';
 import { SESION_MS, ZonaService } from './zona.service';
 
-function leer<T>(esquema: z.ZodType<T, z.ZodTypeDef, unknown>, cuerpo: unknown): T {
+function leer<T>(esquema: z.ZodType<T>, cuerpo: unknown): T {
   const r = esquema.safeParse(cuerpo);
   if (!r.success) throw new BadRequestException(r.error.issues[0]?.message);
   return r.data;

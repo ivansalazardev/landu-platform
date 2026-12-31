@@ -35,7 +35,7 @@ export const RetoEntranteSchema = z.object({
   email: z.string().trim().email('Revisa el correo: le falta algo.').max(200),
   telefono: opcional(40),
   aceptaContacto: z.literal(true, {
-    errorMap: () => ({ message: 'Necesitamos tu permiso para responderte.' }),
+    error: 'Necesitamos tu permiso para responderte.',
   }),
 });
 export type RetoEntrante = z.infer<typeof RetoEntranteSchema>;
