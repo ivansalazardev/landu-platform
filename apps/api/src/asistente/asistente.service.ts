@@ -1,4 +1,4 @@
-import type { Readable } from 'node:stream';
+import { Readable } from 'node:stream';
 import {
   BadRequestException,
   ConflictException,
@@ -27,6 +27,7 @@ import { crearTapador, MAX_REPREGUNTAS, SIN_NOMBRE, SIN_PERFIL, type Idea, type 
 import type { DbConnection } from '@landu/db';
 import { LicitacionesService } from '../licitaciones/licitaciones.service';
 import { DB } from '../retos/retos.service';
+import { Antivirus } from '../zona/antivirus';
 import { IdeasService } from '../zona/ideas.service';
 import { RetosZonaService } from '../zona/retos-zona.service';
 import { ZonaService } from '../zona/zona.service';
@@ -48,6 +49,9 @@ const dia = new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', dateSt
  * El asistente de la zona. Lee lo mismo que ve la persona, con sus permisos, y nunca cambia nada: lo que prepara lo
  * envía ella por las rutas de siempre. Ni guarda ni registra lo que se escribe.
  */
+/** Un documento es pequeño. Si el antivirus se atasca, no puede dejar ocupado el sitio de los demás. */
+const REVISAR_MS = 45_000;
+
 @Injectable()
 export class AsistenteService {
   private readonly log = new Logger('Asistente');
@@ -61,6 +65,7 @@ export class AsistenteService {
     @Inject(RetosZonaService) private readonly retos: RetosZonaService,
     @Inject(IdeasService) private readonly ideas: IdeasService,
     @Inject(LicitacionesService) private readonly licitaciones: LicitacionesService,
+    @Inject(Antivirus) private readonly antivirus: Antivirus,
   ) {}
 
   /** Cuenta como una pregunta: también cuesta dinero. */
@@ -100,9 +105,11 @@ export class AsistenteService {
     if (!this.modelo) throw new ServiceUnavailableException();
     const raro = faltaEnLectura(nombre, 1, 'documento');
     if (raro) throw new BadRequestException(raro);
-    return conSitio(yo.empresaId, async () =>
-      leerDocumento(nombre, await enMemoria(contenido, ARCHIVOS[extension(nombre)]!.tope)),
-    );
+    return conSitio(yo.empresaId, async () => {
+      const bytes = await enMemoria(contenido, ARCHIVOS[extension(nombre)]!.tope);
+      if (bytes.length) await this.antivirus.revisar(() => Readable.from([bytes]), REVISAR_MS);
+      return leerDocumento(nombre, bytes);
+    });
   }
 
   async contestar(yo: Yo, { pantalla, mensajes, documentos = [] }: PeticionAsistente): Promise<RespuestaAsistente> {

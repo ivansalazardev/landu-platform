@@ -22,6 +22,7 @@ import { PanelService, PANEL_CLAVE } from './retos/panel.service';
 import { RetosController } from './retos/retos.controller';
 import { DB, ENVIAR_AVISO, RetosService } from './retos/retos.service';
 import { ArchivosService, BYTES_POR_EMPRESA, CARPETA_ARCHIVOS } from './zona/archivos.service';
+import { ANTIVIRUS, Antivirus } from './zona/antivirus';
 import { AltasService } from './zona/altas.service';
 import { AvisosService, WEB_URL } from './zona/avisos.service';
 import { FamaService } from './zona/fama.service';
@@ -91,6 +92,7 @@ class RetosAppModule {
         ProyectosRepo,
         RetosRepo,
         FamaService,
+        Antivirus,
         ArchivosService,
         AvisosService,
         AltasService,
@@ -104,6 +106,7 @@ class RetosAppModule {
         PersonasService,
         ConexionService,
         { provide: CARPETA_ARCHIVOS, useValue: config.ARCHIVOS_DIR ?? null },
+        { provide: ANTIVIRUS, useValue: config.ANTIVIRUS_URL ?? null },
         { provide: BYTES_POR_EMPRESA, useValue: config.ARCHIVOS_TOPE_MB * 1024 * 1024 },
         { provide: LEER_CLIENTE, useFactory: () => crearLector(config.CONEXION_ORIGENES) },
         { provide: ORIGENES, useValue: config.CONEXION_ORIGENES },

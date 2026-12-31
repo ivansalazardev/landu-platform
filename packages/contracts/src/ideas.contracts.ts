@@ -33,7 +33,7 @@ export const AccionIdeaSchema = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('descartar'), motivo: nota.min(1, 'Cuenta por qué: lo lee quien la propuso.') }),
   z.object({ tipo: z.literal('reabrir') }),
   z.object({ tipo: z.literal('retirar') }),
-]) satisfies z.ZodType<AccionIdea, z.ZodTypeDef, unknown>;
+]) satisfies z.ZodType<AccionIdea>;
 /** La versión que la persona tenía delante al decidir. */
 export const PeticionIdeaSchema = z.object({ version: z.number().int().nonnegative(), accion: AccionIdeaSchema });
 export type PeticionIdea = z.infer<typeof PeticionIdeaSchema>;

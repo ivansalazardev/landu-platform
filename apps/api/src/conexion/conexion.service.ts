@@ -147,7 +147,7 @@ export class ConexionService {
   // ---------- Lo que piden Claude y ChatGPT ----------
 
   async llaves(cuerpo: unknown): Promise<Llaves> {
-    const campos = z.record(z.string().max(4000)).safeParse(cuerpo);
+    const campos = z.record(z.string(), z.string().max(4000)).safeParse(cuerpo);
     if (!campos.success) throw new FalloOAuth('invalid_request');
     const p = campos.data;
     if (p.resource !== undefined && p.resource !== this.recurso) throw new FalloOAuth('invalid_target');
