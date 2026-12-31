@@ -1,7 +1,33 @@
 import type { TextoIdea, TipoIncidencia } from '@landu/core';
 import { z } from 'zod';
+import { ARCHIVOS, extension } from './busqueda.contracts.js';
 
-export const MAXIMO_PREGUNTA = 2000;
+/** Diez minutos hablando son unos 9.000 caracteres. */
+export const MAXIMO_PREGUNTA = 10_000;
+/** De cada documento se lee, como mucho, el principio. */
+export const MAXIMO_DOCUMENTO = 15_000;
+export const DOCUMENTOS_A_LA_VEZ = 4;
+/** De estos se saca el texto. Los demás se adjuntan y la IA no los ve. */
+export const SE_LEEN: readonly string[] = ['pdf', 'docx', 'xlsx', 'pptx', 'odt', 'ods', 'txt', 'csv'];
+/** Lo que graba un navegador y lo que mandan los móviles. `opus` es lo que comparte WhatsApp. */
+export const AUDIOS: readonly string[] = ['webm', 'mp4', 'm4a', 'mp3', 'wav', 'ogg', 'opus', 'amr', 'flac'];
+const MB = 1024 * 1024;
+export const TOPE_AUDIO = 15 * MB;
+export const MINUTOS_GRABANDO = 10;
+/** Por qué no se puede escuchar o leer. Vacío si se puede. */
+export function faltaEnLectura(nombre: string, bytes: number, de: 'audio' | 'documento'): string {
+  if (!(de === 'audio' ? AUDIOS : SE_LEEN).includes(extension(nombre)))
+    return 'Ese tipo de archivo no lo podemos leer.';
+  if (!bytes) return 'El archivo está vacío.';
+  const tope = de === 'audio' ? TOPE_AUDIO : ARCHIVOS[extension(nombre)]!.tope;
+  return bytes > tope ? `Pesa demasiado: el máximo son ${tope / MB} MB.` : '';
+}
+/** Lo que se ha sacado de un audio o de un documento. */
+export interface TextoLeido {
+  texto: string;
+  /** Era más largo: solo está el principio. */
+  cortado: boolean;
+}
 /** Lo que cabe de la conversación en una petición. El navegador manda lo último que quepa. */
 export const MAXIMO_CHARLA = 24_000;
 
@@ -14,10 +40,15 @@ export const PeticionAsistenteSchema = z.object({
     .min(1)
     .max(40)
     .refine((l) => l.at(-1)?.de === 'yo', 'Escribe algo antes de enviarlo.')
-    .refine((l) => (l.at(-1)?.texto.length ?? 0) <= MAXIMO_PREGUNTA, 'Escríbelo en menos de 2.000 caracteres.')
+    .refine((l) => (l.at(-1)?.texto.length ?? 0) <= MAXIMO_PREGUNTA, 'Escríbelo en menos de 10.000 caracteres.')
     .refine((l) => l.reduce((s, m) => s + m.texto.length, 0) <= MAXIMO_CHARLA, 'La conversación es demasiado larga.'),
+  /** El texto de lo que ha adjuntado al contar un reto. Va entero en cada pregunta: el servicio no lo guarda. */
+  documentos: z
+    .array(z.object({ nombre: z.string().trim().min(1).max(160), texto: z.string().max(MAXIMO_DOCUMENTO) }))
+    .max(DOCUMENTOS_A_LA_VEZ)
+    .default([]),
 });
-export type PeticionAsistente = z.infer<typeof PeticionAsistenteSchema>;
+export type PeticionAsistente = z.input<typeof PeticionAsistenteSchema>;
 
 /** Lo que deja preparado. No hace nada hasta que la persona lo revisa y lo envía ella. */
 export type Borrador =

@@ -113,7 +113,7 @@ test('el asistente contra PostgreSQL y un modelo de mentira', async (t) => {
       false,
     );
     assert.equal((await pide('POST', '/zona/asistente', conSesion, cuerpo, apagada)).estado, 503);
-    for (const mensajes of [[], [{ de: 'asistente', texto: 'Hola' }], [{ de: 'yo', texto: 'a'.repeat(2001) }]])
+    for (const mensajes of [[], [{ de: 'asistente', texto: 'Hola' }], [{ de: 'yo', texto: 'a'.repeat(10_001) }]])
       assert.equal((await pide('POST', '/zona/asistente', conSesion, { pantalla: '', mensajes })).estado, 400);
 
     // Un cliente cuenta un reto: el asistente lo escribe, pero solo llega a Landu cuando ella lo envía.

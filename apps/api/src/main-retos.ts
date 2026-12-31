@@ -9,6 +9,7 @@ import { ConexionController, ORIGENES } from './conexion/conexion.controller';
 import { ConexionService, LEER_CLIENTE } from './conexion/conexion.service';
 import { AsistenteService, MODELO, TOPE_DIARIO } from './asistente/asistente.service';
 import { crearModelo } from './asistente/modelo';
+import { crearTranscriptor, VOZ } from './asistente/voz';
 import { HealthController } from './health/health.controller';
 import { CargaService, LECTOR } from './licitaciones/carga.service';
 import { LectorFuente, URL_OFICIAL } from './licitaciones/fuente';
@@ -25,7 +26,7 @@ import { AltasService } from './zona/altas.service';
 import { AvisosService, WEB_URL } from './zona/avisos.service';
 import { FamaService } from './zona/fama.service';
 import { IdeasService } from './zona/ideas.service';
-import { CONEXION, HAY_ASISTENTE } from './zona/marcas';
+import { CONEXION, HAY_ASISTENTE, HAY_VOZ } from './zona/marcas';
 import { PersonasService } from './zona/personas.service';
 import { ProyectosRepo } from './zona/proyectos.repo';
 import { RetosRepo } from './zona/retos.repo';
@@ -107,6 +108,8 @@ class RetosAppModule {
         { provide: CONEXION, useValue: config.SERVICIO_URL ? `${config.SERVICIO_URL}/mcp` : null },
         { provide: MODELO, useFactory: () => crearModelo(config) },
         { provide: HAY_ASISTENTE, useValue: Boolean(config.ANTHROPIC_API_KEY) },
+        { provide: VOZ, useFactory: () => crearTranscriptor(config) },
+        { provide: HAY_VOZ, useValue: Boolean(config.VOZ_REGION && config.ANTHROPIC_API_KEY) },
         { provide: TOPE_DIARIO, useValue: config.ASISTENTE_TOPE_DIARIO },
         { provide: LECTOR, useValue: new LectorFuente(config.LICITACIONES_URL ?? URL_OFICIAL) },
         { provide: WEB_URL, useValue: config.WEB_URL },
@@ -126,7 +129,8 @@ export async function crearRetosApp(
   config: RetosConfig,
   enviar: EnviarAviso | null = crearEnvio(config),
 ): Promise<NestFastifyApplication> {
-  const adaptador = new FastifyAdapter({ logger: false, bodyLimit: 64 * 1024 });
+  // Cabe una pregunta al asistente con el texto de sus documentos.
+  const adaptador = new FastifyAdapter({ logger: false, bodyLimit: 256 * 1024 });
   const app = await NestFactory.create<NestFastifyApplication>(RetosAppModule.con(config, enviar), adaptador, {
     logger: config.NODE_ENV === 'test' ? false : ['error', 'warn', 'log'],
   });

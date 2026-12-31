@@ -1,6 +1,7 @@
 import type { InicioZona } from '@landu/contracts';
 import type { AccionIdea, Idea, TextoIdea } from '@landu/core';
 import { useCallback, useEffect, useState } from 'react';
+import type { Adjunto } from '@/lib/asistente';
 import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
 import { cuantos, faltaEnIdea, quienYCuando, situacionIdea } from '@/lib/zona-textos';
 import { CamposIdea } from './CamposIdea';
@@ -35,7 +36,7 @@ export function Ideas({
   recarga: number;
   ir: (ruta: string) => void;
   alCambiar: () => void;
-  contar: (texto: string) => void;
+  contar: (texto: string, adjuntos: Adjunto[]) => void;
   /** Encarga algo al asistente. `null` si no está encendido. */
   pedir: ((texto: string) => void) | null;
 }) {
@@ -154,7 +155,7 @@ export function Ideas({
       >
         {manda ? 'Ideas' : 'Tus ideas'}
       </Titular>
-      <ContarReto equipo={!manda} asistente={datos.asistente} contar={contar} />
+      <ContarReto api={api} datos={datos} contar={contar} />
       <p className="accesos-ideas">
         {manda ? <Ir a="perfil/equipo">Invitar a tu equipo</Ir> : null}
         {datos.conexion ? <Ir a="ideas/conectar">Proponer desde Claude o ChatGPT</Ir> : null}

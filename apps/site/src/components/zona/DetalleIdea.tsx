@@ -55,7 +55,7 @@ function Fases({ i }: { i: Idea }) {
 export function DetalleIdea({
   i,
   api,
-  datos: { yo, archivos },
+  datos: { yo, archivos, asistente },
   decidir,
   conversar,
   poner,
@@ -165,7 +165,9 @@ export function DetalleIdea({
           pedir={pedir && !cambiada ? () => pedir('Hazme preguntas para desarrollar esta idea') : null}
         />
       ) : null}
-      {archivos ? <ArchivosIdea i={i} api={api} yo={{ persona: yo.persona, manda }} alCambiar={poner} /> : null}
+      {archivos ? (
+        <ArchivosIdea i={i} api={api} asistente={asistente} yo={{ persona: yo.persona, manda }} alCambiar={poner} />
+      ) : null}
       {admiteMaterial(i) || i.mensajes.length ? (
         <section aria-label="Conversación">
           <h2>Conversación</h2>

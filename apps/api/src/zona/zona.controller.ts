@@ -173,6 +173,36 @@ export class ZonaController {
     return this.asistente.contestar(yo, leer(PeticionAsistenteSchema, cuerpo));
   }
 
+  /** Lo que dice un audio. El audio no se guarda. */
+  @Post('asistente/voz')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async escuchar(
+    @Headers('cookie') cookies: string | undefined,
+    @Headers('x-nombre') nombre: string | undefined,
+    @Headers('content-type') tipo: string | undefined,
+    @Body() contenido: Readable,
+  ) {
+    const yo = await this.zona.quienSea(sesionDe(cookies));
+    if (tipo !== 'application/octet-stream') throw new BadRequestException();
+    return this.asistente.escuchar(yo, descifrar(nombre), contenido);
+  }
+
+  /** El texto de un documento, para contarlo con el reto. Aquí no se guarda: se adjunta después, a la idea. */
+  @Post('asistente/leer')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async leerDocumento(
+    @Headers('cookie') cookies: string | undefined,
+    @Headers('x-nombre') nombre: string | undefined,
+    @Headers('content-type') tipo: string | undefined,
+    @Body() contenido: Readable,
+  ) {
+    const yo = await this.zona.quienSea(sesionDe(cookies));
+    if (tipo !== 'application/octet-stream') throw new BadRequestException();
+    return this.asistente.leer(yo, leer(NombreArchivoSchema, descifrar(nombre)), contenido);
+  }
+
   // ---------- Ideas: las propone cualquiera de la empresa ----------
 
   @Get('ideas')

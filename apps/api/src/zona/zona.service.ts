@@ -47,7 +47,7 @@ import {
 import type { DbConnection } from '@landu/db';
 import { DB } from '../retos/retos.service';
 import { DECLARADO, PERFIL } from './declarado';
-import { CONEXION, HAY_ASISTENTE } from './marcas';
+import { CONEXION, HAY_ASISTENTE, HAY_VOZ } from './marcas';
 import { AltasService } from './altas.service';
 import { ArchivosService } from './archivos.service';
 import { avisosDeProyecto } from './avisos';
@@ -71,6 +71,7 @@ export class ZonaService {
     @Inject(FamaService) private readonly fama: FamaService,
     @Inject(ArchivosService) private readonly archivos: ArchivosService,
     @Inject(HAY_ASISTENTE) private readonly hayAsistente: boolean,
+    @Inject(HAY_VOZ) private readonly hayVoz: boolean,
     @Inject(CONEXION) private readonly conexion: string | null,
   ) {}
 
@@ -148,6 +149,7 @@ export class ZonaService {
       ...(manda ? await this.retos.inicio(yo) : { retos: [], tareasRetos: [] }),
       avisarRetos: await this.avisarRetos(yo),
       asistente: this.hayAsistente,
+      voz: this.hayVoz && yo.parte === 'cliente',
       archivos: this.archivos.encendido,
       ideasPorDecidir: manda ? await this.porDecidir(yo) : 0,
       conexion: yo.parte === 'cliente' && yo.personaId ? this.conexion : null,
