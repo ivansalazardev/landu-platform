@@ -45,7 +45,8 @@ resource "aws_lightsail_static_ip_attachment" "ip" {
   instance_name  = aws_lightsail_instance.maquina.name
 }
 
-# Solo la web. El puerto para administrarla se abre al publicar, y solo para quien publica.
+# Desde internet, solo la web. Para administrarla, solo la consola de Lightsail, que pide entrar en la cuenta. Al publicar
+# se deja entrar además al equipo que publica, mientras dura: ver enviar.sh.
 resource "aws_lightsail_instance_public_ports" "web" {
   instance_name = aws_lightsail_instance.maquina.name
 
@@ -58,6 +59,13 @@ resource "aws_lightsail_instance_public_ports" "web" {
       cidrs      = ["0.0.0.0/0"]
       ipv6_cidrs = ["::/0"]
     }
+  }
+
+  port_info {
+    protocol          = "tcp"
+    from_port         = 22
+    to_port           = 22
+    cidr_list_aliases = ["lightsail-connect"]
   }
 }
 

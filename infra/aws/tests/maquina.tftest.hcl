@@ -46,7 +46,7 @@ run "montaje" {
   }
 
   assert {
-    condition     = toset([for p in aws_lightsail_instance_public_ports.web.port_info : p.from_port]) == toset([80, 443])
+    condition     = toset([for p in aws_lightsail_instance_public_ports.web.port_info : p.from_port if contains(coalesce(p.cidrs, []), "0.0.0.0/0")]) == toset([80, 443])
     error_message = "Desde internet solo se llega a la web."
   }
   assert {

@@ -1,5 +1,5 @@
 # El producto en una sola máquina. Lo usa publicar.sh; para trabajar en tu ordenador está infra/producto/compose.yml.
-# Las claves y direcciones llegan en /opt/plataforma/.env, que solo lee root.
+# Las claves y direcciones llegan en el .env de cada versión, que solo lee root.
 name: plataforma
 
 x-comun: &comun
@@ -16,9 +16,14 @@ services:
       DOMINIO: ${DOMINIO:?}
       DOMINIO_API: ${DOMINIO_API:?}
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Cada versión trae el suyo: al cambiar de versión, la entrada se pone al día.
+      - ${CARPETA:?}/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./estado:/estado:ro
       - ./datos/certificados:/data
+    healthcheck:
+      test: ['CMD', 'wget', '-qO', '/dev/null', 'http://127.0.0.1:2019/config/']
+      interval: 3s
+      retries: 10
     mem_limit: 128m
 
   web:

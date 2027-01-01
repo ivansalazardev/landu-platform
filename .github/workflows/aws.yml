@@ -50,7 +50,11 @@ jobs:
         run: >-
           terraform init -backend-config="bucket=plataformas-estado-$CUENTA" -backend-config="key=landu"
           -backend-config="region=eu-south-2" -backend-config="use_lockfile=true"
-      - run: terraform plan -lock=false
+      - run: terraform plan -lock=false -out=cambios.tfplan
+      # En el cubo privado, no en GitHub: lleva el correo de los avisos.
+      - name: Guardar la lista para aplicar justo esta
+        env: { CUENTA: '${{ secrets.AWS_CUENTA }}' }
+        run: aws s3 cp --only-show-errors cambios.tfplan "s3://plataformas-estado-$CUENTA/planes/$GITHUB_RUN_ID.tfplan"
 
   aplicar:
     name: Cambiar la infraestructura
@@ -72,7 +76,13 @@ jobs:
           aws-region: eu-south-2
           mask-aws-account-id: true
       - *iniciar
-      - run: terraform apply -auto-approve
+      - name: Aplicar lo aprobado
+        env: { CUENTA: '${{ secrets.AWS_CUENTA }}' }
+        run: |
+          plan="s3://plataformas-estado-$CUENTA/planes/$GITHUB_RUN_ID.tfplan"
+          aws s3 cp --only-show-errors "$plan" cambios.tfplan
+          terraform apply cambios.tfplan
+          aws s3 rm --only-show-errors "$plan"
 
   publicar:
     name: Publicar esta versión
@@ -93,8 +103,10 @@ jobs:
           PUBLICADA: ${{ vars.WEB_PUBLICADA || 'false' }}
         run: |
           test -n "$DOMINIO"
-          docker build -f infra/producto/Dockerfile --target servicio -t "landu-servicio:$GITHUB_SHA" .
-          docker build -f infra/producto/Dockerfile --target web -t "landu-web:$GITHUB_SHA" \
+          VERSION="${GITHUB_SHA::12}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          docker build -f infra/producto/Dockerfile --target servicio -t "landu-servicio:$VERSION" .
+          docker build -f infra/producto/Dockerfile --target web -t "landu-web:$VERSION" \
             --build-arg API_URL="https://$DOMINIO_API" --build-arg SITE_URL="https://$DOMINIO" \
             --build-arg PUBLICADA="$PUBLICADA" .
       - *entrar
@@ -105,4 +117,4 @@ jobs:
           SMTP_URL: ${{ secrets.SMTP_URL }}
           AVISOS_DE: ${{ vars.AVISOS_DE }}
           AVISOS_PARA: ${{ secrets.AVISOS_PARA }}
-        run: infra/aws/enviar.sh "$GITHUB_SHA"
+        run: infra/aws/enviar.sh "$VERSION"

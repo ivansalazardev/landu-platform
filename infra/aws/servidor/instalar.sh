@@ -8,7 +8,7 @@ Description=Plataforma: $1
 After=docker.service
 [Service]
 Type=oneshot
-ExecStart=/opt/plataforma/$1.sh
+ExecStart=/opt/plataforma/actual/$1.sh
 FIN
   cat > "/etc/systemd/system/plataforma-$1.timer" <<FIN
 [Timer]

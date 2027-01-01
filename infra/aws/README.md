@@ -10,7 +10,7 @@ base de datos. Es el montaje barato para empezar: unos 15 USD al mes, sin impues
 
 ## A qué se renuncia
 
-- **Si la máquina falla, todo se para** hasta que se restaura. Llega un correo a los cinco minutos, más o menos.
+- **Si la máquina falla, todo se para** hasta que se restaura. Llega un correo en unos diez minutos.
 - **Se puede perder hasta una hora de datos**, lo que pase desde la última copia.
 - **Al publicar hay un corte** de unos segundos, y otro de madrugada cuando un arreglo del sistema pide reiniciar.
 - **Al disco no se le ha confirmado el cifrado** en la documentación. Comprobarlo antes de guardar datos de clientes.
@@ -43,38 +43,44 @@ base de datos. Es el montaje barato para empezar: unos 15 USD al mes, sin impues
 ## Publicar y volver atrás
 
 **Actions → AWS → publicar** lleva lo que haya en `main`. Antes guarda una copia de la base de datos. Si la versión nueva
-no arranca, vuelve sola la anterior. Las migraciones no se deshacen: por eso los cambios que rompen van en dos pasos.
+no funciona, vuelve sola la anterior, con su configuración y sus ajustes. Las migraciones no se deshacen: por eso los cambios que rompen van en dos pasos.
 
 ## Copias
 
 - **Cada hora**, la base de datos va a un cubo aparte: las 24 últimas horas y los 31 últimos días.
-- **Cada noche**, AWS copia la máquina entera y guarda las siete últimas.
+- **Cada noche**, AWS copia la máquina entera y guarda las siete últimas. **Se borran si se borra la máquina:** antes de
+  quitar una, hay que guardar la última desde la consola (**Keep snapshot**).
 
 Para restaurar, se entra en la máquina desde la consola de Lightsail (**Connect using SSH**):
 
 ```bash
-sudo /opt/plataforma/restaurar.sh horas/15   # o dias/03, o antes-de-publicar
+date -u                                             # las copias van en hora UTC: una o dos menos que en España
+sudo /opt/plataforma/actual/restaurar.sh horas/15   # o dias/03, o aparte/antes-de-publicar-FECHA
 ```
 
-Lo que había queda en `antes-de-restaurar`, por si hay que deshacerlo. Si la máquina se ha perdido, se crea otra desde la
+Enseña la fecha de la copia y pide confirmación. Si la copia no entra entera, no cambia nada. Lo que había queda en
+`aparte/antes-de-restaurar-FECHA`, por si hay que deshacerlo. Si la máquina se ha perdido, se crea otra desde la
 copia de la noche y encima se restaura la última hora. **Una copia que no se ha probado no cuenta:** hay que ensayarlo en
 AWS antes de tener clientes.
 
 ## Cuando avisa
 
-El aviso salta si la máquina o el servicio no responden, si pasan tres horas sin copia o si el disco pasa del 85 %. En la
+El aviso salta si la máquina o el servicio no responden, si la web o el certificado fallan, si pasan tres horas sin copia o si el disco pasa del 85 %. En la
 máquina: `sudo journalctl -u plataforma-vigilar -u plataforma-copia -n 50` y
-`sudo docker compose -f /opt/plataforma/compose.yml --env-file /opt/plataforma/.env logs --tail 100`.
+`sudo docker logs --tail 100 plataforma-servicio-1` (o `-web-1`, `-entrada-1`, `-db-1`). Si falló una publicación, sus
+registros están en `/opt/plataforma/ultimo-fallo.log`.
 
 ## Crecer
 
 La máquina no se puede agrandar: se crea otra mayor desde una copia, con unos minutos de corte. Terraform se niega a
 borrar la que hay, a propósito, porque dentro está la base de datos.
 
-1. En la consola de Lightsail, copia manual de la máquina y crear otra desde ella, más grande, con otro nombre (`landu-2`).
-2. En GitHub, las variables `MAQUINA` (`landu-2`) y `TAMANO` (`medium_3_0`, 4 GB; `large_3_0`, 8 GB).
-3. Desde AWS CloudShell, `terraform state rm` de la máquina antigua e `import` de la nueva. Al aplicar, la IP pasa a la nueva.
-4. Comprobar y borrar la antigua a mano.
+1. En la máquina, `sudo docker stop plataforma-web-1 plataforma-servicio-1`, para que no entren datos que se perderían.
+   Desde aquí la web no responde.
+2. En la consola de Lightsail, copia manual de la máquina y crear otra desde ella, más grande, con otro nombre (`landu-2`).
+3. En GitHub, las variables `MAQUINA` (`landu-2`) y `TAMANO` (`medium_3_0`, 4 GB; `large_3_0`, 8 GB).
+4. Desde AWS CloudShell, `terraform state rm` de la máquina antigua e `import` de la nueva. Al aplicar, la IP pasa a la nueva.
+5. Arrancar allí los dos contenedores, comprobar y borrar la antigua a mano.
 
 La zona privada con archivos, el asistente y los audios no entran en este montaje: necesitan el antivirus y una máquina de
 4 GB como mínimo. Si algún día hace falta que no se pare nunca, el montaje con balanceador y base de datos gestionada está

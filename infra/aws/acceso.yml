@@ -83,6 +83,10 @@ Resources:
               - Effect: Allow
                 Action: s3:GetObject
                 Resource: !Sub ${Estado.Arn}/*
+              # La lista de cambios, para que se aplique justo la que se aprobó.
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub ${Estado.Arn}/planes/*
 
   # Crea y cambia, solo lo que usa este montaje. En GitHub, el entorno «aws» tiene que exigir una aprobación.
   Cambios:

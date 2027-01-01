@@ -1,5 +1,7 @@
-#!/bin/bash
-# Se ejecuta una sola vez, al crear la máquina. La aplicación llega después, al publicar.
+#!/bin/sh
+# Se ejecuta una sola vez, al crear la máquina. La aplicación llega después, al publicar. Lightsail lo lanza con «sh»,
+# que no conoce «pipefail»: por eso se guarda y se ejecuta con bash.
+cat > /root/arranque.sh <<'TODO'
 set -euxo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
@@ -21,5 +23,7 @@ Unattended-Upgrade::Automatic-Reboot-Time "03:30";
 FIN
 
 install -d -m 700 /opt/plataforma
-echo 's3://${cubo}' > /opt/plataforma/destino-copias
+echo "s3://${cubo}" > /opt/plataforma/destino-copias
 touch /opt/plataforma/lista
+TODO
+bash /root/arranque.sh < /dev/null > /var/log/arranque-plataforma.log 2>&1
