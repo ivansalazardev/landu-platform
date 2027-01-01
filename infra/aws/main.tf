@@ -1,97 +1,50 @@
-module "compartido" {
-  source = "./compartido"
+data "aws_caller_identity" "esta" {}
 
-  region             = var.region
-  correo_alertas     = var.correo_alertas
-  limite_mensual_usd = var.limite_mensual_usd
-
-  dominios = {
-    landu = {
-      zona        = var.landu.dominio
-      direcciones = [var.landu.dominio, var.landu.dominio_api]
-      registros   = var.landu.registros
-    }
-  }
-}
-
-locals {
-  region_voz = try(var.landu.asistente.region_voz, null)
-}
-
-# Otra plataforma es otro bloque como este, con su propio nombre, prioridad y dominios arriba.
-module "landu" {
-  source = "./plataforma"
-
-  nombre     = "landu"
-  prioridad  = 100
-  region     = var.region
-  compartido = module.compartido
-  version_   = var.landu.version
-
-  servicios = {
-    web = {
-      dominio = var.landu.dominio
-      puerto  = 3100
-      salud   = "/"
-    }
-    api = {
-      dominio = var.landu.dominio_api
-      puerto  = 4000
-      salud   = "/health"
-      variables = merge(
-        {
-          CORS_ORIGIN = "https://${var.landu.dominio}"
-          IP_HEADER   = "x-forwarded-for"
-          # Lee cada día las licitaciones publicadas.
-          LICITACIONES_CARGA = "true"
-          SERVICIO_URL       = "https://${var.landu.dominio_api}"
-          ARCHIVOS_DIR       = "/archivos"
-          # En la misma tarea: nadie más llega a él, que no tiene clave ni cifrado.
-          ANTIVIRUS_URL = "tcp://127.0.0.1:3310"
-        },
-        var.landu.correo == null ? {} : {
-          AVISOS_DE   = var.landu.correo.de
-          AVISOS_PARA = var.landu.correo.para
-        },
-        local.region_voz == null ? {} : { VOZ_REGION = local.region_voz },
-      )
-      secretos = concat(
-        ["PANEL_CLAVE"],
-        var.landu.correo == null ? [] : ["SMTP_URL"],
-        var.landu.asistente == null ? [] : ["ANTHROPIC_API_KEY"],
-      )
-      permisos = local.region_voz == null ? [] : [
-        { accion = "transcribe:TranscribeAudio", region = local.region_voz },
-      ]
-      # Lee los documentos que adjuntan los clientes en procesos aparte.
-      # De la memoria, 3 GB son del antivirus.
-      cpu           = 1024
-      memoria       = 5120
-      base_de_datos = true
-      archivos      = "/archivos"
-      auxiliar = {
-        nombre  = "antivirus"
-        version = "1.5"
-        memoria = 3072
-        # Las mismas que en infra/producto/compose.yml. Sin ellas rechaza los vídeos grandes y deja pasar lo que no
-        # puede abrir.
-        variables = {
-          CLAMD_CONF_StreamMaxLength          = "301M"
-          CLAMD_CONF_MaxFileSize              = "301M"
-          CLAMD_CONF_MaxScanTime              = "240000"
-          CLAMD_CONF_AlertExceedsMax          = "yes"
-          CLAMD_CONF_AlertEncrypted           = "yes"
-          CLAMD_CONF_ConcurrentDatabaseReload = "no"
-          CLAMD_CONF_MaxThreads               = "4"
-        }
-      }
-      avisar_si_escribe = {
-        antivirus-viejo     = "El antivirus lleva"
-        archivo-sin-revisar = "No se ha podido revisar un archivo"
-      }
-    }
+module "plataforma" {
+  source   = "./plataforma"
+  for_each = var.plataformas
+  providers = {
+    aws        = aws
+    aws.global = aws.global
   }
 
-  secretos_generados = ["PANEL_CLAVE"]
-  secretos_a_mano    = ["SMTP_URL", "ANTHROPIC_API_KEY"]
+  nombre      = each.key
+  cuenta      = data.aws_caller_identity.esta.account_id
+  dominio_api = each.value.dominio_api
+  tamano      = each.value.tamano
+  maquina     = coalesce(each.value.maquina, each.key)
+  avisos      = aws_sns_topic.avisos.arn
+}
+
+resource "aws_sns_topic" "avisos" {
+  provider = aws.global
+  name     = "plataformas-avisos"
+}
+
+resource "aws_sns_topic_subscription" "correo" {
+  provider  = aws.global
+  topic_arn = aws_sns_topic.avisos.arn
+  protocol  = "email"
+  endpoint  = var.correo_alertas
+}
+
+resource "aws_budgets_budget" "mes" {
+  name         = "plataformas"
+  budget_type  = "COST"
+  limit_amount = var.gasto_maximo_usd
+  limit_unit   = "USD"
+  time_unit    = "MONTHLY"
+
+  # Sin esto, mientras haya créditos el gasto sale a cero y no avisa de nada.
+  cost_types {
+    include_credit = false
+  }
+
+  notification {
+    comparison_operator        = "GREATER_THAN"
+    threshold                  = 100
+    threshold_type             = "PERCENTAGE"
+    notification_type          = "FORECASTED"
+    subscriber_email_addresses = [var.correo_alertas]
+  }
 }

@@ -1,0 +1,50 @@
+# Comprueba el montaje de AWS sin entrar en ninguna cuenta. Solo cuando cambia algo que le afecta.
+name: Infraestructura
+
+on:
+  pull_request:
+    paths:
+      [
+        'infra/aws/**',
+        'infra/producto/**',
+        'pnpm-lock.yaml',
+        '.github/workflows/infra.yml',
+        '.github/workflows/aws.yml',
+      ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infra-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  terraform:
+    name: Terraform y guiones
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults: { run: { working-directory: infra/aws } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: 1.11.4, terraform_wrapper: false }
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate -no-tests
+      - run: terraform test
+      - run: shellcheck -S warning -x -P servidor ./*.sh servidor/*.sh plataforma/*.sh tests/*.sh
+
+  servidor:
+    name: Publicar, copiar y restaurar
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: docker build -f infra/producto/Dockerfile --target servicio -t landu-servicio:v1 .
+      - run: >-
+          docker build -f infra/producto/Dockerfile --target web -t landu-web:v1
+          --build-arg API_URL=https://api.ejemplo.test --build-arg SITE_URL=https://ejemplo.test .
+      - run: sudo infra/aws/tests/servidor.sh

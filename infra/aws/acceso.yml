@@ -31,32 +31,11 @@ Resources:
       Url: https://token.actions.githubusercontent.com
       ClientIdList: [sts.amazonaws.com]
 
-  # Lo máximo que pueden hacer los programas publicados, diga lo que diga el código.
-  Limite:
-    Type: AWS::IAM::ManagedPolicy
-    Properties:
-      ManagedPolicyName: plataformas-limite
-      PolicyDocument:
-        Version: '2012-10-17'
-        Statement:
-          - Effect: Allow
-            Action:
-              - ecr:GetAuthorizationToken
-              - ecr:BatchCheckLayerAvailability
-              - ecr:GetDownloadUrlForLayer
-              - ecr:BatchGetImage
-              - logs:CreateLogStream
-              - logs:PutLogEvents
-              - secretsmanager:GetSecretValue
-              - transcribe:TranscribeAudio
-            Resource: '*'
-
-  # Solo mira. Prepara la lista de cambios antes de pedir la aprobación.
+  # Solo mira. Prepara la lista de cambios antes de pedir la aprobación. No puede entrar en las máquinas ni leer copias.
   Lectura:
     Type: AWS::IAM::Role
     Properties:
       RoleName: plataformas-lectura
-      ManagedPolicyArns: [arn:aws:iam::aws:policy/ReadOnlyAccess]
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -68,13 +47,48 @@ Resources:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
                 token.actions.githubusercontent.com:sub: !Sub repo:${Repositorio}:environment:aws-lectura
+      Policies:
+        - PolicyName: mirar
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - lightsail:GetInstance
+                  - lightsail:GetInstances
+                  - lightsail:GetInstancePortStates
+                  - lightsail:GetInstanceState
+                  - lightsail:GetStaticIp
+                  - lightsail:GetStaticIps
+                  - lightsail:GetBuckets
+                  - lightsail:GetBucketBundles
+                  - lightsail:GetAutoSnapshots
+                  - lightsail:GetBundles
+                  - lightsail:GetBlueprints
+                  - lightsail:GetOperation
+                  - lightsail:GetOperations
+                  - route53:GetHealthCheck
+                  - route53:ListTagsForResource
+                  - cloudwatch:DescribeAlarms
+                  - cloudwatch:ListTagsForResource
+                  - sns:GetTopicAttributes
+                  - sns:GetSubscriptionAttributes
+                  - sns:ListTagsForResource
+                  - budgets:ViewBudget
+                  - budgets:ListTagsForResource
+                Resource: '*'
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt Estado.Arn
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub ${Estado.Arn}/*
 
-  # Crea y cambia. En GitHub, el entorno «aws» tiene que exigir una aprobación.
+  # Crea y cambia, solo lo que usa este montaje. En GitHub, el entorno «aws» tiene que exigir una aprobación.
   Cambios:
     Type: AWS::IAM::Role
     Properties:
       RoleName: plataformas-cambios
-      ManagedPolicyArns: [arn:aws:iam::aws:policy/PowerUserAccess]
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -87,45 +101,47 @@ Resources:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
                 token.actions.githubusercontent.com:sub: !Sub repo:${Repositorio}:environment:aws
       Policies:
-        - PolicyName: permisos-de-los-programas
+        - PolicyName: montar-y-publicar
           PolicyDocument:
             Version: '2012-10-17'
             Statement:
-              - Sid: SoloConLimite
-                Effect: Allow
+              - Effect: Allow
                 Action:
-                  - iam:CreateRole
-                  - iam:PutRolePermissionsBoundary
-                  - iam:AttachRolePolicy
-                  - iam:DetachRolePolicy
-                  - iam:PutRolePolicy
-                  - iam:DeleteRolePolicy
-                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/plataformas/*
+                  - lightsail:*
+                  - route53:CreateHealthCheck
+                  - route53:UpdateHealthCheck
+                  - route53:DeleteHealthCheck
+                  - route53:GetHealthCheck
+                  - route53:ChangeTagsForResource
+                  - route53:ListTagsForResource
+                  - cloudwatch:PutMetricAlarm
+                  - cloudwatch:DeleteAlarms
+                  - cloudwatch:DescribeAlarms
+                  - cloudwatch:ListTagsForResource
+                  - cloudwatch:TagResource
+                  - cloudwatch:UntagResource
+                  - budgets:ViewBudget
+                  - budgets:ModifyBudget
+                  - budgets:ListTagsForResource
+                  - budgets:TagResource
+                  - budgets:UntagResource
+                Resource: '*'
+              - Effect: Allow
+                Action: sns:*
+                Resource: !Sub arn:aws:sns:us-east-1:${AWS::AccountId}:plataformas-*
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt Estado.Arn
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+                Resource: !Sub ${Estado.Arn}/*
+              # Lightsail lo crea una vez en cada cuenta.
+              - Effect: Allow
+                Action: iam:CreateServiceLinkedRole
+                Resource: '*'
                 Condition:
                   StringEquals:
-                    iam:PermissionsBoundary: !Ref Limite
-              - Sid: Mantener
-                Effect: Allow
-                Action:
-                  - iam:GetRole
-                  - iam:GetRolePolicy
-                  - iam:ListRolePolicies
-                  - iam:ListAttachedRolePolicies
-                  - iam:ListInstanceProfilesForRole
-                  - iam:ListRoleTags
-                  - iam:TagRole
-                  - iam:UntagRole
-                  - iam:UpdateRole
-                  - iam:UpdateAssumeRolePolicy
-                  - iam:DeleteRole
-                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/plataformas/*
-              - Sid: UsarlosSoloEnContenedores
-                Effect: Allow
-                Action: iam:PassRole
-                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/plataformas/*
-                Condition:
-                  StringEquals:
-                    iam:PassedToService: ecs-tasks.amazonaws.com
+                    iam:AWSServiceName: lightsail.amazonaws.com
 
 Outputs:
   Cuenta:

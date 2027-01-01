@@ -1,0 +1,108 @@
+# Solo a mano y solo desde main. Nada cambia en AWS sin que se apruebe en el entorno «aws».
+# El repositorio y estos registros son públicos: aquí no se escribe ninguna clave. Ver infra/aws/README.md.
+name: AWS
+
+on:
+  workflow_dispatch:
+    inputs:
+      accion:
+        description: Qué hacer
+        type: choice
+        options: [publicar, infraestructura]
+        default: publicar
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aws
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-south-2
+  TF_IN_AUTOMATION: 'true'
+  TF_INPUT: 'false'
+  TF_VAR_correo_alertas: ${{ secrets.CORREO_ALERTAS }}
+  TF_VAR_plataformas: '{"landu":{"dominio_api":"api.${{ vars.DOMINIO }}","tamano":"${{ vars.TAMANO || ''small_3_0'' }}","maquina":"${{ vars.MAQUINA || ''landu'' }}"}}'
+
+jobs:
+  ver:
+    name: Ver qué cambiaría
+    if: github.ref == 'refs/heads/main' && inputs.accion == 'infraestructura'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: aws-lectura
+    permissions: { contents: read, id-token: write }
+    defaults: { run: { working-directory: infra/aws } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: 1.11.4, terraform_wrapper: false }
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_CUENTA }}:role/plataformas-lectura
+          aws-region: eu-south-2
+          mask-aws-account-id: true
+      - &iniciar
+        name: Preparar Terraform
+        env: { CUENTA: '${{ secrets.AWS_CUENTA }}' }
+        run: >-
+          terraform init -backend-config="bucket=plataformas-estado-$CUENTA" -backend-config="key=landu"
+          -backend-config="region=eu-south-2" -backend-config="use_lockfile=true"
+      - run: terraform plan -lock=false
+
+  aplicar:
+    name: Cambiar la infraestructura
+    needs: ver
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: aws
+    permissions: { contents: read, id-token: write }
+    defaults: { run: { working-directory: infra/aws } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: 1.11.4, terraform_wrapper: false }
+      - &entrar
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_CUENTA }}:role/plataformas-cambios
+          aws-region: eu-south-2
+          mask-aws-account-id: true
+      - *iniciar
+      - run: terraform apply -auto-approve
+
+  publicar:
+    name: Publicar esta versión
+    if: github.ref == 'refs/heads/main' && inputs.accion == 'publicar'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: aws
+    permissions: { contents: read, id-token: write }
+    env:
+      DOMINIO: ${{ vars.DOMINIO }}
+      DOMINIO_API: api.${{ vars.DOMINIO }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Construir las imágenes
+        env:
+          # Hasta que valga «true», la web pide a los buscadores que no la enseñen.
+          PUBLICADA: ${{ vars.WEB_PUBLICADA || 'false' }}
+        run: |
+          test -n "$DOMINIO"
+          docker build -f infra/producto/Dockerfile --target servicio -t "landu-servicio:$GITHUB_SHA" .
+          docker build -f infra/producto/Dockerfile --target web -t "landu-web:$GITHUB_SHA" \
+            --build-arg API_URL="https://$DOMINIO_API" --build-arg SITE_URL="https://$DOMINIO" \
+            --build-arg PUBLICADA="$PUBLICADA" .
+      - *entrar
+      - name: Llevarlas a la máquina
+        env:
+          MAQUINA: ${{ vars.MAQUINA || 'landu' }}
+          PANEL_CLAVE: ${{ secrets.PANEL_CLAVE }}
+          SMTP_URL: ${{ secrets.SMTP_URL }}
+          AVISOS_DE: ${{ vars.AVISOS_DE }}
+          AVISOS_PARA: ${{ secrets.AVISOS_PARA }}
+        run: infra/aws/enviar.sh "$GITHUB_SHA"

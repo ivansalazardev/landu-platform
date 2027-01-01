@@ -1,0 +1,49 @@
+# Pone el https y renueva solo los certificados. Manda al servicio la IP real de quien entra, sin fiarse de la que
+# traiga la petición.
+{
+	# Cabeceras más lentas de lo normal: alguien intentando ocupar todas las conexiones.
+	servers {
+		timeouts {
+			read_header 10s
+		}
+	}
+}
+
+(seguro) {
+	header Strict-Transport-Security "max-age=31536000"
+	encode zstd gzip
+}
+
+{$DOMINIO} {
+	import seguro
+	reverse_proxy web:3100
+}
+
+www.{$DOMINIO} {
+	redir https://{$DOMINIO}{uri} permanent
+}
+
+{$DOMINIO_API} {
+	import seguro
+	# Un vídeo de un cliente ocupa hasta 300 MB.
+	request_body {
+		max_size 310MB
+	}
+	reverse_proxy servicio:4000
+}
+
+# Lo que pregunta AWS cada 30 segundos. Sin https, para que también avise si falla el certificado de la máquina nueva.
+http://{$DOMINIO_API} {
+	handle /vigilancia {
+		@mal not file {
+			root /estado
+			try_files /bien
+		}
+		respond @mal "Mirar los registros de vigilar" 503
+		rewrite * /health
+		reverse_proxy servicio:4000
+	}
+	handle {
+		redir https://{host}{uri} permanent
+	}
+}

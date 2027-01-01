@@ -1,0 +1,65 @@
+# El producto en una sola máquina. Lo usa publicar.sh; para trabajar en tu ordenador está infra/producto/compose.yml.
+# Las claves y direcciones llegan en /opt/plataforma/.env, que solo lee root.
+name: plataforma
+
+x-comun: &comun
+  restart: unless-stopped
+  logging: { driver: local, options: { max-size: 20m, max-file: '5' } }
+  security_opt: ['no-new-privileges:true']
+
+services:
+  entrada:
+    <<: *comun
+    image: caddy:2-alpine
+    ports: ['80:80', '443:443', '443:443/udp']
+    environment:
+      DOMINIO: ${DOMINIO:?}
+      DOMINIO_API: ${DOMINIO_API:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./estado:/estado:ro
+      - ./datos/certificados:/data
+    mem_limit: 128m
+
+  web:
+    <<: *comun
+    image: landu-web:${VERSION:?}
+    environment:
+      API_INTERNA: http://servicio:4000
+      NODE_OPTIONS: --max-old-space-size=384
+    mem_limit: 700m
+
+  servicio:
+    <<: *comun
+    image: landu-servicio:${VERSION:?}
+    environment:
+      DATABASE_URL: postgresql://landu:${CLAVE_DB:?}@db:5432/landu
+      CORS_ORIGIN: https://${DOMINIO}
+      SERVICIO_URL: https://${DOMINIO_API}
+      IP_HEADER: x-forwarded-for
+      PANEL_CLAVE: ${PANEL_CLAVE:?}
+      SMTP_URL: ${SMTP_URL:-}
+      AVISOS_DE: ${AVISOS_DE:-}
+      AVISOS_PARA: ${AVISOS_PARA:-}
+      LICITACIONES_CARGA: ${LICITACIONES_CARGA:-true}
+      NODE_OPTIONS: --max-old-space-size=640
+    depends_on:
+      db: { condition: service_healthy }
+    mem_limit: 900m
+
+  # Sin puerto abierto: solo llega el servicio.
+  db:
+    <<: *comun
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: landu
+      POSTGRES_PASSWORD: ${CLAVE_DB:?}
+      POSTGRES_DB: landu
+    volumes:
+      - ./datos/db:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U landu -d landu']
+      interval: 3s
+      retries: 20
+    stop_grace_period: 1m
+    mem_limit: 512m

@@ -6,20 +6,30 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 6.75"
     }
-    random = {
-      source  = "hashicorp/random"
-      version = "~> 3.9"
-    }
   }
 
   # El cubo y la clave se dan al iniciar; ver README.md.
   backend "s3" {}
 }
 
+locals {
+  etiquetas = { gestionado_por = "terraform" }
+}
+
 provider "aws" {
-  region = var.region
+  region = "eu-south-2"
 
   default_tags {
-    tags = { gestionado_por = "terraform" }
+    tags = local.etiquetas
+  }
+}
+
+# Las comprobaciones de caídas solo existen en esta región. Por ella no pasa ningún dato de clientes.
+provider "aws" {
+  alias  = "global"
+  region = "us-east-1"
+
+  default_tags {
+    tags = local.etiquetas
   }
 }
