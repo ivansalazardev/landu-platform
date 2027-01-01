@@ -303,6 +303,27 @@ test('la carga diaria contra PostgreSQL', async (t) => {
     );
     assert.equal((await marca())?.getTime(), hace(0.01).getTime());
 
+    // Los primeros días del mes todavía no hay ZIP, y la fuente contesta «bien» con una página de error. En una
+    // instalación nueva se sigue con los meses anteriores, y solo vale si lo último enlaza con ellos.
+    await db.pool.query('DELETE FROM licitaciones');
+    await db.pool.query('DELETE FROM licitaciones_cargas');
+    for (const f of FUENTES) ficheros.set(rutaMes(f, esteMes), '<html>Se ha producido un error de acceso</html>');
+    ficheros.set(rutaMes(autonomica, anterior), comprimir(pagina([], { at: hace(90) })));
+    ficheros.set(rutaMes(estatal, anterior), comprimir(pagina([anuncio({ numero: 20, actualizado: hace(60) })])));
+    ficheros.set(rutaPagina(estatal), pagina([anuncio({ numero: 21, actualizado: hace(5) })]));
+    await carga.alDia();
+    assert.equal(await marca(), undefined);
+    ficheros.set(
+      rutaPagina(estatal),
+      pagina([anuncio({ numero: 21, actualizado: hace(5) }), anuncio({ numero: 20, actualizado: hace(60) })]),
+    );
+    fuente.pedidas.length = 0;
+    await carga.alDia();
+    assert.equal((await marca())?.getTime(), hace(5).getTime());
+    assert.deepEqual(await abiertas(), [20, 21]);
+    // Que falte no es un corte: no se insiste.
+    assert.equal(fuente.pedidas.filter((p) => p === rutaMes(estatal, esteMes)).length, 1);
+
     // Lo que no existe o no es una dirección de ficha responde 404. Un anuncio previo tampoco tiene ficha.
     for (const r of [
       '/no-existe-1',
