@@ -38,7 +38,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
       - uses: hashicorp/setup-terraform@v3
-        with: { terraform_version: 1.11.4, terraform_wrapper: false }
+        with: { terraform_version: 1.17.3, terraform_wrapper: false }
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::${{ secrets.AWS_CUENTA }}:role/plataformas-lectura
@@ -68,7 +68,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
       - uses: hashicorp/setup-terraform@v3
-        with: { terraform_version: 1.11.4, terraform_wrapper: false }
+        with: { terraform_version: 1.17.3, terraform_wrapper: false }
       - &entrar
         uses: aws-actions/configure-aws-credentials@v4
         with:
