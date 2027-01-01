@@ -1,10 +1,13 @@
 import type { InicioZona, ListaLicitaciones } from '@landu/contracts';
+import type { ResumenLicitacion } from '@landu/core';
+import { quedan, rutaFicha } from '@/lib/licitaciones';
 import { TOP, nota, plazo, QUE_RETO, tareaEn } from '@/lib/zona-textos';
 import type { Adjunto } from '@/lib/asistente';
 import type { ZonaApi } from '@/lib/zona-api';
 import { ContarReto } from './ContarReto';
 import { Ir } from './contexto';
 import { textoPorDecidir } from './Ideas';
+import type { Guardado } from './Guardar';
 import { LicitacionesParaTi } from './Licitaciones';
 import { Emblema, Icono, Marca, Vacio } from './Piezas';
 import { TarjetaProyecto } from './Proyectos';
@@ -15,11 +18,16 @@ export function Inicio({
   datos,
   contar,
   licitaciones,
+  guardado,
+  porCerrar,
 }: {
   api: ZonaApi;
   datos: InicioZona;
   contar: (texto: string, adjuntos: Adjunto[]) => void;
   licitaciones: ListaLicitaciones | null | 'fallo';
+  guardado: Guardado;
+  /** Guardadas a las que se les acaba el plazo. */
+  porCerrar: ResumenLicitacion[];
 }) {
   const { yo, tareas, proyectos, tareasRetos, retos, reputacion: r, ideasPorDecidir } = datos;
   const activos = proyectos.filter((p) => p.estado !== 'terminado' && p.estado !== 'cancelado');
@@ -54,7 +62,7 @@ export function Inicio({
       </Ir>
       <section aria-label="Te toca a ti">
         <h2>Te toca a ti</h2>
-        {tareas.length || tareasRetos.length || ideasPorDecidir || sinPerfil ? (
+        {tareas.length || tareasRetos.length || ideasPorDecidir || sinPerfil || porCerrar.length ? (
           <ul className="lista">
             {sinPerfil ? (
               <li>
@@ -76,6 +84,17 @@ export function Inicio({
                 </Ir>
               </li>
             ) : null}
+            {porCerrar.map((l) => (
+              <li key={l.ruta}>
+                <Ir a={rutaFicha(l).slice(1)}>
+                  <span>
+                    <b>Se acaba el plazo de una licitación guardada</b>
+                    <span className="recorta">{l.titulo}</span>
+                  </span>
+                  <Marca tono="ojo">{quedan(l.cierra, new Date().toISOString())}</Marca>
+                </Ir>
+              </li>
+            ))}
             {tareasRetos.map((t) => (
               <li key={`${t.retoId}${t.que}`}>
                 <Ir a={`retos/${t.retoId}`}>
@@ -128,7 +147,9 @@ export function Inicio({
           <Vacio>Ahora mismo no hay ningún proyecto en marcha.</Vacio>
         )}
       </section>
-      {yo.parte === 'proveedor' ? <LicitacionesParaTi lista={licitaciones} perfil={yo.perfil} /> : null}
+      {yo.parte === 'proveedor' ? (
+        <LicitacionesParaTi lista={licitaciones} perfil={yo.perfil} guardado={guardado} />
+      ) : null}
     </>
   );
 }

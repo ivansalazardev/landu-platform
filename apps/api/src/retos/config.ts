@@ -45,6 +45,14 @@ export const RetosConfigSchema = z
     ARCHIVOS_DIR: z.preprocess(vacioEsAusente, z.string().optional()),
     /** Lo que puede ocupar cada empresa, en MB. */
     ARCHIVOS_TOPE_MB: z.preprocess(vacioEsAusente, z.coerce.number().positive().default(5_000)),
+    /** ClamAV, que revisa cada archivo antes de guardarlo: `tcp://servidor:3310`. */
+    ANTIVIRUS_URL: z.preprocess(
+      vacioEsAusente,
+      z
+        .string()
+        .regex(/^tcp:\/\/[\w.-]+:\d+$/, 'ANTIVIRUS_URL tiene que ser como tcp://servidor:3310.')
+        .optional(),
+    ),
     SMTP_URL: z.preprocess(vacioEsAusente, z.string().url().optional()),
     AVISOS_DE: z.preprocess(vacioEsAusente, z.string().email().optional()),
     AVISOS_PARA: z.preprocess(vacioEsAusente, z.string().email().optional()),
@@ -52,6 +60,10 @@ export const RetosConfigSchema = z
   .refine(
     (c) => [c.SMTP_URL, c.AVISOS_DE, c.AVISOS_PARA].filter(Boolean).length % 3 === 0,
     'Para avisar por correo hacen falta SMTP_URL, AVISOS_DE y AVISOS_PARA.',
+  )
+  .refine(
+    (c) => c.NODE_ENV !== 'production' || c.ANTIVIRUS_URL || !(c.ARCHIVOS_DIR || c.ANTHROPIC_API_KEY),
+    'Para guardar archivos (ARCHIVOS_DIR) o leerlos (ANTHROPIC_API_KEY) hace falta un antivirus: pon ANTIVIRUS_URL.',
   )
   .refine(
     (c) => c.NODE_ENV !== 'production' || !c.SERVICIO_URL || c.SERVICIO_URL.startsWith('https://'),

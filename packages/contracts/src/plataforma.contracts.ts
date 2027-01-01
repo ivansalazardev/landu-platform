@@ -65,7 +65,7 @@ export const AccionSchema = z.discriminatedUnion('tipo', [
     repetiria: z.boolean(),
     comentario: z.string().trim().max(1000),
   }),
-]) satisfies z.ZodType<Accion, z.ZodTypeDef, unknown>;
+]) satisfies z.ZodType<Accion>;
 
 export const AccionLanduSchema = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('proponer'), incidenciaId, medida: texto(1000) }),
@@ -77,7 +77,7 @@ export const AccionLanduSchema = z.discriminatedUnion('tipo', [
   }),
   contestarCancelacion,
   mensaje,
-]) satisfies z.ZodType<AccionLandu, z.ZodTypeDef, unknown>;
+]) satisfies z.ZodType<AccionLandu>;
 
 /** La versión del proyecto que la persona tenía delante al decidir. */
 const version = z.number().int().nonnegative();
@@ -163,7 +163,7 @@ export const AccionRetoSchema = z.discriminatedUnion('tipo', [
   }),
   z.object({ tipo: z.literal('rechazar'), motivo: texto(1000) }),
   z.object({ tipo: z.literal('mensaje'), candidaturaId: candidaturaId.nullable(), texto: texto(4000) }),
-]) satisfies z.ZodType<AccionReto, z.ZodTypeDef, unknown>;
+]) satisfies z.ZodType<AccionReto>;
 
 /** Al invitar viaja solo el identificador: el nombre lo pone el servicio. */
 export type PeticionRetoLandu =
@@ -189,7 +189,7 @@ export const PeticionRetoLanduSchema = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('pasar'), mensajeId: id, pasa: z.boolean() }),
   z.object({ tipo: z.literal('cerrar'), motivo: texto(1000) }),
   mensaje,
-]) satisfies z.ZodType<PeticionRetoLandu, z.ZodTypeDef, unknown>;
+]) satisfies z.ZodType<PeticionRetoLandu>;
 
 export const AltaRetoSchema = z
   .object({
@@ -218,7 +218,7 @@ export const SolicitudAltaSchema = z.object({
   persona: z.string().trim().min(2, 'Escribe tu nombre.').max(120),
   correo: Correo,
   aceptaContacto: z.literal(true, {
-    errorMap: () => ({ message: 'Necesitamos tu permiso para responderte.' }),
+    error: 'Necesitamos tu permiso para responderte.',
   }),
 });
 export type SolicitudAlta = z.infer<typeof SolicitudAltaSchema>;

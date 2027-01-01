@@ -50,16 +50,25 @@ export class LicitacionesService {
   }
 
   async ficha(ruta: string, ahora = new Date()): Promise<FichaLicitacion> {
-    const { rows } = await this.db.pool.query<Fila>('SELECT ruta, baja, datos FROM licitaciones WHERE ruta = $1', [
-      ruta,
-    ]);
-    const s = seleccionada(numeroDe(ruta) ?? '');
-    const suya = s?.ruta === ruta ? s : undefined;
-    // Un anuncio previo todavía no es una licitación: no tiene plazo ni admite ofertas.
-    const aviso = rows[0] && rows[0].datos.estado !== 'PRE' ? avisoDe(rows[0]) : null;
-    if (!aviso && !suya) throw new NotFoundException();
-    const licitacion = componer(ruta, aviso, suya, ahora);
+    const [licitacion] = await this.deRutas([ruta], ahora);
+    if (!licitacion) throw new NotFoundException();
     return { licitacion, parecidas: parecidas(licitacion, (await this.lista(ahora)).abiertas) };
+  }
+
+  /** Las que existen de esas direcciones, abiertas o no. */
+  async deRutas(rutas: string[], ahora = new Date()): Promise<Licitacion[]> {
+    const { rows } = await this.db.pool.query<Fila>('SELECT ruta, baja, datos FROM licitaciones WHERE ruta = ANY($1)', [
+      rutas,
+    ]);
+    const filas = new Map(rows.map((r) => [r.ruta, r]));
+    return rutas.flatMap((ruta) => {
+      const s = seleccionada(numeroDe(ruta) ?? '');
+      const suya = s?.ruta === ruta ? s : undefined;
+      const fila = filas.get(ruta);
+      // Un anuncio previo todavía no es una licitación: no tiene plazo ni admite ofertas.
+      const aviso = fila && fila.datos.estado !== 'PRE' ? avisoDe(fila) : null;
+      return aviso || suya ? [componer(ruta, aviso, suya, ahora)] : [];
+    });
   }
 
   /** La lista está completa hasta la fecha de la fuente que lleva más tiempo sin leerse. */

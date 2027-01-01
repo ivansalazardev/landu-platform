@@ -44,6 +44,12 @@ export default defineConfig({
       url: 'http://127.0.0.1:3207/',
     },
     {
+      // El antivirus, inventado: solo conoce el virus de prueba.
+      command: 'pnpm tsx test/antivirus-navegador.ts 3208 3209',
+      cwd: '../../apps/api',
+      url: 'http://127.0.0.1:3209/',
+    },
+    {
       // El buzón: lo que manda el servicio se lee aquí.
       command: 'pnpm tsx test/correo-navegador.ts 3204 3205',
       cwd: '../../apps/api',
@@ -71,6 +77,7 @@ export default defineConfig({
         CONEXION_ORIGENES: 'http://127.0.0.1:3206',
         SMTP_URL: 'smtp://127.0.0.1:3204',
         ARCHIVOS_DIR: join(tmpdir(), 'landu-archivos-navegador'),
+        ANTIVIRUS_URL: 'tcp://127.0.0.1:3208',
         AVISOS_DE: 'landu@landu.example',
         AVISOS_PARA: 'equipo@landu.example',
       },

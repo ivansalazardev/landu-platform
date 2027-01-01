@@ -57,6 +57,36 @@ test('las ayudas solo para industria no se sugieren a otros sectores', () => {
   assert.match(nombres(''), /BidaIA/);
 });
 
+test('las ayudas solo para comercio no se sugieren a la industria', () => {
+  const nombres = (sector: string) =>
+    ayudasPara('Badajoz', sector, '2026-12-31')
+      .map((a) => a.nombre)
+      .join();
+  assert.match(nombres('comercio'), /comercio minorista/);
+  assert.match(nombres(''), /comercio minorista/);
+  assert.doesNotMatch(nombres('industria'), /comercio minorista/);
+});
+
+test('las que no se pueden pedir van al final y lo dicen al principio de la nota', () => {
+  const lista = ayudasPara('Murcia', '', '2026-12-31');
+  const avisos = lista.map((a) => a.aviso === 'cerrada');
+  assert.ok(avisos.includes(true) && avisos.includes(false));
+  assert.deepEqual(avisos, [...avisos].sort());
+  for (const a of lista) assert.equal(a.nota.startsWith('Ahora no se puede pedir'), a.aviso === 'cerrada', a.nombre);
+  assert.match(
+    ayudasPara('Soria', '', '2026-12-31').find((a) => a.aviso === 'ya_pagado')!.nota,
+    /^Solo para gastos hechos y pagados en 2026/,
+  );
+});
+
+test('Andalucía, Asturias, Canarias, Extremadura, Murcia y Castilla y León tienen ayudas propias', () => {
+  const propias = ['Sevilla', 'Asturias', 'Las Palmas', 'Cáceres', 'Murcia', 'Soria'];
+  for (const p of propias) {
+    const nacionales = ayudasPara('', '', '2026-12-31').length;
+    assert.ok(ayudasPara(p, '', '2026-12-31').length > nacionales, p);
+  }
+});
+
 test('cada ayuda es válida para la hoja y lleva la marca si no está confirmada', () => {
   for (const a of AYUDAS) {
     for (const p of a.provincias) assert.ok((PROVINCIAS as readonly string[]).includes(p), p);
