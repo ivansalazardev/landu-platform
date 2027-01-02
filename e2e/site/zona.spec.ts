@@ -225,7 +225,7 @@ test('un proveedor busca licitaciones sin salir de su zona y ve primero las suya
   await page.getByRole('link', { name: 'Contar qué sé hacer' }).click();
   await page.getByLabel('Dónde estás').selectOption('Madrid');
   await page.getByLabel('Años de experiencia').fill('8');
-  await page.getByLabel(/^Qué sabes hacer/).fill('Implantación de ERP');
+  await page.getByLabel(/¿Algo más\?/).fill('Implantación de ERP');
   await page.getByRole('button', { name: 'Guardar mi perfil' }).click();
   await expect(page.getByText('8 años', { exact: true })).toBeVisible();
 

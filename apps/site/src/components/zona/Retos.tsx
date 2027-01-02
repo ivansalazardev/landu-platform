@@ -1,6 +1,6 @@
 import type { InicioZona } from '@landu/contracts';
 import type { ResumenReto } from '@landu/core';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ZonaApi } from '@/lib/zona-api';
 import { cuantos, fecha, SITUACION } from '@/lib/zona-textos';
 import { Titular } from './Ayuda';
@@ -45,7 +45,7 @@ const Rejilla = ({ retos }: { retos: ResumenReto[] }) => (
   </div>
 );
 
-export function Retos({ datos, api }: { datos: InicioZona; api: ZonaApi }) {
+export function Retos({ datos, api, alCambiar }: { datos: InicioZona; api: ZonaApi; alCambiar: () => void }) {
   const en = (...s: ResumenReto['situacion'][]) => datos.retos.filter((r) => s.includes(r.situacion));
   if (datos.yo.parte === 'cliente') {
     const vivos = en('por_publicar', 'esperando', 'por_elegir');
@@ -57,9 +57,13 @@ export function Retos({ datos, api }: { datos: InicioZona; api: ZonaApi }) {
         </Titular>
         <section aria-label="En marcha">
           <h2>En marcha</h2>
-          {vivos.length ? <Rejilla retos={vivos} /> : <Vacio>No tienes ningún reto abierto.</Vacio>}
-          <Ir a="ideas/nueva" className="boton suave">
-            Contar otro reto
+          {vivos.length ? (
+            <Rejilla retos={vivos} />
+          ) : (
+            <Vacio>No tienes ningún reto abierto. Cuando busques a alguien de fuera, aquí verás las propuestas.</Vacio>
+          )}
+          <Ir a={datos.retos.length ? 'ideas/nueva' : 'ideas'} className={vivos.length ? 'boton suave' : 'boton'}>
+            {datos.retos.length ? 'Contar otro reto' : 'Contar mi primer reto'}
           </Ir>
         </section>
         {cerrados.length ? (
@@ -98,7 +102,7 @@ export function Retos({ datos, api }: { datos: InicioZona; api: ZonaApi }) {
             Ahora no hay retos nuevos. Mira las <Ir a="licitaciones">licitaciones públicas</Ir>.
           </Vacio>
         )}
-        {datos.avisarRetos === null ? null : <Avisar inicial={datos.avisarRetos} api={api} />}
+        {datos.avisarRetos === null ? null : <Avisar inicial={datos.avisarRetos} api={api} alCambiar={alCambiar} />}
       </section>
       {tuyos.length ? (
         <section aria-label="Tus propuestas">
@@ -116,8 +120,10 @@ export function Retos({ datos, api }: { datos: InicioZona; api: ZonaApi }) {
   );
 }
 
-function Avisar({ inicial, api }: { inicial: boolean; api: ZonaApi }) {
+export function Avisar({ inicial, api, alCambiar }: { inicial: boolean; api: ZonaApi; alCambiar: () => void }) {
   const [si, setSi] = useState(inicial);
+  // Puede haberse cambiado en otra pantalla.
+  useEffect(() => setSi(inicial), [inicial]);
   const [fallo, setFallo] = useState(false);
   return (
     <div className="si-no">
@@ -131,6 +137,7 @@ function Avisar({ inicial, api }: { inicial: boolean; api: ZonaApi }) {
             setFallo(false);
             try {
               await api.ajustar({ avisarRetos: nuevo });
+              alCambiar();
             } catch {
               setSi(!nuevo);
               setFallo(true);

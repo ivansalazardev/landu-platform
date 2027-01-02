@@ -6,10 +6,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { RUTAS } from '@/lib/rutas';
 import type { Adjunto, Encargo } from '@/lib/asistente';
 import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
+import { recordar, seAcuerda } from '@/lib/recordar';
 import { TOP } from '@/lib/zona-textos';
 import { LanduLogo } from '../LanduLogo';
 import { Asistente, olvidarCharlas } from './Asistente';
 import { Ayudas } from './Ayudas';
+import { Bienvenida } from './Bienvenida';
 import { ConectarIA } from './ConectarIA';
 import { Ir, NavegacionCtx } from './contexto';
 import { Empresa, esAutonomo } from './Empresa';
@@ -51,6 +53,9 @@ const MENU_EQUIPO: (typeof MENU)[Parte] = [['ideas', 'Tus ideas', 'bombilla']];
 const menuDe = (yo: Yo) => (yo.papel === 'equipo' ? MENU_EQUIPO : MENU[yo.parte]);
 const UNA_HORA = 3_600_000;
 const TOP_VISTO = 'landu-top-visto';
+const SALTADA = 'landu-bienvenida';
+
+const laSalto = (d: InicioZona) => seAcuerda(SALTADA, d.yo);
 
 /** Dice si ha pasado a ser Top Landu desde la última visita en este navegador. */
 function esTopNuevo(d: InicioZona): boolean {
@@ -86,6 +91,8 @@ export function Zona({
   const [encargo, setEncargo] = useState<Encargo | null>(null);
   const [semilla, setSemilla] = useState('');
   const [licitaciones, setLicitaciones] = useState<ListaLicitaciones | null | 'fallo'>(null);
+  /** `null`: sale si el servicio dice que es la primera vez. «repaso» es quien la abre desde su cuenta. */
+  const [guia, setGuia] = useState<'primera' | 'repaso' | false | null>(null);
   const cabeza = useRef<HTMLElement>(null);
   const primera = useRef(true);
 
@@ -95,10 +102,12 @@ export function Zona({
       setDatos(d);
       setEstado('bien');
       if (esTopNuevo(d)) setSubida(true);
+      return true;
     } catch (e) {
       const fuera = e instanceof ErrorZona && e.estado === 401;
       if (fuera) olvidarCharlas();
       setEstado(fuera ? 'fuera' : 'error');
+      return false;
     }
   }, [api]);
 
@@ -110,11 +119,18 @@ export function Zona({
   // Las pestañas de la empresa enseñan los mismos datos: no se vuelven a pedir.
   const pantalla = seccion === 'perfil' ? seccion : `${seccion}/${proyectoId ?? ''}`;
   useEffect(() => void cargar(), [cargar, pantalla]);
+  // Solo en el inicio: quien llega por un enlace a otra pantalla va a lo suyo, y la verá después.
+  const bienvenida = guia ?? (datos?.bienvenida && !ruta && !laSalto(datos) ? 'primera' : false);
+  // Empezada, no se cierra sola: al guardar el primer paso, el servicio puede decir que ya no hace falta.
+  useEffect(() => {
+    if (bienvenida) setGuia(bienvenida);
+  }, [bienvenida]);
+  const conLista = Boolean(bienvenida) || ['', 'licitaciones'].includes(seccion);
   // La lista es larga y cambia una vez al día: se pide al llegar a donde sale, y otra vez si falló o ha pasado una hora.
   const proveedor = datos?.yo.parte === 'proveedor';
   const leidas = useRef(0);
   useEffect(() => {
-    if (!proveedor || Date.now() - leidas.current < UNA_HORA || !['', 'licitaciones'].includes(seccion)) return;
+    if (!proveedor || Date.now() - leidas.current < UNA_HORA || !conLista) return;
     let sigue = true;
     api.licitaciones().then(
       (l) => {
@@ -128,7 +144,7 @@ export function Zona({
     return () => {
       sigue = false;
     };
-  }, [api, proveedor, seccion]);
+  }, [api, proveedor, seccion, conLista]);
   const guardado = useGuardado(api, proveedor, pantalla);
   // Al cambiar de pantalla, el lector y el teclado siguen desde el contenido nuevo.
   useEffect(() => {
@@ -206,21 +222,44 @@ export function Zona({
     olvidarCharlas();
     olvidarPruebas();
     setDatos(null);
+    setGuia(null);
     setEstado('fuera');
   };
 
+  const acabar = (a?: string) => {
+    setGuia(false);
+    recordar(SALTADA, yo);
+    window.scrollTo(0, 0);
+    // Si no se guarda, la próxima vez se vuelve a enseñar: se puede saltar.
+    if (datos.bienvenida) void api.ajustar({ bienvenida: true }).catch(() => undefined);
+    if (a) ir(a);
+  };
+  const guiada = bienvenida ? (
+    <Bienvenida
+      api={api}
+      datos={datos}
+      licitaciones={licitaciones}
+      contar={contar}
+      alCambiar={cargar}
+      terminar={acabar}
+    />
+  ) : null;
+  if (bienvenida === 'primera') return <NavegacionCtx.Provider value={{ href, ir }}>{guiada}</NavegacionCtx.Provider>;
+
   return (
     <NavegacionCtx.Provider value={{ href, ir }}>
-      <a className="saltar" href="#contenido">
+      {guiada}
+      <a className="saltar" href="#contenido" hidden={Boolean(guiada)}>
         Saltar al contenido
       </a>
-      <div className="zona con-menu">
+      {/* Al repasar cómo funciona, la zona se esconde sin cerrarse: lo que estaba a medias sigue ahí. */}
+      <div className="zona con-menu" hidden={Boolean(guiada)}>
         <Menu
           nombre="Tu zona"
           inicio={RUTAS.inicio}
           principal={entradas.slice(0, 4)}
           resto={entradas.slice(4)}
-          cuenta={{ titulo: yo.empresa, persona: yo.persona, salir: () => void salir() }}
+          cuenta={{ titulo: yo.empresa, persona: yo.persona, salir: () => void salir(), guia: () => setGuia('repaso') }}
         />
         <main id="contenido" ref={cabeza} tabIndex={-1}>
           {noSale ? (
@@ -267,7 +306,9 @@ export function Zona({
               pedir={datos.asistente ? pedir : null}
             />
           ) : null}
-          {seccion === 'retos' && !proyectoId ? <Retos datos={datos} api={api} /> : null}
+          {seccion === 'retos' && !proyectoId ? (
+            <Retos datos={datos} api={api} alCambiar={() => void cargar()} />
+          ) : null}
           {seccion === 'retos' && proyectoId ? (
             <Reto
               key={proyectoId}

@@ -32,7 +32,7 @@ export function Proyecto({
   id: string;
   parte: Parte;
   pestana?: string;
-  alCambiar: () => Promise<void>;
+  alCambiar: () => Promise<unknown>;
   recarga: number;
 }) {
   const [z, setZ] = useState<ProyectoZona | null>(null);

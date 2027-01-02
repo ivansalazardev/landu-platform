@@ -2372,3 +2372,329 @@ details.caso[open] > summary::after {
   width: 100%;
   accent-color: var(--petroleo);
 }
+
+/* Lo que sabe hacer un proveedor */
+.habilidades {
+  display: grid;
+  gap: 14px;
+}
+.habilidades > b {
+  font-weight: 600;
+}
+.habilidades ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.habilidades button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid #8a9298;
+  border-radius: 999px;
+  background: var(--blanco);
+  color: inherit;
+  font: inherit;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.habilidades button:hover {
+  border-color: var(--petroleo);
+}
+.habilidades [aria-pressed='true'] {
+  border-color: var(--petroleo);
+  background: var(--petroleo);
+  color: #fff;
+}
+.contar-ejemplos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.contar-ejemplos button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.65);
+  color: var(--petroleo);
+  font:
+    500 0.92rem/1.3 'Inter',
+    system-ui,
+    sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+.contar-ejemplos button:hover {
+  background: var(--blanco);
+}
+
+/* Primeros pasos, en el inicio */
+.zona main .primeros {
+  gap: 16px;
+  margin: 0;
+  padding: clamp(18px, 2.6vw, 26px);
+  border-radius: 14px;
+  background: var(--noche);
+  color: #c3d2d4;
+}
+.primeros h2 {
+  color: #fff;
+}
+.primeros .fila {
+  justify-content: start;
+}
+.primeros .tramos {
+  flex: 1 1 90px;
+  max-width: 180px;
+}
+.primeros .tramos i {
+  background: #1d464e;
+}
+.primeros .tramos .hecho {
+  background: var(--senal);
+}
+.primeros .enlace {
+  margin-left: auto;
+  color: inherit;
+}
+.primeros ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.primeros li a {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  align-items: start;
+  gap: 2px 12px;
+  height: 100%;
+  padding: 14px 16px;
+  border: 1px solid #1d464e;
+  border-radius: 10px;
+  color: inherit;
+  font-size: 0.92rem;
+  font-weight: 400;
+  text-decoration: none;
+}
+.primeros li a:hover {
+  border-color: var(--senal);
+}
+.primeros li a > :not(svg) {
+  grid-column: 2;
+}
+.primeros li svg {
+  grid-row: span 2;
+}
+.primeros b {
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.primeros .ahora a {
+  border-color: var(--senal);
+  background: #0c2a30;
+}
+.primeros .ahora svg,
+.primeros .hecho svg {
+  color: var(--senal);
+}
+.primeros .hecho b {
+  color: #c3d2d4;
+  font-weight: 500;
+}
+.primeros :focus-visible {
+  outline-color: var(--senal);
+}
+
+/* La primera vez que alguien entra */
+.bienvenida {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+}
+.bienvenida > header {
+  display: flex;
+  align-items: center;
+  gap: 16px 28px;
+  padding: 18px clamp(16px, 4vw, 52px);
+}
+.bienvenida > header > .enlace {
+  flex: none;
+  margin-left: auto;
+}
+.bienvenida-avance {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--tinta-2);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.bienvenida-avance > span:first-child {
+  display: flex;
+  gap: 5px;
+}
+.bienvenida-avance i {
+  width: clamp(18px, 5vw, 44px);
+  height: 6px;
+  border-radius: 3px;
+  background: #d9dedc;
+}
+.bienvenida-avance .hecho {
+  background: var(--verde);
+}
+.bienvenida-avance .ahora {
+  background: var(--petroleo);
+}
+.bienvenida > main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 32px clamp(32px, 6vw, 88px);
+  align-items: start;
+  width: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
+  padding: clamp(12px, 5vh, 64px) clamp(16px, 4vw, 52px) 64px;
+}
+.bienvenida-paso {
+  display: grid;
+  justify-items: start;
+  gap: 26px;
+  animation: entrar 0.35s ease-out backwards;
+}
+.bienvenida-paso > *,
+.bienvenida form > * {
+  max-width: 100%;
+}
+.bienvenida-paso > form,
+.bienvenida-paso > .hallazgos,
+.bienvenida form > .campo,
+.bienvenida form > .par {
+  width: 100%;
+}
+.bienvenida-paso > form:not(.contar) {
+  display: grid;
+  justify-items: start;
+  gap: 24px;
+}
+.bienvenida form > .campo {
+  max-width: 340px;
+}
+.bienvenida h1 {
+  font-size: clamp(1.9rem, 4vw, 2.7rem);
+  outline: 0;
+}
+.bienvenida h1 span {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--petroleo);
+  font-size: 1.15rem;
+  letter-spacing: normal;
+}
+.premio {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+}
+.premio:not(:empty) {
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: #dff3ec;
+  color: #0c5443;
+}
+.premio svg {
+  flex: none;
+}
+.bienvenida aside {
+  position: sticky;
+  top: 24px;
+  display: grid;
+  gap: 20px;
+  padding: clamp(20px, 3vw, 32px);
+  border-radius: 18px;
+  background: var(--noche);
+  color: #c3d2d4;
+}
+.bienvenida aside h2 {
+  color: #fff;
+  font-size: 1.3rem;
+}
+.bienvenida aside ol {
+  display: grid;
+  gap: 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bienvenida aside li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 14px;
+  font-size: 0.95rem;
+}
+.bienvenida aside svg {
+  grid-row: span 2;
+  color: var(--senal);
+}
+.bienvenida aside b {
+  color: #fff;
+  font-weight: 600;
+}
+.hallazgos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 14px;
+}
+.hallazgos button {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 4px;
+  padding: 20px;
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  background: var(--blanco);
+  color: var(--tinta-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hallazgos button:hover {
+  border-color: var(--petroleo);
+}
+.hallazgos svg {
+  color: var(--petroleo);
+}
+.hallazgos b {
+  color: var(--tinta);
+  font: 600 1.9rem/1.15 var(--titular);
+}
+.hallazgos .ir {
+  margin-top: 8px;
+  color: var(--petroleo);
+  font-weight: 600;
+}
+@media (max-width: 860px) {
+  .bienvenida > main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bienvenida aside {
+    position: static;
+  }
+  .primeros li a {
+    padding: 12px 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bienvenida-paso {
+    animation: none;
+  }
+}

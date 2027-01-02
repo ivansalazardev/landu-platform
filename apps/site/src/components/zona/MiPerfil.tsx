@@ -6,6 +6,7 @@ import { cuantos, PERFIL } from '@/lib/zona-textos';
 import { Titular } from './Ayuda';
 import { CamposPerfil, leerPerfil, PERFIL_VACIO } from './CamposPerfil';
 import { Ir } from './contexto';
+import { conLoEscrito, Habilidades } from './Habilidades';
 import { Icono, type NombreIcono } from './Piezas';
 
 /** Lo que el proveedor cuenta de sí mismo para que le lleguen los retos que le encajan. */
@@ -17,7 +18,7 @@ export function MiPerfil({
 }: {
   perfil: PerfilProveedor | null;
   api: ZonaApi;
-  alGuardar: () => Promise<void>;
+  alGuardar: () => Promise<unknown>;
   /** Cuántos retos abiertos le encajan. */
   retos: number;
 }) {
@@ -26,7 +27,8 @@ export function MiPerfil({
     const { ofrece, tipo, provincia, trabajo, anos } = perfil;
     return { ofrece, tipo, provincia, trabajo, anos: String(anos) };
   });
-  const [sabe, setSabe] = useState(perfil?.habilidades.join(', ') ?? '');
+  const [sabe, setSabe] = useState(perfil?.habilidades ?? []);
+  const [texto, setTexto] = useState('');
   const [casos, setCasos] = useState<Caso[]>(perfil?.casos ?? []);
   const deCaso = (n: number, k: keyof Caso, v: string) =>
     setCasos(casos.map((c, i) => (i === n ? { ...c, [k]: v } : c)));
@@ -44,10 +46,7 @@ export function MiPerfil({
         e.preventDefault();
         const bien = PerfilSchema.safeParse({
           ...leerPerfil(p),
-          habilidades: sabe
-            .split(',')
-            .map((x) => x.trim())
-            .filter(Boolean),
+          habilidades: conLoEscrito(sabe, texto),
           casos: casos.filter((c) => c.problema.trim() || c.solucion.trim()),
         });
         setErrores(
@@ -58,6 +57,8 @@ export function MiPerfil({
         setFallo('');
         try {
           await api.guardarPerfil(bien.data);
+          setSabe(bien.data.habilidades);
+          setTexto('');
           await alGuardar();
           setAbierto(false);
         } catch (x) {
@@ -74,21 +75,14 @@ export function MiPerfil({
         {perfil ? 'Tu perfil' : 'Completa tu perfil para ver más retos'}
       </Titular>
       <CamposPerfil id="perfil" p={p} cambiar={(k, v) => setP({ ...p, [k]: v })} errores={errores} />
-      <div className="campo">
-        <label htmlFor="perfil-habilidades">Qué sabes hacer, separado por comas</label>
-        <input
-          id="perfil-habilidades"
-          maxLength={1200}
-          value={sabe}
-          onChange={(e) => setSabe(e.target.value)}
-          {...(errores.habilidades ? { 'aria-invalid': true, 'aria-describedby': 'perfil-habilidades-error' } : {})}
-        />
-        {errores.habilidades ? (
-          <p className="error" id="perfil-habilidades-error">
-            {errores.habilidades}
-          </p>
-        ) : null}
-      </div>
+      <Habilidades
+        etiqueta="Qué sabes hacer"
+        valor={sabe}
+        cambiar={setSabe}
+        texto={texto}
+        escribir={setTexto}
+        error={errores.habilidades}
+      />
       <fieldset className="prueba">
         <legend>Casos que has resuelto</legend>
         <p>Sin nombres de clientes. Los ve quien busca a una persona, si te presentas.</p>

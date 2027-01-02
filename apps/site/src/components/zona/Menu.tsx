@@ -52,7 +52,8 @@ export function Menu({
   inicio: string;
   principal: EntradaMenu[];
   resto?: EntradaMenu[];
-  cuenta: { titulo: string; persona?: string; salir: () => void };
+  /** `guia`: vuelve a enseñar cómo funciona. */
+  cuenta: { titulo: string; persona?: string; salir: () => void; guia?: () => void };
   /** Antes de ir a otra página desde aquí, incluido el logotipo: para guardar lo que esté a medias. */
   alSalir?: (href: string, e: MouseEvent) => void;
 }) {
@@ -146,6 +147,18 @@ export function Menu({
             <b>{cuenta.persona ?? cuenta.titulo}</b>
             {cuenta.persona ? <span>{cuenta.titulo}</span> : null}
           </p>
+          {cuenta.guia ? (
+            <button
+              type="button"
+              onClick={() => {
+                yo.setAbierto(false);
+                cuenta.guia?.();
+              }}
+            >
+              <Icono de="bombilla" />
+              Cómo funciona
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => {

@@ -14,8 +14,10 @@ import type {
   TareaReto,
   TipoIncidencia,
   PerfilProveedor,
+  QuePaso,
 } from '@landu/core';
 import { FUERA_DE_ESPANA } from '@landu/core';
+import type { NombreIcono } from '@/components/zona/Piezas';
 
 export type Tono = 'bien' | 'ojo' | 'mal' | 'neutro';
 
@@ -300,5 +302,61 @@ export const LOGRO: Record<IdLogro, Record<Parte, [string, string]>> = {
   pleno: {
     proveedor: ['Pleno', 'Un cinco en todos los apartados'],
     cliente: ['Pleno', 'Un cinco en todos los apartados'],
+  },
+};
+
+/** Cómo funciona Landu para cada uno, en la bienvenida. */
+export const ASI_FUNCIONA: Record<Parte | 'equipo', [icono: NombreIcono, que: string, como: string][]> = {
+  cliente: [
+    ['bombilla', 'Cuentas el reto', 'Con una frase basta para empezar.'],
+    ['candado', 'Buscamos sin decir quién eres', 'Solo lo sabrá el proveedor que elijas.'],
+    ['columnas', 'Comparas y eliges', 'Landu revisa cada propuesta antes de que te llegue.'],
+    ['visto', 'Sigues el proyecto aquí', 'Entregas, incidencias y valoraciones. Si algo va mal, Landu media.'],
+  ],
+  proveedor: [
+    ['brujula', 'Te llegan retos que encajan', 'Lo ves todo menos el nombre de la empresa.'],
+    ['carpeta', 'Preparas tu solución', 'Con entregas, fechas y precio.'],
+    ['estrella', 'Landu la evalúa', 'Si le falta algo, te decimos qué.'],
+    ['visto', 'El cliente elige', 'Sabes quién es y tu propuesta pasa a ser el acuerdo.'],
+  ],
+  equipo: [
+    ['bombilla', 'Propones una idea', 'No hace falta saber la solución.'],
+    ['bocadillo', 'La revisa un responsable', 'Puede preguntarte algo más.'],
+    ['visto', 'Ves qué pasa con ella', 'Te avisamos de lo que se decida.'],
+  ],
+};
+/** Problemas corrientes, para quien no sabe por dónde empezar. */
+export const EJEMPLOS_RETO = [
+  'Copiamos pedidos del correo al programa de gestión',
+  'Los presupuestos tardan una semana en salir',
+  'Juntamos cinco hojas para saber qué se ha vendido',
+  'Una máquina se para sin avisar',
+] as const;
+export const PRIMER_PASO: Record<QuePaso, { titulo: string; porque: string; ruta: string; icono: NombreIcono }> = {
+  empresa: {
+    titulo: 'Di cómo es tu empresa',
+    porque: 'Verás las ayudas que os tocan',
+    ruta: 'perfil',
+    icono: 'edificio',
+  },
+  reto: { titulo: 'Cuenta tu primer reto', porque: 'Con una frase basta', ruta: 'ideas', icono: 'bombilla' },
+  equipo: {
+    titulo: 'Invita a tu equipo',
+    porque: 'Ellos también ven qué falla',
+    ruta: 'perfil/equipo',
+    icono: 'persona',
+  },
+  perfil: { titulo: 'Completa tu perfil', porque: 'Decide qué retos te llegan', ruta: 'perfil', icono: 'persona' },
+  caso: {
+    titulo: 'Cuenta un caso resuelto',
+    porque: 'Demuestra lo que sabes hacer',
+    ruta: 'perfil',
+    icono: 'estrella',
+  },
+  oportunidad: {
+    titulo: 'Elige tu primera oportunidad',
+    porque: 'Envía una propuesta o guarda una licitación',
+    ruta: 'retos',
+    icono: 'brujula',
   },
 };
