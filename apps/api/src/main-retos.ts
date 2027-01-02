@@ -26,6 +26,7 @@ import { ALMACEN, crearAlmacen } from './zona/almacen';
 import { ANTIVIRUS, Antivirus } from './zona/antivirus';
 import { AltasService } from './zona/altas.service';
 import { AvisosService } from './zona/avisos.service';
+import { BorradoService } from './zona/borrado.service';
 import { FamaService } from './zona/fama.service';
 import { GuardadasService } from './zona/guardadas.service';
 import { IdeasService } from './zona/ideas.service';
@@ -39,6 +40,7 @@ import { ZonaService } from './zona/zona.service';
 
 const REINTENTO_MS = 5 * 60_000;
 const CARGA_MS = 60 * 60_000;
+const BORRADO_MS = 60 * 60_000;
 interface Peticion {
   url: string;
   ip: string;
@@ -96,6 +98,7 @@ class RetosAppModule {
         Antivirus,
         ArchivosService,
         AvisosService,
+        BorradoService,
         AltasService,
         RetosZonaService,
         ZonaService,
@@ -179,6 +182,8 @@ export async function crearRetosApp(
     avisos.empezar();
   }, REINTENTO_MS);
   reintento.unref();
+  const borrado = setInterval(() => void app.get(BorradoService).alDia(), BORRADO_MS);
+  borrado.unref();
   const carga = config.LICITACIONES_CARGA
     ? setInterval(() => void app.get(CargaService).alDia().catch(sinCarga), CARGA_MS)
     : null;
@@ -186,6 +191,7 @@ export async function crearRetosApp(
   const cerrar = app.close.bind(app);
   app.close = async () => {
     clearInterval(reintento);
+    clearInterval(borrado);
     if (carga) clearInterval(carga);
     await cerrar();
     await avisos.terminar();
@@ -200,10 +206,12 @@ export async function crearRetosApp(
 async function arrancar(): Promise<void> {
   const config = RetosConfigSchema.parse(process.env);
   const app = await crearRetosApp(config);
-  if (!config.SMTP_URL) console.warn('Correo sin configurar: los retos se guardan, pero no se avisa.');
+  if (!config.SES_REGION && !config.SMTP_URL)
+    console.warn('Correo sin configurar: los retos se guardan, pero no se avisa.');
   void app.get(RetosService).avisarPendientes();
   void app.get(GuardadasService).avisar().catch(sinAvisar);
   app.get(AvisosService).empezar();
+  void app.get(BorradoService).alDia();
   await app.listen(config.PORT, config.HOST);
   if (config.LICITACIONES_CARGA) void app.get(CargaService).alDia().catch(sinCarga);
 }

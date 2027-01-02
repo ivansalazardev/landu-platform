@@ -1,5 +1,5 @@
 #!/bin/bash
-# Programa la copia de cada hora, las credenciales de S3 y la vigilancia. Se puede repetir.
+# Programa la copia de cada hora, las credenciales de AWS y la vigilancia. Se puede repetir.
 set -euo pipefail
 tarea() {
   cat > "/etc/systemd/system/plataforma-$1.service" <<FIN

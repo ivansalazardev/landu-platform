@@ -51,6 +51,7 @@ test('la zona privada contra PostgreSQL', async (t) => {
     '0016_condiciones_aceptadas',
     '0017_elegir_avisos',
     '0018_bienvenida',
+    '0019_plazos',
   ]) {
     await db.pool.query(fs.readFileSync(path.resolve(`../../supabase/migrations/${m}.sql`), 'utf8'));
   }

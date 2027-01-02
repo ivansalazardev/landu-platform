@@ -1,7 +1,7 @@
 import type { InicioZona, ListaLicitaciones } from '@landu/contracts';
 import type { Parte, ResumenLicitacion } from '@landu/core';
 import { quedan, rutaFicha } from '@/lib/licitaciones';
-import { EJEMPLOS_RETO, TOP, nota, plazo, QUE_RETO, tareaEn } from '@/lib/zona-textos';
+import { TOP, nota, plazo, QUE_RETO, tareaEn } from '@/lib/zona-textos';
 import type { Adjunto } from '@/lib/asistente';
 import type { ZonaApi } from '@/lib/zona-api';
 import { ContarReto } from './ContarReto';
@@ -42,9 +42,7 @@ export function Inicio({
   return (
     <>
       <h1>Hola, {yo.persona.split(' ')[0]}</h1>
-      {yo.parte === 'cliente' ? (
-        <ContarReto api={api} datos={datos} contar={contar} ejemplos={sinReto ? EJEMPLOS_RETO : []} />
-      ) : null}
+      {yo.parte === 'cliente' ? <ContarReto api={api} datos={datos} contar={contar} planes={sinReto} /> : null}
       <PrimerosPasos api={api} datos={datos} />
       {estrena ? null : <Marcador r={r} parte={yo.parte} />}
       {hayTareas || !estrena ? (

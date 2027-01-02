@@ -4,6 +4,8 @@ variable "plataformas" {
     dominio_api = string
     # t4g.small (2 GB), t4g.medium (4 GB, lo mínimo con archivos) o t4g.large (8 GB).
     tamano = optional(string, "t4g.small")
+    # Desde el que salen los correos, por Amazon SES. Vacío: no se prepara.
+    dominio_correo = optional(string, "")
   }))
 
   validation {

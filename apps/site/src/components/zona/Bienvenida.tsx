@@ -6,7 +6,7 @@ import { ayudasPara } from '@/lib/ayudas';
 import { siguenAbiertas } from '@/lib/licitaciones';
 import { PROVINCIAS, SECTORES } from '@/lib/problemas';
 import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
-import { ASI_FUNCIONA, cuantos, EJEMPLOS_RETO, PERFIL } from '@/lib/zona-textos';
+import { ASI_FUNCIONA, cuantos, PERFIL } from '@/lib/zona-textos';
 import { LanduLogo } from '../LanduLogo';
 import { AnosYProvincia, leerPerfil, PERFIL_VACIO, type PerfilEscrito } from './CamposPerfil';
 import { ContarReto } from './ContarReto';
@@ -193,7 +193,7 @@ function PrimerReto({ api, datos, contar, terminar }: PropsPantalla) {
       <ContarReto
         api={api}
         datos={datos}
-        ejemplos={EJEMPLOS_RETO}
+        planes
         contar={(texto, adjuntos) => {
           terminar();
           contar(texto, adjuntos);

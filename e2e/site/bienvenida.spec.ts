@@ -39,8 +39,13 @@ test('un cliente nuevo llega a contar su primer reto sin ayuda', async ({ browse
 
   await expect(page.getByRole('heading', { name: '¿Cuál es vuestro primer reto?' })).toBeFocused();
   await repasa(page);
-  await page.getByRole('button', { name: 'Los presupuestos tardan una semana en salir' }).click();
-  await expect(page.getByLabel(/Qué os está costando/)).toHaveValue('Los presupuestos tardan una semana en salir');
+  const reto = page.getByLabel(/Qué os está costando/);
+  await reto.fill('Los presupuestos tardan una semana en salir');
+  // Mirar otros retos no hace perder lo escrito.
+  const otra = page.waitForEvent('popup');
+  await page.getByRole('link', { name: /Ver cómo se resuelven otros retos/ }).click();
+  await expect((await otra).getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(reto).toHaveValue('Los presupuestos tardan una semana en salir');
   await page.getByRole('button', { name: 'Escribir el reto por mí' }).click();
   // Sigue en el asistente, con lo que ha escrito.
   await expect(page.getByText(/Quiero proponer un reto: Los presupuestos/)).toBeVisible();

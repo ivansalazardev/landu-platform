@@ -3,8 +3,9 @@
 Web pública para empresas de cualquier sector. No depende de `apps/web`.
 
 - `/`: elegir un tipo de reto, calcular su coste anual y enviar el reto.
-  La portada lleva un montaje de vídeos de Pexels (`public/portada.mp4`; clips 4293548, 3248994, 6804109 y 6558514) y debajo hay soluciones de ejemplo (`Demos.tsx`).
-  Todos los datos son inventados.
+  La portada lleva un montaje de vídeos de Pexels (`public/portada.mp4`; clips 4293548, 3248994, 6804109 y 6558514).
+- `/soluciones`: un plan de proyecto por reto habitual (`src/lib/soluciones.ts`): qué se construye, fases, coste
+  orientativo y qué exigir. No cuentan trabajos hechos por Landu. Cada dato de fuera enlaza a su fuente.
 - `/hoja-ejemplo`: hoja completa de una empresa inventada, para enseñar.
 - `/oportunidades`: para proveedores. Retos de Landu y licitaciones públicas, siempre separados. Las
   licitaciones se eligen a mano en `src/lib/licitaciones.ts` y desaparecen al vencer su plazo.

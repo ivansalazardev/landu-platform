@@ -99,6 +99,9 @@ jobs:
           # Con «true», los clientes pueden adjuntar archivos. Necesita TAMANO=t4g.medium o mayor.
           ARCHIVOS: ${{ vars.ARCHIVOS }}
           PANEL_CLAVE: ${{ secrets.PANEL_CLAVE }}
+          # Con «true», los correos salen por Amazon SES en vez de por SMTP_URL.
+          CORREO_SES: ${{ vars.CORREO_SES }}
+          DOMINIO_CORREO: ${{ vars.DOMINIO_CORREO }}
           SMTP_URL: ${{ secrets.SMTP_URL }}
           AVISOS_DE: ${{ vars.AVISOS_DE }}
           AVISOS_PARA: ${{ secrets.AVISOS_PARA }}

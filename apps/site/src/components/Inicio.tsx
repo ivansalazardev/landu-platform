@@ -3,7 +3,6 @@ import { RUTAS } from '@/lib/rutas';
 import { Constructor } from './Constructor';
 import { Portada } from './Portada';
 import { Relato } from './Relato';
-import { Soluciones } from './Soluciones';
 
 const EXIGENCIAS = [
   ['Que ya haya resuelto algo parecido', 'Nos enseña el caso y hablamos con quien lo encargó.'],
@@ -39,7 +38,6 @@ export function Inicio({ infoDatos }: { infoDatos?: ReactNode }) {
   return (
     <>
       <Portada />
-      <Soluciones />
 
       <section className="exigencia">
         <div className="ancho">
@@ -60,6 +58,11 @@ export function Inicio({ infoDatos }: { infoDatos?: ReactNode }) {
         <p className="entrada">
           Tu hoja se va rellenando mientras escribes. Puedes quedarte ahí. Si la envías, una persona la revisa y te la
           devuelve en 3 días laborables, con las ayudas públicas que podrían encajar.
+        </p>
+        <p className="ver-planes">
+          <a className="boton suave" href={RUTAS.soluciones}>
+            Ver cómo se resuelven otros retos
+          </a>
         </p>
         <Constructor infoDatos={infoDatos} />
       </section>
