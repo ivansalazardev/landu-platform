@@ -3,7 +3,8 @@
 #   docker build -f infra/producto/Dockerfile --target servicio -t landu-servicio .
 #   docker build -f infra/producto/Dockerfile --target web --build-arg API_URL=… --build-arg SITE_URL=… -t landu-web .
 FROM node:22-alpine AS base
-RUN npm install -g pnpm@10.6.5
+# Más nuevo que el de package.json: aquel no sabe empaquetar si una dependencia se publicó con «catalog:».
+RUN npm install -g pnpm@10.34.11 && pnpm config set --global manage-package-manager-versions false
 WORKDIR /app
 
 FROM base AS codigo
