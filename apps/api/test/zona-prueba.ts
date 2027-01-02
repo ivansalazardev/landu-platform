@@ -8,11 +8,12 @@ import { createDbConnection } from '@landu/db';
 import { crearRetosApp } from '../src/main-retos';
 import { RetosConfigSchema } from '../src/retos/config';
 import type { Aviso } from '../src/retos/correo';
+import { ArchivosService } from '../src/zona/archivos.service';
 import { AvisosService } from '../src/zona/avisos.service';
 import { GuardadasService } from '../src/zona/guardadas.service';
 
 const CLAVE = 'clave-de-prueba-larga';
-export type Metodo = 'GET' | 'POST' | 'PUT' | 'DELETE';
+export type Metodo = 'GET' | 'HEAD' | 'POST' | 'PUT' | 'DELETE';
 
 /** El servicio entero en un esquema propio de PostgreSQL, con un buzón que se puede leer. */
 export async function abrirZona(url: string, nombre: string, variables: Record<string, string> = {}) {
@@ -67,6 +68,7 @@ export async function abrirZona(url: string, nombre: string, variables: Record<s
   return {
     db,
     guardadas: app.get(GuardadasService),
+    archivos: app.get(ArchivosService),
     pide,
     landu,
     /** Lo que ha llegado desde la última vez, como `destinatario: asunto`. */

@@ -301,6 +301,7 @@ export class IdeasService {
         [archivoId, id, yo.papel === 'responsable', yo.personaId],
       );
       if (!rowCount) throw new NotFoundException();
+      await this.archivos.porBorrar(c, archivoId);
     });
     await this.archivos.borrar(archivoId);
     return this.una(yo, id);

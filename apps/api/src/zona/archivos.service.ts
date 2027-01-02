@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { createReadStream, createWriteStream, type ReadStream } from 'node:fs';
-import { mkdir, readdir, stat, unlink } from 'node:fs/promises';
+import { open, unlink, type FileHandle } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Transform, type Readable } from 'node:stream';
+import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import {
   BadRequestException,
@@ -11,25 +11,25 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  type OnModuleInit,
   PayloadTooLargeException,
 } from '@nestjs/common';
 import { ARCHIVOS, ARCHIVOS_POR_IDEA, extension, faltaEnArchivo, type Yo } from '@landu/contracts';
 import type { Archivo } from '@landu/core';
 import type { Conexion, DbConnection } from '@landu/db';
 import { DB } from '../retos/retos.service';
+import { ALMACEN, type Almacen } from './almacen';
 import { Antivirus } from './antivirus';
 import { agrupar } from './transaccion';
 
-export const CARPETA_ARCHIVOS = Symbol('CARPETA_ARCHIVOS');
-/** Lo que puede ocupar cada empresa. Evita que un solo cliente llene el disco de todos. */
+/** Lo que puede ocupar cada empresa. Evita que un solo cliente dispare lo que cuestan los de todos. */
 export const BYTES_POR_EMPRESA = Symbol('BYTES_POR_EMPRESA');
 
 const MARGEN = 20 * 1024 * 1024;
+const TROZO = 64 * 1024;
+/** Una subida tarda mucho menos en quedar apuntada: lo que lleva más es que se cortó. */
+const PENDIENTE = '1 hour';
 /** Subidas a la vez de una misma empresa. */
 const A_LA_VEZ = 5;
-/** Un archivo sin fila más viejo que esto es de una subida que se cortó. */
-const ABANDONADO_MS = 6 * 3_600_000;
 const topeDe = (nombre: string) => ARCHIVOS[extension(nombre)]!.tope;
 type Consulta = Pick<Conexion, 'query'>;
 interface Fila {
@@ -55,40 +55,25 @@ const deFila = (f: Fila): Archivo => ({
 export interface Abierto {
   nombre: string;
   bytes: number;
-  leer(desde?: number, hasta?: number): ReadStream;
+  leer(desde: number, hasta: number): Promise<Readable>;
 }
 
 /** Guarda y lee los archivos. Quién puede verlos lo deciden `IdeasService` y `RetosZonaService` antes de llamar. */
 @Injectable()
-export class ArchivosService implements OnModuleInit {
+export class ArchivosService {
   private readonly log = new Logger('Archivos');
   /** Bytes que están llegando de cada empresa: todavía no están en la base de datos y ya ocupan. */
   private readonly llegando = new Map<string, number[]>();
 
   constructor(
     @Inject(DB) private readonly db: DbConnection,
-    @Inject(CARPETA_ARCHIVOS) private readonly carpeta: string | null,
+    @Inject(ALMACEN) private readonly almacen: Almacen | null,
     @Inject(BYTES_POR_EMPRESA) private readonly tope: number,
     @Inject(Antivirus) private readonly antivirus: Antivirus,
   ) {}
 
   get encendido(): boolean {
-    return this.carpeta !== null;
-  }
-
-  onModuleInit(): void {
-    void this.limpiar().catch(() => this.log.error('No se ha podido revisar la carpeta de archivos.'));
-  }
-
-  /** Quita lo que dejó a medias una parada del servicio. Solo mira los que tienen nombre de archivo nuestro. */
-  async limpiar(ahora = Date.now()): Promise<void> {
-    if (!this.carpeta) return;
-    const hay = (await readdir(this.carpeta).catch(() => [])).filter((n) => /^[0-9a-f-]{36}$/.test(n));
-    if (!hay.length) return;
-    const { rows } = await this.db.pool.query<{ id: string }>('SELECT id FROM idea_archivos WHERE id = ANY($1)', [hay]);
-    const suyos = new Set(rows.map((r) => r.id));
-    for (const id of hay.filter((n) => !suyos.has(n)))
-      if (ahora - (await stat(join(this.carpeta, id))).mtimeMs > ABANDONADO_MS) await this.borrar(id);
+    return this.almacen !== null;
   }
 
   async deIdeas(c: Consulta, ids: string[]): Promise<(id: string) => Archivo[]> {
@@ -127,8 +112,8 @@ export class ArchivosService implements OnModuleInit {
     anunciado: number,
     transaccion: (hacer: (c: Conexion) => Promise<void>) => Promise<void>,
   ): Promise<void> {
-    const carpeta = this.carpeta;
-    if (!carpeta) throw new NotFoundException();
+    const almacen = this.almacen;
+    if (!almacen) throw new NotFoundException();
     const falta = faltaEnArchivo(nombre, 1);
     if (falta) throw new BadRequestException(falta);
     const enorme = anunciado ? faltaEnArchivo(nombre, anunciado) : '';
@@ -143,7 +128,7 @@ export class ArchivosService implements OnModuleInit {
     this.llegando.set(yo.empresaId, suyas);
     try {
       await this.cabe(this.db.pool, yo.empresaId, ideaId, anunciado + yaVienen);
-      await this.recibir(yo, ideaId, nombre, contenido, transaccion, carpeta);
+      await this.recibir(yo, ideaId, nombre, contenido, transaccion, almacen);
     } finally {
       suyas.splice(suyas.indexOf(reserva), 1);
       if (!suyas.length) this.llegando.delete(yo.empresaId);
@@ -156,10 +141,9 @@ export class ArchivosService implements OnModuleInit {
     nombre: string,
     contenido: Readable,
     transaccion: (hacer: (c: Conexion) => Promise<void>) => Promise<void>,
-    carpeta: string,
+    almacen: Almacen,
   ): Promise<void> {
     const id = randomUUID();
-    const sitio = join(carpeta, id);
     let bytes = 0;
     // Lo que sobra se lee sin guardarlo: cortar a medias cerraría la conexión y la persona no sabría por qué ha fallado.
     const medir = new Transform({
@@ -171,12 +155,18 @@ export class ArchivosService implements OnModuleInit {
         else sigue();
       },
     });
+    // Espera aquí a que lo revise el antivirus: al almacén no llega nada sin revisar.
+    const espera = await sinNombre(join(tmpdir(), `landu-${id}`));
+    const abrir = () => Readable.from(desdeElPrincipio(espera), { objectMode: false });
+    let empezado = false;
     try {
-      await mkdir(carpeta, { recursive: true });
-      await pipeline(contenido, medir, createWriteStream(sitio, { flags: 'wx', mode: 0o600 }));
+      await pipeline(contenido, medir, (llega: AsyncIterable<Buffer>) => espera.writeFile(llega));
       if (!bytes) throw new BadRequestException(faltaEnArchivo(nombre, 0));
       if (faltaEnArchivo(nombre, bytes)) throw new PayloadTooLargeException(faltaEnArchivo(nombre, bytes));
-      await this.antivirus.revisar(() => createReadStream(sitio));
+      await this.antivirus.revisar(abrir);
+      await this.db.pool.query('INSERT INTO archivos_por_borrar (id) VALUES ($1)', [id]);
+      empezado = true;
+      await almacen.guardar(id, abrir, bytes).catch((e: unknown) => this.noResponde('guardar', e));
       await transaccion(async (c) => {
         // De uno en uno por empresa: dos a la vez no se saltan los topes.
         await c.query('SELECT 1 FROM empresas WHERE id = $1 FOR UPDATE', [yo.empresaId]);
@@ -185,10 +175,14 @@ export class ArchivosService implements OnModuleInit {
           'INSERT INTO idea_archivos (id, idea_id, autor_id, persona, nombre, bytes) VALUES ($1, $2, $3, $4, $5, $6)',
           [id, ideaId, yo.personaId, yo.persona, nombre, bytes],
         );
+        await c.query('DELETE FROM archivos_por_borrar WHERE id = $1', [id]);
       });
     } catch (e) {
-      await this.borrar(id);
+      // También si guardarlo ha fallado: puede haber llegado aunque no haya contestado.
+      if (empezado) await this.borrar(id);
       throw e;
+    } finally {
+      await espera.close();
     }
   }
 
@@ -204,17 +198,52 @@ export class ArchivosService implements OnModuleInit {
       throw new ConflictException('Tu empresa ha llenado su espacio para archivos. Quita alguno que ya no haga falta.');
   }
 
-  /** La fila ya no está: si el contenido se queda, solo ocupa sitio. */
-  async borrar(id: string): Promise<void> {
-    await unlink(join(this.carpeta!, id)).catch((e: { code?: string }) => {
-      if (e.code !== 'ENOENT') this.log.error(`No se ha podido borrar un archivo: ${e.code ?? 'error'}`);
-    });
+  /** En la misma transacción en la que se quita de la lista. Después hay que llamar a `borrar`. */
+  async porBorrar(c: Consulta, id: string): Promise<void> {
+    await c.query('INSERT INTO archivos_por_borrar (id) VALUES ($1)', [id]);
   }
 
-  abrir(a: Pick<Archivo, 'id' | 'nombre' | 'bytes'>): Abierto {
-    if (!this.carpeta) throw new NotFoundException();
-    const sitio = join(this.carpeta, a.id);
-    return { nombre: a.nombre, bytes: a.bytes, leer: (start, end) => createReadStream(sitio, { start, end }) };
+  /** Fuera de toda transacción: si el almacén tarda, nadie espera por la base de datos. Si falla, lo repite `limpiar`. */
+  async borrar(id: string): Promise<boolean> {
+    try {
+      await this.almacen?.borrar(id);
+      await this.db.pool.query('DELETE FROM archivos_por_borrar WHERE id = $1', [id]);
+      return true;
+    } catch (e) {
+      this.apuntarFallo('borrar', e);
+      return false;
+    }
+  }
+
+  /** Borra lo que se quedó pendiente. Al primer fallo lo deja para la próxima vez. */
+  async limpiar(): Promise<void> {
+    if (!this.almacen) return;
+    const { rows } = await this.db.pool.query<{ id: string }>(
+      `SELECT id FROM archivos_por_borrar p WHERE at < now() - interval '${PENDIENTE}'
+         AND NOT EXISTS (SELECT 1 FROM idea_archivos a WHERE a.id = p.id) ORDER BY at LIMIT 100`,
+    );
+    for (const { id } of rows) if (!(await this.borrar(id))) return;
+  }
+
+  abrir({ id, nombre, bytes }: Pick<Archivo, 'id' | 'nombre' | 'bytes'>): Abierto {
+    const almacen = this.almacen;
+    if (!almacen) throw new NotFoundException();
+    return {
+      nombre,
+      bytes,
+      leer: (desde, hasta) => almacen.leer(id, desde, hasta).catch((e: unknown) => this.noResponde('abrir', e)),
+    };
+  }
+
+  /** En los registros, solo el tipo de fallo. */
+  private apuntarFallo(hacer: 'guardar' | 'abrir' | 'borrar', e: unknown): void {
+    const { code, name } = e as { code?: string; name?: string };
+    this.log.error(`No se ha podido ${hacer} un archivo: ${code ?? name ?? 'error'}`);
+  }
+
+  private noResponde(hacer: 'guardar' | 'abrir', e: unknown): never {
+    this.apuntarFallo(hacer, e);
+    throw new ConflictException(`Ahora no podemos ${hacer} el archivo. Prueba otra vez en unos minutos.`);
   }
 
   private async filas(c: Consulta, filtro: string, valores: unknown[]): Promise<Fila[]> {
@@ -227,21 +256,40 @@ export class ArchivosService implements OnModuleInit {
   }
 }
 
+/** Un fichero que ya no está en ninguna carpeta: desaparece al cerrarlo, también si el servicio se corta. */
+async function sinNombre(sitio: string): Promise<FileHandle> {
+  const f = await open(sitio, 'wx+', 0o600);
+  await unlink(sitio);
+  return f;
+}
+
+/** No usa los flujos del propio fichero: cada uno lo deja ocupado y después no se cierra nunca. */
+async function* desdeElPrincipio(f: FileHandle): AsyncGenerator<Buffer> {
+  for (let leidos = 0; ;) {
+    const { bytesRead, buffer } = await f.read(Buffer.allocUnsafe(TROZO), 0, TROZO, leidos);
+    if (!bytesRead) return;
+    leidos += bytesRead;
+    yield buffer.subarray(0, bytesRead);
+  }
+}
+
 interface Respuesta {
   header(n: string, v: string | number): unknown;
   status(n: number): unknown;
   send(cuerpo?: unknown): unknown;
+  request: { method: string };
 }
 /**
  * Solo lo que un navegador puede enseñar sin ejecutar nada se abre en la página; lo demás se descarga. `rango` permite
  * avanzar en un vídeo, y Safari lo exige para reproducirlo.
  */
-export function mandar(res: Respuesta, a: Abierto, rango?: string): void {
+export async function mandar(res: Respuesta, a: Abierto, rango?: string): Promise<void> {
   const { tipo, seVe } = ARCHIVOS[extension(a.nombre)] ?? { tipo: 'application/octet-stream' };
   const pedido = /^bytes=(\d*)-(\d*)$/.exec(rango ?? '');
   const ultimo = a.bytes - 1;
   let [desde, hasta] = [0, ultimo];
-  if (pedido && (pedido[1] || pedido[2])) {
+  const troceado = Boolean(pedido && (pedido[1] || pedido[2]));
+  if (pedido && troceado) {
     if (pedido[1]) [desde, hasta] = [Number(pedido[1]), pedido[2] ? Math.min(Number(pedido[2]), ultimo) : ultimo];
     else desde = Math.max(0, a.bytes - Number(pedido[2]));
     if (desde > hasta) {
@@ -250,6 +298,10 @@ export function mandar(res: Respuesta, a: Abierto, rango?: string): void {
       res.send();
       return;
     }
+  }
+  // Antes que las cabeceras: si no se puede abrir, la respuesta es otra.
+  const contenido = res.request.method === 'HEAD' ? Readable.from([]) : await a.leer(desde, hasta);
+  if (troceado) {
     res.status(206);
     res.header('Content-Range', `bytes ${desde}-${hasta}/${a.bytes}`);
   }
@@ -264,5 +316,5 @@ export function mandar(res: Respuesta, a: Abierto, rango?: string): void {
   res.header('X-Content-Type-Options', 'nosniff');
   res.header('Content-Security-Policy', "default-src 'none'; sandbox");
   res.header('Cache-Control', 'private, no-store');
-  res.send(a.leer(desde, hasta));
+  res.send(contenido);
 }

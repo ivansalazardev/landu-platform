@@ -135,7 +135,9 @@ export const BusquedaSchema = z.object({
 
 const MB = 1024 * 1024;
 const NORMAL = 25 * MB;
-const VIDEO = 300 * MB;
+/** Si sube, también los topes del antivirus y del proxy: ver infra/producto/README.md. */
+const VIDEO = 50 * MB;
+export const TOPE_VIDEO_MB = VIDEO / MB;
 /** Lo que se puede adjuntar y hasta qué tamaño. Nada que se ejecute al abrirlo en un navegador (HTML, SVG). */
 export const ARCHIVOS: Record<string, { tipo: string; tope: number; seVe?: boolean }> = {
   pdf: { tipo: 'application/pdf', tope: NORMAL },
@@ -179,7 +181,9 @@ export function faltaEnArchivo(nombre: string, bytes: number): string {
   if (!n.success) return n.error.issues[0]!.message;
   const { tope } = ARCHIVOS[extension(n.data)]!;
   if (!bytes) return 'El archivo está vacío.';
-  return bytes > tope ? `Pesa demasiado: el máximo para este tipo son ${tope / MB} MB.` : '';
+  if (bytes <= tope) return '';
+  const consejo = tope === VIDEO ? ' Recórtalo o grábalo con menos calidad.' : '';
+  return `Pesa demasiado: el máximo para este tipo son ${tope / MB} MB.${consejo}`;
 }
 /** Con qué nombre lo verán los proveedores. `null`: no lo ven. */
 export const CompartirSchema = z.object({ nombre: z.string().trim().min(2).max(80).nullable() });

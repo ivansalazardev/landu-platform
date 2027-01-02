@@ -1,4 +1,4 @@
-import { ARCHIVOS, extension, faltaEnArchivo } from '@landu/contracts';
+import { ARCHIVOS, extension, faltaEnArchivo, TOPE_VIDEO_MB } from '@landu/contracts';
 import { admiteMaterial, puedeQuitarArchivo, type Idea } from '@landu/core';
 import { useState } from 'react';
 import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
@@ -100,7 +100,7 @@ export function ArchivosIdea({
               }}
             />
             <b>Añadir fotos, vídeos o documentos</b>
-            <span>Mejor un vídeo del móvil enseñando el problema. Hasta 300 MB.</span>
+            <span>Mejor un vídeo corto del móvil enseñando el problema. Hasta {TOPE_VIDEO_MB} MB.</span>
           </label>
           {subiendo ? (
             <p role="status" className="subiendo">
