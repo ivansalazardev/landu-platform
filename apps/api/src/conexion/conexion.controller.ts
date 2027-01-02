@@ -1,5 +1,5 @@
 import { All, Body, Controller, Get, HttpException, Logger, Inject, Post, Query, Req, Res } from '@nestjs/common';
-import { WEB_URL } from '../zona/avisos.service';
+import { WEB_URL } from '../retos/retos.service';
 import { IdeasService } from '../zona/ideas.service';
 import { ConexionService, FalloOAuth, PERMISO } from './conexion.service';
 import { crearConector } from './mcp';
