@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { LEGALES, RUTAS } from '@/lib/rutas';
 import { LanduLogo } from './LanduLogo';
+import { Navegacion } from './Navegacion';
 import { BotonWhatsapp } from './BotonWhatsapp';
 
 export function Marco({ children }: { children: ReactNode }) {
@@ -14,15 +15,7 @@ export function Marco({ children }: { children: ReactNode }) {
           <a href={RUTAS.inicio} aria-label="Landu, inicio">
             <LanduLogo tone="dark" />
           </a>
-          <nav aria-label="Principal">
-            <a href={RUTAS.ejemplo}>Hoja de ejemplo</a>
-            <a href={RUTAS.licitaciones}>Licitaciones</a>
-            <a href={RUTAS.proveedores}>Para proveedores</a>
-            <a href={RUTAS.entrar}>Entrar</a>
-            <a className="boton claro" href={RUTAS.calcular}>
-              Contar mi reto
-            </a>
-          </nav>
+          <Navegacion />
         </div>
       </header>
       <main id="contenido">{children}</main>
@@ -34,7 +27,7 @@ export function Marco({ children }: { children: ReactNode }) {
             <a href={RUTAS.ejemplo}>Hoja de ejemplo</a>
             <a href={RUTAS.licitaciones}>Licitaciones</a>
             <a href={RUTAS.proveedores}>Para proveedores</a>
-            <a href={RUTAS.entrar}>Entrar</a>
+            <a href={RUTAS.entrar}>Iniciar sesión</a>
             {LEGALES.map(([nombre, ruta]) => (
               <a key={ruta} href={ruta}>
                 {nombre}
