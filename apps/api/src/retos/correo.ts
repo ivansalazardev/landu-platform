@@ -1,5 +1,6 @@
 import { addBusinessDays, NOMBRE_TIPO, requisitosPendientes } from '@landu/core';
 import type { RetoEntrante } from '@landu/contracts';
+import { SendEmailCommand, SESv2Client } from '@aws-sdk/client-sesv2';
 import { createTransport } from 'nodemailer';
 import { componer } from './carta';
 import type { RetosConfig } from './config';
@@ -106,10 +107,29 @@ export const CONFIRMACIONES_AL_DIA = 3;
 /** Y entre todas: mandar a muchas direcciones inventadas dejaría a Landu como correo no deseado. */
 export const CONFIRMACIONES_EN_TOTAL = 200;
 
+/** Por qué ha fallado, sin el mensaje: puede llevar direcciones. */
+export const motivo = (e: unknown) => {
+  const { code, name } = e as { code?: string; name?: string };
+  return [code, name].filter((x) => x && x !== 'Error').join(' ') || 'error';
+};
+
+/** Con plazos: mientras se envía un correo, los demás esperan. */
+const clienteSes = (config: RetosConfig) =>
+  new SESv2Client({
+    region: config.SES_REGION,
+    endpoint: config.SES_URL,
+    requestHandler: { connectionTimeout: 5_000, requestTimeout: 15_000, throwOnRequestTimeout: true },
+  });
+
 /** `null` si no hay correo configurado: los retos se guardan y el aviso queda pendiente. */
 export function crearEnvio(config: RetosConfig): EnviarAviso | null {
-  if (!config.SMTP_URL) return null;
-  const transporte = createTransport(config.SMTP_URL, { from: { name: 'Landu', address: config.AVISOS_DE! } });
+  const from = { name: 'Landu', address: config.AVISOS_DE! };
+  const transporte = config.SES_REGION
+    ? createTransport({ SES: { sesClient: clienteSes(config), SendEmailCommand } }, { from })
+    : config.SMTP_URL
+      ? createTransport(config.SMTP_URL, { from })
+      : null;
+  if (!transporte) return null;
   return async (aviso) => {
     await transporte.sendMail({
       to: aviso.para ?? config.AVISOS_PARA,

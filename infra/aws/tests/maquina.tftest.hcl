@@ -45,6 +45,19 @@ run "montaje" {
     dominio_api = "api.ejemplo.es"
     tamano      = "t4g.small"
     avisos      = "arn:aws:sns:us-east-1:123456789012:plataformas-avisos"
+
+    dominio_correo = "ejemplo.es"
+  }
+
+  assert {
+    condition = toset(jsondecode(aws_iam_role_policy.correo[0].policy).Statement[0].Action) == toset(["ses:SendEmail", "ses:SendRawEmail"]) && alltrue([
+      for r in jsondecode(aws_iam_role_policy.correo[0].policy).Statement[0].Resource : !strcontains(r, "*")
+    ])
+    error_message = "El servicio solo envía correos, y solo desde su dominio."
+  }
+  assert {
+    condition     = alltrue([for r in output.registros_correo : !can(regex("^(MX|TXT) ejemplo.es ", r))]) && length(output.registros_correo) >= 3
+    error_message = "Los registros del correo no pisan el MX ni el SPF del buzón."
   }
 
   assert {
@@ -123,6 +136,10 @@ run "varias_plataformas" {
   assert {
     condition     = toset(keys(output.direcciones)) == toset(["landu", "otra"])
     error_message = "Cada plataforma tiene su máquina."
+  }
+  assert {
+    condition     = output.registros_correo == { landu = [], otra = [] }
+    error_message = "Sin dominio de correo no se prepara el envío."
   }
   assert {
     condition     = aws_budgets_budget.mes.cost_types[0].include_credit == false

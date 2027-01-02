@@ -57,6 +57,12 @@ Resources:
           - Effect: Allow
             Action: ssm:GetParameter
             Resource: !Sub arn:aws:ssm:eu-south-2:${AWS::AccountId}:parameter/plataformas/*
+          # Enviar correos, no leerlos.
+          - Effect: Allow
+            Action: [ses:SendEmail, ses:SendRawEmail]
+            Resource:
+              - !Sub arn:aws:ses:eu-south-2:${AWS::AccountId}:identity/*
+              - !Sub arn:aws:ses:eu-south-2:${AWS::AccountId}:configuration-set/plataformas-*
           # La copia del disco de cada noche.
           - Effect: Allow
             Action:
@@ -120,6 +126,9 @@ Resources:
                   - sns:ListTagsForResource
                   - budgets:ViewBudget
                   - budgets:ListTagsForResource
+                  - ses:GetEmailIdentity
+                  - ses:GetConfigurationSet
+                  - ses:ListTagsForResource
                 Resource: '*'
               # La dirección de la última imagen de Ubuntu. Es pública.
               - Effect: Allow
@@ -189,6 +198,23 @@ Resources:
               - Effect: Allow
                 Action: sns:*
                 Resource: !Sub arn:aws:sns:us-east-1:${AWS::AccountId}:plataformas-*
+              # El dominio desde el que se envían los correos. No puede enviar.
+              - Effect: Allow
+                Action:
+                  - ses:CreateEmailIdentity
+                  - ses:GetEmailIdentity
+                  - ses:DeleteEmailIdentity
+                  - ses:PutEmailIdentity*
+                  - ses:CreateConfigurationSet
+                  - ses:GetConfigurationSet
+                  - ses:DeleteConfigurationSet
+                  - ses:PutConfigurationSet*
+                  - ses:ListTagsForResource
+                  - ses:TagResource
+                  - ses:UntagResource
+                Resource:
+                  - !Sub arn:aws:ses:eu-south-2:${AWS::AccountId}:identity/*
+                  - !Sub arn:aws:ses:eu-south-2:${AWS::AccountId}:configuration-set/plataformas-*
               # Cómo están puestos los cubos. Con aprobación puede cambiar cuánto tiempo guardan lo borrado.
               - Effect: Allow
                 Action:
