@@ -59,39 +59,45 @@ export class PlanesService {
     });
   }
 
-  abrir(enlace: string): Promise<PlanAbierto> {
-    return this.delEnlace('SELECT plan, novedades_at FROM planes_pedidos WHERE enlace_hash = $1', enlace);
+  /** El permiso es de la dirección, no de cada plan: si lo ha dado en otro, ya lo ha dado. */
+  async abrir(enlace: string): Promise<PlanAbierto> {
+    const { rows } = await this.db.pool.query<PlanAbierto>(
+      `SELECT p.plan, EXISTS (SELECT 1 FROM planes_pedidos o
+         WHERE lower(o.correo) = lower(p.correo) AND o.novedades_at IS NOT NULL) AS novedades
+       FROM planes_pedidos p WHERE p.enlace_hash = $1`,
+      [huella(enlace)],
+    );
+    if (!rows[0]) throw new NotFoundException();
+    return rows[0];
   }
 
   /**
    * Solo quien recibe el correo puede dar el permiso, y lo da con un gesto aparte: abrir el plan no basta. Repetirlo no
-   * alarga el plazo.
+   * alarga el plazo. La baja retira también lo que aceptó al pedir otros planes.
    */
-  novedades(enlace: string, quiere: boolean): Promise<PlanAbierto> {
-    return this.delEnlace(
-      `UPDATE planes_pedidos SET novedades_at = CASE WHEN $2 THEN coalesce(novedades_at, now()) END,
-         novedades_texto = CASE WHEN $2 THEN coalesce(novedades_texto, $3) END
-       WHERE enlace_hash = $1 RETURNING plan, novedades_at`,
-      enlace,
-      quiere,
-      NOVEDADES.version,
-    );
+  async novedades(enlace: string, quiere: boolean): Promise<PlanAbierto> {
+    if (quiere)
+      await this.db.pool.query(
+        `UPDATE planes_pedidos SET novedades_at = now(), novedades_texto = $2
+         WHERE enlace_hash = $1 AND novedades_at IS NULL`,
+        [huella(enlace), NOVEDADES.version],
+      );
+    else
+      await this.db.pool.query(
+        `UPDATE planes_pedidos SET novedades_at = NULL, novedades_texto = NULL
+         WHERE lower(correo) = (SELECT lower(correo) FROM planes_pedidos WHERE enlace_hash = $1)`,
+        [huella(enlace)],
+      );
+    return this.abrir(enlace);
   }
 
-  private async delEnlace(consulta: string, enlace: string, ...datos: unknown[]): Promise<PlanAbierto> {
-    const { rows } = await this.db.pool.query<{ plan: NombrePlan; novedades_at: Date | null }>(consulta, [
-      huella(enlace),
-      ...datos,
-    ]);
-    if (!rows[0]) throw new NotFoundException();
-    return { plan: rows[0].plan, novedades: rows[0].novedades_at !== null };
-  }
-
-  /** Solo quien ha dado permiso, y mientras vale. A los demás no se les puede escribir. */
+  /** Solo quien ha dado permiso, y mientras vale. A los demás no se les puede escribir. Cada dirección, una vez. */
   async interesados(): Promise<Interesado[]> {
     const { rows } = await this.db.pool.query<{ correo: string; plan: NombrePlan; novedades_at: Date }>(
-      `SELECT correo, plan, novedades_at FROM planes_pedidos
-       WHERE novedades_at > now() - interval '12 months' ORDER BY novedades_at DESC LIMIT 200`,
+      `SELECT * FROM (
+         SELECT DISTINCT ON (lower(correo)) correo, plan, novedades_at FROM planes_pedidos
+         WHERE novedades_at > now() - interval '12 months' ORDER BY lower(correo), novedades_at DESC
+       ) cada_uno ORDER BY novedades_at DESC`,
     );
     return rows.map((r) => ({ correo: r.correo, plan: r.plan, desde: r.novedades_at.toISOString() }));
   }

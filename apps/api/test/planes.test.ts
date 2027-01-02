@@ -99,6 +99,18 @@ test('los planes se envían por correo contra PostgreSQL', async (t) => {
     const [quien] = (await interesados(sesion)).json();
     assert.equal(quien.correo, 'ana@example.com');
 
+    // El permiso es de la dirección: dos planes, una persona y una sola baja.
+    await post('/planes', peticion({ correo: 'Ana@example.com', plan: 'partes-de-trabajo' }));
+    const segundo = secretoDe((await buzon())[0]!);
+    assert.equal((await post('/planes/abrir', { enlace: segundo })).json().novedades, true);
+    await novedades(true, segundo);
+    assert.equal((await interesados(sesion)).json().length, 1);
+    await novedades(false, segundo);
+    assert.deepEqual((await interesados(sesion)).json(), []);
+    assert.equal((await post('/planes/abrir', { enlace })).json().novedades, false);
+    await db.pool.query("DELETE FROM planes_pedidos WHERE plan = 'partes-de-trabajo'");
+    await novedades(true);
+
     await db.pool.query("UPDATE planes_pedidos SET novedades_at = now() - interval '13 months'");
     assert.deepEqual((await interesados(sesion)).json(), [], 'el permiso caduca');
     assert.equal((await novedades(false)).json().novedades, false);

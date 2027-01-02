@@ -134,7 +134,7 @@ export default async function Page() {
       />
       <p>
         Solo te enviamos novedades y comunicaciones comerciales si nos das permiso en la página del plan que has pedido.
-        Puedes darte de baja en esa misma página. Cada correo de novedades lleva el enlace.
+        Puedes darte de baja en esa misma página o escribiendo a <Correo />. Cada correo de novedades dirá cómo hacerlo.
       </p>
       <h2>4. Quién puede verlos</h2>
       <p>

@@ -52,6 +52,19 @@ test('pedir un plan: llega por correo, se abre y Landu ve a quien quiere novedad
   expect(errores).toEqual([]);
 });
 
+test('si no se puede enviar, dice por qué en vez de darlo por enviado', async ({ page }) => {
+  let respuesta = { status: 409, json: { message: 'Hoy ya no podemos enviar más planes.' } as object };
+  await page.route('**:3201/planes', (r) => r.fulfill(respuesta));
+  await page.goto('/soluciones/pedidos-por-correo');
+  await page.getByLabel('Tu correo').fill('ana@x.example');
+  const enviar = page.getByRole('button', { name: 'Enviarme el plan' });
+  await enviar.click();
+  await expect(page.getByText('Hoy ya no podemos enviar más planes.')).toBeVisible();
+  respuesta = { status: 500, json: {} };
+  await enviar.click();
+  await expect(page.getByText('No hemos podido enviarlo. Prueba otra vez en un momento.')).toBeVisible();
+});
+
 test('si se corrige el enlace en la misma pestaña, se vuelve a intentar', async ({ page }) => {
   await page.route('**/planes/abrir', (r) => r.fulfill({ json: { plan: 'pedidos-por-correo', novedades: false } }));
   await page.goto('/plan');

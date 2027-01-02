@@ -36,8 +36,8 @@ export function PedirPlan({ plan, infoDatos }: { plan: NombrePlan; infoDatos: Re
           ? 'Esta es una versión de prueba: no se ha enviado nada.'
           : x instanceof ErrorApi && x.estado === 429
             ? 'Demasiadas peticiones seguidas. Prueba otra vez en 10 minutos.'
-            : x instanceof ErrorApi && x.message
-              ? x.message
+            : x instanceof ErrorApi && x.motivo
+              ? x.motivo
               : 'No hemos podido enviarlo. Prueba otra vez en un momento.',
       );
     }
