@@ -4,7 +4,13 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import type { InicioZona, PlataformaPanel, ProyectoZona, RetoAbierto } from '@landu/contracts';
+import {
+  CONDICIONES_VERSION,
+  type InicioZona,
+  type PlataformaPanel,
+  type ProyectoZona,
+  type RetoAbierto,
+} from '@landu/contracts';
 import { createDbConnection } from '@landu/db';
 import { crearRetosApp } from '../src/main-retos';
 import { RetosConfigSchema } from '../src/retos/config';
@@ -80,6 +86,10 @@ test('del reto anónimo al acuerdo, contra PostgreSQL', async (t) => {
     const r = await pide('POST', '/zona/entrar', {}, { enlace });
     assert.equal(r.estado, 204);
     const cookie = r.cookie.split(';')[0]!;
+    // El correo que lo confirma se comprueba en su prueba: aquí no cuenta.
+    await pide('POST', '/zona/condiciones', { cookie }, { version: CONDICIONES_VERSION });
+    await avisos.terminar();
+    for (let i = buzon.length; i--;) if (buzon[i]!.asunto.startsWith('Has aceptado')) buzon.splice(i, 1);
     return (method: Metodo, ruta: string, payload?: object) => pide(method, `/zona${ruta}`, { cookie }, payload);
   };
   /** Pide el enlace con el correo, como lo haría la persona, y entra con lo que le llega. */

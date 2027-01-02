@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { expect, test, type Page } from '@playwright/test';
 import { EICAR } from '../../apps/api/test/antivirus-prueba';
-import { accesible, ANCHOS, defectos, entrarEnZona, landu, mesaDeLandu, vigilar } from './comun';
+import { aceptarSiHaceFalta, accesible, ANCHOS, defectos, entrarEnZona, landu, mesaDeLandu, vigilar } from './comun';
 
 /** El enlace que ha llegado al buzón de esa persona. */
 async function enlaceDe(correo: string): Promise<string> {
@@ -41,8 +41,9 @@ test('un empleado propone, también desde Claude, y un responsable decide', asyn
   // La responsable abre la puerta a los correos de su empresa.
   const nueva = async () => (await browser.newContext({ reducedMotion: 'reduce' })).newPage();
   const ana = await nueva();
-  const errores = vigilar(ana);
   await entrar(ana, `ana@${dominio}`);
+  await aceptarSiHaceFalta(ana);
+  const errores = vigilar(ana);
   await expect(ana.getByRole('heading', { name: 'Hola, Ana' })).toBeVisible();
   await ana.getByRole('navigation', { name: 'Tu zona' }).getByRole('link', { name: 'Ideas' }).click();
   await ana.getByRole('link', { name: 'Invitar a tu equipo' }).click();

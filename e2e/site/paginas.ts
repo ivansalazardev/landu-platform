@@ -18,6 +18,7 @@ export const PRIVADAS: Record<string, string> = {
   '/hoja': '/hoja',
   '/panel': '/panel',
   '/panel/plataforma': '/panel/plataforma',
+  '/condiciones-aceptadas/[dia]': '/condiciones-aceptadas/2027-01-02',
   '/entrar': '/entrar',
   '/conectar': '/conectar',
   '/zona/[[...ruta]]': '/zona/retos',

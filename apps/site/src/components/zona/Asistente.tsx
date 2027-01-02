@@ -1,7 +1,7 @@
 import { MAXIMO_PREGUNTA, type Borrador, type InicioZona, type Yo } from '@landu/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { recortar, type Adjunto, type Encargo, type Turno } from '@/lib/asistente';
-import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
+import { ErrorZona, type ZonaApi, zonaCerrada } from '@/lib/zona-api';
 import { cuantos } from '@/lib/zona-textos';
 import { BorradorAsistente } from './BorradorAsistente';
 import { BorradorReto } from './BorradorReto';
@@ -157,7 +157,7 @@ export function Asistente({
         (e instanceof ErrorZona && e.message) ||
           'Ahora mismo no puedo contestar. Prueba otra vez en un momento o escribe a Landu desde tu reto o proyecto.',
       );
-      if (e instanceof ErrorZona && e.estado === 401) alCambiar();
+      if (zonaCerrada(e)) alCambiar();
     } finally {
       setPensando(false);
       // Mientras contestaba, la persona puede haberse puesto a escribir en otro sitio.

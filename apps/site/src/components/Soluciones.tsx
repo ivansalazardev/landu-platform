@@ -5,7 +5,6 @@ import { EJEMPLOS } from './Demos';
 
 export function Soluciones() {
   const [activo, setActivo] = useState(0);
-  const { solucion, recibes, equipo, demo } = EJEMPLOS[activo]!;
   return (
     <section className="ancho bloque soluciones">
       <div>
@@ -19,30 +18,35 @@ export function Soluciones() {
           ))}
         </div>
       </div>
-      <div className="solucion" key={activo} aria-live="polite">
-        <h3>{solucion}</h3>
-        {demo}
-        <div className="detalle">
-          <div>
-            <h4>Qué recibes</h4>
-            <ul>
-              {recibes.map((r) => (
-                <li key={r}>{r}</li>
-              ))}
-            </ul>
+      {/* Las cuatro van en el HTML: quien no ejecuta JavaScript, como muchos rastreadores, también las lee. */}
+      <div aria-live="polite">
+        {EJEMPLOS.map(({ solucion, recibes, equipo, demo }, i) => (
+          <div key={solucion} className="solucion" hidden={i !== activo}>
+            <h3>{solucion}</h3>
+            {demo}
+            <div className="detalle">
+              <div>
+                <h4>Qué recibes</h4>
+                <ul>
+                  {recibes.map((r) => (
+                    <li key={r}>{r}</li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h4>Quién haría falta</h4>
+                <dl>
+                  {equipo.map(([perfil, aporta]) => (
+                    <div key={perfil}>
+                      <dt>{perfil}</dt>
+                      <dd>{aporta}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            </div>
           </div>
-          <div>
-            <h4>Quién haría falta</h4>
-            <dl>
-              {equipo.map(([perfil, aporta]) => (
-                <div key={perfil}>
-                  <dt>{perfil}</dt>
-                  <dd>{aporta}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </div>
+        ))}
       </div>
     </section>
   );
