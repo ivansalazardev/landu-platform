@@ -77,6 +77,8 @@ jobs:
         env:
           # Hasta que valga «true», la web pide a los buscadores que no la enseñen.
           PUBLICADA: ${{ vars.WEB_PUBLICADA || 'false' }}
+          # Sin número, el botón de WhatsApp no sale.
+          WHATSAPP: ${{ secrets.WHATSAPP }}
         run: |
           test -n "$DOMINIO"
           VERSION="${COMMIT::12}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
@@ -84,7 +86,7 @@ jobs:
           docker build -f infra/producto/Dockerfile --target servicio -t "landu-servicio:$VERSION" .
           docker build -f infra/producto/Dockerfile --target web -t "landu-web:$VERSION" \
             --build-arg API_URL="https://$DOMINIO_API" --build-arg SITE_URL="https://$DOMINIO" \
-            --build-arg PUBLICADA="$PUBLICADA" .
+            --build-arg PUBLICADA="$PUBLICADA" --build-arg WHATSAPP="$WHATSAPP" .
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::${{ secrets.AWS_CUENTA }}:role/plataformas-publicar
