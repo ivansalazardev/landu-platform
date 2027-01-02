@@ -140,6 +140,7 @@ export function ContarReto({
   const leyendo = lista.some((x) => x.estado === 'leyendo');
   const ocupado = grabando || escuchando || leyendo;
   const seLee = lista.some((x) => x.texto);
+  const anade = voz ? 'Añadir archivos o un audio' : 'Añadir archivos';
   return (
     <form
       className="contar"
@@ -158,62 +159,84 @@ export function ContarReto({
       }}
     >
       <label htmlFor={id}>¿Qué os está costando tiempo o dinero?</label>
-      <textarea
-        id={id}
-        ref={campo}
-        rows={texto.length > 160 ? 7 : 2}
-        maxLength={tope}
-        required={!seLee}
-        placeholder="Por ejemplo: copiamos los partes de trabajo a mano y siempre hay errores"
-        value={texto}
-        onChange={(e) => setTexto(e.target.value)}
-      />
-      {asistente ? (
-        <div className="contar-medios">
-          {grabando ? (
-            <>
-              <button type="button" className="boton grabando" onClick={g.parar}>
-                <i aria-hidden="true" />
-                Parar y escribirlo
-              </button>
-              <span className="tiempo" aria-hidden="true">
-                {reloj(g.segundos ?? 0)}
-              </span>
-              <button type="button" className="enlace" onClick={g.cancelar}>
-                Cancelar
-              </button>
-              <span role="status">Grabando. No digas nombres de personas ni de clientes. El audio no se guarda.</span>
-            </>
-          ) : (
-            <>
-              {voz && puedeGrabar() ? (
-                <button type="button" className="boton suave" onClick={g.empezar} disabled={escuchando}>
-                  <Icono de="micro" />
-                  Contarlo hablando
-                </button>
-              ) : null}
-              <label className={escuchando ? 'boton suave elegir-archivo ocupado' : 'boton suave elegir-archivo'}>
-                <input
-                  type="file"
-                  multiple
-                  disabled={escuchando}
-                  accept={[...new Set([...Object.keys(seGuardan ? ARCHIVOS : {}), ...SE_LEEN, ...(voz ? AUDIOS : [])])]
-                    .map((e) => `.${e}`)
-                    .join(',')}
-                  onChange={(e) => {
-                    const elegidos = [...(e.target.files ?? [])];
-                    e.target.value = '';
-                    void anadir(elegidos);
+      <div className="contar-caja">
+        <textarea
+          id={id}
+          ref={campo}
+          rows={texto.length > 160 ? 7 : 2}
+          maxLength={tope}
+          required={!seLee}
+          placeholder="Por ejemplo: copiamos los partes de trabajo a mano y siempre hay errores"
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+        />
+        {asistente ? (
+          <div className="contar-medios">
+            {grabando ? (
+              <>
+                <span role="status">Grabando. No digas nombres de personas ni de clientes. El audio no se guarda.</span>
+                <span className="tiempo" aria-hidden="true">
+                  {reloj(g.segundos ?? 0)}
+                </span>
+                <button
+                  key="cancelar"
+                  type="button"
+                  className="enlace"
+                  onClick={() => {
+                    g.cancelar();
+                    campo.current?.focus();
                   }}
-                />
-                <Icono de="clip" />
-                {voz ? 'Añadir archivos o un audio' : 'Añadir archivos'}
-              </label>
-            </>
-          )}
-        </div>
-      ) : null}
-      {escuchando || aviso ? <p role="status">{escuchando ? 'Pasando el audio a texto…' : aviso}</p> : null}
+                >
+                  Cancelar
+                </button>
+                {/* Con el teclado, pulsar otra vez para la grabación; no la tira. */}
+                <button key="parar" autoFocus type="button" className="boton grabando" onClick={g.parar}>
+                  <i aria-hidden="true" />
+                  Parar y escribirlo
+                </button>
+              </>
+            ) : (
+              <>
+                {escuchando || aviso ? (
+                  <span role="status">{escuchando ? 'Pasando el audio a texto…' : aviso}</span>
+                ) : null}
+                <label className={escuchando ? 'medio elegir-archivo ocupado' : 'medio elegir-archivo'} title={anade}>
+                  <input
+                    type="file"
+                    multiple
+                    disabled={escuchando}
+                    accept={[
+                      ...new Set([...Object.keys(seGuardan ? ARCHIVOS : {}), ...SE_LEEN, ...(voz ? AUDIOS : [])]),
+                    ]
+                      .map((e) => `.${e}`)
+                      .join(',')}
+                    onChange={(e) => {
+                      const elegidos = [...(e.target.files ?? [])];
+                      e.target.value = '';
+                      void anadir(elegidos);
+                    }}
+                  />
+                  <Icono de="clip" />
+                  <span className="solo-lector">{anade}</span>
+                </label>
+                {voz && puedeGrabar() ? (
+                  <button
+                    key="hablar"
+                    type="button"
+                    className="medio"
+                    aria-label="Contarlo hablando"
+                    title="Contarlo hablando"
+                    onClick={g.empezar}
+                    disabled={escuchando}
+                  >
+                    <Icono de="micro" />
+                  </button>
+                ) : null}
+              </>
+            )}
+          </div>
+        ) : null}
+      </div>
       {lista.length ? (
         <ul className="adjuntos" aria-label="Archivos del reto">
           {lista.map((x) => (

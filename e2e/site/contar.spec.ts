@@ -25,6 +25,13 @@ test('un cliente cuenta un reto hablando y con archivos', async ({ browser }) =>
   const campo = ana.getByLabel('¿Qué os está costando tiempo o dinero?');
   const hablar = ana.getByRole('button', { name: 'Contarlo hablando' });
 
+  // Una sola caja: el clip y el micrófono van dentro, debajo de lo que se escribe.
+  const caja = ana.locator('.contar-caja');
+  await expect(caja.getByLabel('¿Qué os está costando tiempo o dinero?')).toBeVisible();
+  await expect(caja.getByRole('button', { name: 'Contarlo hablando' })).toBeVisible();
+  await expect(caja.getByLabel('Añadir archivos o un audio')).toBeEnabled();
+  await repasa();
+
   // Cancelar no manda nada. Parar lo deja escrito debajo de lo que ya había, para revisarlo.
   await campo.fill('En el almacén:');
   await hablar.click();
@@ -32,9 +39,11 @@ test('un cliente cuenta un reto hablando y con archivos', async ({ browser }) =>
   await repasa();
   await ana.getByRole('button', { name: 'Cancelar' }).click();
   await expect(campo).toHaveValue('En el almacén:');
-  await hablar.click();
+  // Con el teclado: la misma tecla que empieza, para. No tira lo dicho.
+  await hablar.press('Enter');
+  await expect(ana.getByRole('button', { name: 'Parar y escribirlo' })).toBeFocused();
   await expect(ana.getByText('0:01', { exact: true })).toBeVisible();
-  await ana.getByRole('button', { name: 'Parar y escribirlo' }).click();
+  await ana.keyboard.press('Enter');
   await expect(campo).toHaveValue('En el almacén:\nContamos las cajas a mano y siempre hay errores.');
   await expect(campo).toBeFocused();
 

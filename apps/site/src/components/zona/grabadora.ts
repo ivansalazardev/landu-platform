@@ -36,7 +36,7 @@ export function useGrabadora(alTerminar: (audio: File) => void) {
       const permiso = (e as Error).name === 'NotAllowedError';
       return setFallo(
         permiso
-          ? 'El navegador no deja usar el micrófono. Dale permiso y vuelve a pulsar «Grabar».'
+          ? 'El navegador no deja usar el micrófono. Dale permiso y vuelve a pulsar el micrófono.'
           : 'No encontramos ningún micrófono. Puedes escribirlo o añadir un audio.',
       );
     } finally {
