@@ -9,6 +9,7 @@ import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
 import { TOP } from '@/lib/zona-textos';
 import { LanduLogo } from '../LanduLogo';
 import { AceptarCondiciones } from './AceptarCondiciones';
+import { Avisos } from './Avisos';
 import { Asistente, olvidarCharlas } from './Asistente';
 import { Ayudas } from './Ayudas';
 import { ConectarIA } from './ConectarIA';
@@ -241,7 +242,7 @@ export function Zona({
           inicio={RUTAS.inicio}
           principal={entradas.slice(0, 4)}
           resto={entradas.slice(4)}
-          cuenta={{ titulo: yo.empresa, persona: yo.persona, salir: () => void salir() }}
+          cuenta={{ titulo: yo.empresa, persona: yo.persona, avisos: 'avisos', salir: () => void salir() }}
         />
         <main id="contenido" ref={cabeza} tabIndex={-1}>
           {sigueDentro}
@@ -322,7 +323,8 @@ export function Zona({
           {seccion === 'perfil' && yo.papel === 'responsable' ? (
             <Empresa api={api} datos={datos} pestana={proyectoId} alCambiar={cargar} />
           ) : null}
-          {menuDe(yo).every(([r]) => r !== seccion) ? (
+          {seccion === 'avisos' ? <Avisos avisos={datos.avisos} api={api} alCambiar={() => void cargar()} /> : null}
+          {seccion !== 'avisos' && menuDe(yo).every(([r]) => r !== seccion) ? (
             <>
               <h1>Esta página no existe</h1>
               <p>

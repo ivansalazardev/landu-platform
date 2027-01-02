@@ -136,7 +136,15 @@ test('las pantallas de la zona se ven bien y se pueden usar con lector de pantal
     const pestanas = ['', '/mensajes', '/acuerdo', '/entregas', '/incidencias', '/valoracion'].map((t) => proyecto + t);
     const apartados = ['', '/reputacion', '/incidencias', '/relaciones', ...(parte === 'cliente' ? ['/equipo'] : [])];
     const empresa = apartados.map((t) => `/zona/perfil${t}`);
-    for (const ruta of ['/zona', '/zona/proyectos', '/zona/pagos', '/zona/retos', ...empresa, ...pestanas]) {
+    for (const ruta of [
+      '/zona',
+      '/zona/proyectos',
+      '/zona/pagos',
+      '/zona/retos',
+      '/zona/avisos',
+      ...empresa,
+      ...pestanas,
+    ]) {
       await page.goto(ruta, { waitUntil: 'networkidle' });
       for (const width of ANCHOS) {
         await page.setViewportSize({ width, height: 900 });
@@ -341,6 +349,22 @@ test('un acuerdo que no convence se cancela antes de empezar', async ({ browser 
   await abrir(equipo, 'Acuerdo');
   await expect(equipo.getByText(/Hemos cambiado de planes/)).toBeVisible();
   await expect(equipo.getByRole('button', { name: 'Aceptar el acuerdo' })).toBeHidden();
+});
+
+test('cada persona elige qué correos recibe', async ({ browser }) => {
+  const { proveedorId, entrar } = await preparar();
+  const page = await entrar(browser, proveedorId, 'Marta Prueba', `marta${Date.now()}@correos.example`);
+  await page.getByRole('button', { name: 'Tu cuenta: Marta Prueba' }).click();
+  await page.getByRole('link', { name: 'Qué correos recibo' }).click();
+  await expect(page).toHaveURL(/\/zona\/avisos$/);
+  const mensajes = page.getByRole('checkbox', { name: 'Mensajes nuevos' });
+  await expect(mensajes).toBeChecked();
+  const guardado = page.waitForResponse((r) => r.url().endsWith('/ajustes') && r.status() === 204);
+  await mensajes.uncheck();
+  await guardado;
+  await page.reload();
+  await expect(mensajes).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /Retos nuevos/ })).toBeChecked();
 });
 
 test('el menú se comprime, lo recuerda y en el móvil guarda el resto en «Más»', async ({ browser }) => {
