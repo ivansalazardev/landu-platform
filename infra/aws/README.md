@@ -31,6 +31,7 @@ impuestos.
    | Secreto de `aws`        | `PANEL_CLAVE`    | Clave del panel, de 16 caracteres o más                          |
    | Secreto de `aws`        | `SMTP_URL`       | `smtps://usuario:clave@servidor:465`. Sin él no salen correos    |
    | Secreto de `aws`        | `AVISOS_PARA`    | Quién recibe los retos nuevos. Va junto al anterior              |
+   | Secretos de `aws`       | `TITULAR_…`      | `NOMBRE`, `NIF`, `DOMICILIO` y `TELEFONO`, para el aviso legal   |
    | Variable                | `AVISOS_DE`      | Remitente de los correos. Va junto a los dos anteriores          |
    | Variable                | `DOMINIO`        | `ejemplo.es`. El servicio va en `api.ejemplo.es`                 |
    | Variable                | `WEB_PUBLICADA`  | `true` para abrirla a buscadores. Hasta entonces lleva `noindex` |
@@ -51,7 +52,8 @@ cambios que rompen van en dos pasos.
 
 ## Copias
 
-- **Cada hora**, la base de datos va a un cubo aparte: las 24 últimas horas y los 31 últimos días.
+- **Cada hora**, la base de datos va a un cubo aparte: las 24 últimas horas y los 31 últimos días. Ninguna
+  copia pasa de unos 40 días, contando los 7 en que lo borrado se puede recuperar.
 - **Cada noche**, AWS copia el disco entero y guarda las siete últimas. No se borran con la máquina.
 - **Lo que se borra o se sustituye en los cubos** se puede recuperar: 7 días las copias y 30 los archivos de los
   clientes. La máquina no puede borrarlo antes. Desde GitHub se podría acortar el plazo, con aprobación.

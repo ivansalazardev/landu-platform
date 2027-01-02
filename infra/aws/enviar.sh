@@ -18,7 +18,7 @@ if [ "${ARCHIVOS:-}" = true ]; then
 fi
 # Cada ajuste en su línea y entre comillas simples, para que un signo raro en una clave no cambie nada.
 for nombre in DOMINIO DOMINIO_API PANEL_CLAVE SMTP_URL AVISOS_DE AVISOS_PARA ARCHIVOS_CUBO ARCHIVOS_REGION \
-  ANTIVIRUS_URL COMPOSE_PROFILES; do
+  ANTIVIRUS_URL COMPOSE_PROFILES TITULAR_NOMBRE TITULAR_NIF TITULAR_DOMICILIO TITULAR_TELEFONO; do
   valor=${!nombre:-}
   [ -n "$valor" ] || continue
   case $valor in *[\'\\]* | *$'\n'*) echo "$nombre no puede llevar comillas simples, barras invertidas ni saltos de línea." >&2; exit 1 ;; esac
