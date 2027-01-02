@@ -65,7 +65,7 @@ test('el asistente contra PostgreSQL y un modelo de mentira', async (t) => {
     '0010_de_la_idea_al_reto',
     '0011_buscar_a_una_persona',
     '0012_licitaciones_guardadas',
-    '0014_condiciones_aceptadas',
+    '0016_condiciones_aceptadas',
   ])
     await db.pool.query(fs.readFileSync(path.resolve(`../../supabase/migrations/${m}.sql`), 'utf8'));
   const app = await crearRetosApp(config, null);
