@@ -25,7 +25,7 @@ export function Empresa({
   datos: InicioZona;
   pestana?: string;
   /** Vuelve a pedir los datos. */
-  alCambiar: () => Promise<void>;
+  alCambiar: () => Promise<unknown>;
 }) {
   const { yo, reputacion: r, proyectos } = datos;
   const cliente = yo.parte === 'cliente';
@@ -109,7 +109,8 @@ export function Empresa({
   );
 }
 
-const encajan = ({ retos }: InicioZona) =>
+/** Retos abiertos que puede ver un proveedor. */
+export const encajan = ({ retos }: InicioZona) =>
   retos.filter((x) => x.situacion === 'invitado' || x.situacion === 'disponible').length;
 
 const pieDeNota = (r: Datos) =>

@@ -16,7 +16,7 @@ export function DatosEmpresa({
 }: {
   datos: Datos | null;
   api: ZonaApi;
-  alGuardar: () => Promise<void>;
+  alGuardar: () => Promise<unknown>;
 }) {
   const [abierto, setAbierto] = useState(!datos);
   const [d, setD] = useState<Datos>(datos ?? { sector: '', provincia: '' });

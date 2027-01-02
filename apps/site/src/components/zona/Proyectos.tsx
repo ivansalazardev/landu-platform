@@ -54,11 +54,16 @@ export function Proyectos({ proyectos, parte }: { proyectos: ResumenProyecto[]; 
             ))}
           </div>
         ) : (
-          <Vacio>
-            {parte === 'cliente'
-              ? 'No tienes proyectos en marcha. Cuando elijas un proveedor para un reto, aparecerá aquí.'
-              : 'No tienes proyectos en marcha. Cuando un cliente elija tu propuesta, aparecerá aquí.'}
-          </Vacio>
+          <>
+            <Vacio>
+              {parte === 'cliente'
+                ? 'No tienes proyectos en marcha. Cuando elijas un proveedor para un reto, aparecerá aquí.'
+                : 'No tienes proyectos en marcha. Cuando un cliente elija tu propuesta, aparecerá aquí.'}
+            </Vacio>
+            <Ir a="retos" className="boton suave">
+              {parte === 'cliente' ? 'Ver mis retos' : 'Ver retos abiertos'}
+            </Ir>
+          </>
         )}
       </section>
       {cerrados.length ? (

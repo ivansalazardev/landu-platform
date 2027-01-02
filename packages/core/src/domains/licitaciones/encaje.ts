@@ -20,6 +20,23 @@ const DE: Record<Tecnologia, RegExp> = {
     /soporte|sistemas informaticos|administracion de sistemas|devops|\baws\b|\bazure\b|google cloud|\bcloud\b|\bnube\b|kubernetes|\bdocker\b|\blinux\b|redes (informaticas|de (comunicaciones|datos))|virtualizacion/,
   'Licencias y equipos': /licencias|hardware|\bequipos informaticos\b|servidores/,
 };
+/** Para elegir en vez de escribir. Cada una encaja con alguna licitación; cada proveedor puede añadir las suyas. */
+export const HABILIDADES_HABITUALES = [
+  'Inteligencia artificial',
+  'Automatización de procesos',
+  'Software a medida',
+  'Integración de sistemas',
+  'ERP',
+  'CRM',
+  'Aplicaciones móviles',
+  'Páginas web',
+  'Power BI',
+  'Análisis de datos',
+  'Sensores e IoT',
+  'Ciberseguridad',
+  'Servicios en la nube',
+  'Soporte informático',
+] as const;
 const tecnologiasDe = (texto: string): Tecnologia[] => {
   const t = llano(texto);
   return TECNOLOGIAS.filter((x) => DE[x].test(t));

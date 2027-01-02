@@ -1,5 +1,5 @@
 import type { InicioZona, TipoAviso } from '@landu/contracts';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ZonaApi } from '@/lib/zona-api';
 import { Titular } from './Ayuda';
 
@@ -53,6 +53,8 @@ export function Interruptor({
   children?: string;
 }) {
   const [si, setSi] = useState(inicial);
+  // Puede haberse cambiado en otra pantalla.
+  useEffect(() => setSi(inicial), [inicial]);
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState(false);
   return (

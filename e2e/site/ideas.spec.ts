@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { expect, test, type Page } from '@playwright/test';
 import { EICAR } from '../../apps/api/test/antivirus-prueba';
-import { aceptarSiHaceFalta, accesible, ANCHOS, defectos, entrarEnZona, landu, mesaDeLandu, vigilar } from './comun';
+import { accesible, ANCHOS, defectos, entrarEnZona, landu, mesaDeLandu, saltarBienvenida, vigilar } from './comun';
 
 /** El enlace que ha llegado al buzón de esa persona. */
 async function enlaceDe(correo: string): Promise<string> {
@@ -42,7 +42,7 @@ test('un empleado propone, también desde Claude, y un responsable decide', asyn
   const nueva = async () => (await browser.newContext({ reducedMotion: 'reduce' })).newPage();
   const ana = await nueva();
   await entrar(ana, `ana@${dominio}`);
-  await aceptarSiHaceFalta(ana);
+  await saltarBienvenida(ana);
   const errores = vigilar(ana);
   await expect(ana.getByRole('heading', { name: 'Hola, Ana' })).toBeVisible();
   await ana.getByRole('navigation', { name: 'Tu zona' }).getByRole('link', { name: 'Ideas' }).click();
@@ -117,6 +117,9 @@ test('un empleado propone, también desde Claude, y un responsable decide', asyn
 
     // En su zona solo ve sus ideas. Con una frase, el asistente le escribe otra.
     await luis.goto('/zona');
+    await expect(luis.getByRole('heading', { name: /¿Qué mejorarías en tu trabajo\?/ })).toBeVisible();
+    await repasa(luis);
+    await saltarBienvenida(luis);
     await expect(luis.getByRole('heading', { name: 'Tus ideas' })).toBeVisible();
     await expect(luis.getByRole('navigation', { name: 'Tu zona' }).getByRole('link')).toHaveText(['Tus ideas']);
     await expect(luis.getByText(/^Luis Gil, .*desde Claude o ChatGPT/)).toBeVisible();
@@ -371,7 +374,7 @@ test('buscar a una persona: prueba, repreguntas y elección', async ({ browser }
   await marta.getByLabel('Quién eres').selectOption('freelance');
   await marta.getByLabel('Dónde estás').selectOption('Sevilla');
   await marta.getByLabel('Años de experiencia').fill('9');
-  await marta.getByLabel(/^Qué sabes hacer/).fill('Python, SQL');
+  await marta.getByLabel(/¿Algo más\?/).fill('Python, SQL');
   await marta.getByRole('button', { name: 'Añadir un caso' }).click();
   await marta.getByLabel(/^Qué pasaba/).fill('Una tienda tiraba pan que no se vendía');
   await marta.getByLabel(/^Qué hiciste/).fill('Una previsión por día. Tiraban un tercio menos.');
@@ -381,7 +384,8 @@ test('buscar a una persona: prueba, repreguntas y elección', async ({ browser }
   // Quien trabaja por su cuenta no tiene una empresa aparte.
   await expect(marta.getByRole('link', { name: 'Mi perfil' })).toBeVisible();
   await repasa(marta);
-  await marta.getByRole('link', { name: /1 reto abierto para ti/ }).click();
+  // Cuántos hay depende de las pruebas que corran a la vez; el suyo se abre por su título.
+  await marta.getByRole('link', { name: /[1-9]\d* retos? abiertos? para ti/ }).click();
   await marta.getByRole('link', { name: new RegExp(titulo) }).click();
   await marta.getByRole('button', { name: 'Hacer la prueba y presentarme' }).click();
   const prueba = marta.getByRole('form', { name: 'La prueba' });

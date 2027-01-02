@@ -56,6 +56,16 @@ export async function landu() {
   return { pide, sesion };
 }
 
+/** Acepta las condiciones y salta la bienvenida, que tiene sus propias pruebas. */
+export async function saltarBienvenida(page: Page): Promise<void> {
+  await aceptarSiHaceFalta(page);
+  const saltar = page.getByRole('button', { name: 'Ahora no' });
+  const dentro = page.getByRole('navigation', { name: 'Tu zona' });
+  await expect(saltar.or(dentro)).toBeVisible();
+  if (await saltar.isVisible()) await saltar.click();
+  await expect(dentro).toBeVisible();
+}
+
 export async function entrarEnZona(
   browser: Browser,
   pide: Awaited<ReturnType<typeof landu>>['pide'],
@@ -67,7 +77,7 @@ export async function entrarEnZona(
   const page = await (await browser.newContext({ reducedMotion: 'reduce' })).newPage();
   await page.goto(`/entrar#${enlace}`);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await aceptarSiHaceFalta(page);
+  await saltarBienvenida(page);
   await expect(page.getByRole('heading', { name: `Hola, ${persona.split(' ')[0]}` })).toBeVisible();
   return page;
 }

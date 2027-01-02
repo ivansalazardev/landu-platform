@@ -9,7 +9,7 @@ import {
   SE_LEEN,
   type InicioZona,
 } from '@landu/contracts';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { Adjunto } from '@/lib/asistente';
 import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
@@ -39,10 +39,13 @@ export function ContarReto({
   api,
   datos: { yo, asistente, voz, archivos: seGuardan },
   contar,
+  ejemplos = [],
 }: {
   api: ZonaApi;
   datos: InicioZona;
   contar: (texto: string, adjuntos: Adjunto[]) => void;
+  /** Para quien no sabe por dónde empezar: se pulsa uno y se cambia. */
+  ejemplos?: readonly string[];
 }) {
   const [texto, setTexto] = useState('');
   const [lista, setLista] = useState<EnLista[]>([]);
@@ -51,6 +54,7 @@ export function ContarReto({
   const [fallo, setFallo] = useState('');
   /** El audio que no se ha podido pasar a texto: no hay que volver a hablar. */
   const [pendientes, setPendientes] = useState<File[]>([]);
+  const id = useId();
   const campo = useRef<HTMLTextAreaElement>(null);
   const tope = asistente ? TOPE.con : TOPE.sin;
 
@@ -152,9 +156,9 @@ export function ContarReto({
         setPendientes([]);
       }}
     >
-      <label htmlFor="contar-reto">¿Qué os está costando tiempo o dinero?</label>
+      <label htmlFor={id}>¿Qué os está costando tiempo o dinero?</label>
       <textarea
-        id="contar-reto"
+        id={id}
         ref={campo}
         rows={texto.length > 160 ? 7 : 2}
         maxLength={tope}
@@ -163,6 +167,22 @@ export function ContarReto({
         value={texto}
         onChange={(e) => setTexto(e.target.value)}
       />
+      {ejemplos.length && !texto ? (
+        <div className="contar-ejemplos" role="group" aria-label="Ejemplos">
+          {ejemplos.map((e) => (
+            <button
+              key={e}
+              type="button"
+              onClick={() => {
+                flushSync(() => setTexto(e));
+                campo.current?.focus();
+              }}
+            >
+              {e}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {asistente ? (
         <div className="contar-medios">
           {grabando ? (
