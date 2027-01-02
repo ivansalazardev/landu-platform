@@ -59,7 +59,7 @@ export function Inicio({ infoDatos }: { infoDatos?: ReactNode }) {
           Tu hoja se va rellenando mientras escribes. Puedes quedarte ahí. Si la envías, una persona la revisa y te la
           devuelve en 3 días laborables, con las ayudas públicas que podrían encajar.
         </p>
-        <p className="ideas">
+        <p className="ver-planes">
           <a className="boton suave" href={RUTAS.soluciones}>
             Ver cómo se resuelven otros retos
           </a>

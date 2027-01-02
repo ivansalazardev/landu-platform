@@ -55,7 +55,7 @@ export default function Page() {
         <p className="entrada">
           Son planes orientativos que prepara Landu. El tuyo se ajusta a tus programas y a tu forma de trabajar.
         </p>
-        <p className="ideas">
+        <p className="ver-planes">
           <a className="boton" href={RUTAS.calcular}>
             Contar mi reto
           </a>

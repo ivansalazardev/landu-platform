@@ -93,7 +93,7 @@ export function Plan({ solucion: s }: { solucion: Solucion }) {
 
       <section className="ancho bloque">
         <h2>El proyecto, por fases</h2>
-        <ol className="fases">
+        <ol className="plan-fases">
           {s.fases.map(([que, como, n]) => (
             <li key={que}>
               <span>{n === 1 ? '1 semana' : `${n} semanas`}</span>
