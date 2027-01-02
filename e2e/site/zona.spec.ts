@@ -114,6 +114,8 @@ test('un proyecto entero: acuerdo, incidencia con mediación, entrega y valoraci
 
   await cliente.getByRole('button', { name: 'Tu cuenta: Ana Prueba' }).click();
   await cliente.getByRole('button', { name: 'Salir' }).click();
+  // Irse antes de que el servicio conteste cancela la petición y la sesión sigue abierta.
+  await expect(cliente.getByRole('heading', { name: 'Entra con tu enlace' })).toBeVisible();
   await cliente.goto('/zona');
   await expect(cliente.getByRole('heading', { name: 'Entra con tu enlace' })).toBeVisible();
 });

@@ -9,7 +9,9 @@ import type { RetoEntrante, RetoPanel, RevisionReto } from '@landu/contracts';
 import { crearRetosApp } from '../src/main-retos';
 import { RetosConfigSchema } from '../src/retos/config';
 import { redactarAviso, type Aviso } from '../src/retos/correo';
+import { componer, nombreDePila } from '../src/retos/carta';
 import { RetosService } from '../src/retos/retos.service';
+import { AvisosService } from '../src/zona/avisos.service';
 
 const CLAVE = 'clave-de-prueba-larga';
 
@@ -44,14 +46,38 @@ test('el servicio no arranca sin base de datos ni con el correo a medias', () =>
 
 test('el aviso lleva el plazo de 3 días laborables y lo que falta', () => {
   // Jueves: el tercer día laborable es el martes siguiente.
-  const aviso = redactarAviso(reto(), new Date('2027-01-14T10:00:00Z'));
+  const aviso = redactarAviso(reto(), new Date('2027-01-14T10:00:00Z'), 'https://web.test');
   assert.equal(aviso.asunto, 'Nuevo reto: Prueba SL');
   assert.match(aviso.texto, /19 de enero de 2027/);
   assert.match(aviso.texto, /Presupuesto: entre 15.000 y 40.000 €/);
   assert.match(aviso.texto, /Tipo de reto: Tareas a mano/);
   assert.match(aviso.texto, /Sector: logística y transporte/);
   assert.match(aviso.texto, /Falta para pedir ofertas: fecha/);
+  assert.match(aviso.html, /href="https:\/\/web\.test\/panel"/);
   assert.equal(aviso.responderA.address, 'ana@example.com');
+});
+
+test('un correo dice lo mismo en texto y con diseño, y lo escrito no se convierte en código', () => {
+  const { texto, html } = componer(
+    {
+      nombre: 'Ana',
+      titulo: 'Tienes un mensaje nuevo',
+      parrafos: ['Reto «<img src=x onerror=alert(1)> & "más"».'],
+      boton: { texto: 'Ver el reto', url: 'https://web.test/zona/retos/1' },
+      cierre: ['Hasta pronto.'],
+    },
+    'https://web.test',
+  );
+  assert.match(
+    texto,
+    /^Hola, Ana:\n\nReto «<img[^]*Ver el reto:\nhttps:\/\/web\.test\/zona\/retos\/1\n\nHasta pronto\./,
+  );
+  assert.doesNotMatch(html, /<img src=x/);
+  assert.match(html, /<a href="https:\/\/web\.test\/zona\/retos\/1"/);
+  assert.match(html, /Hasta pronto\./);
+  assert.equal(nombreDePila('  María José Pérez'), 'María');
+  for (const raro of ['', 'x', 'www.malo.example', 'https://malo.example', '<b>Ana</b>', 'a'.repeat(40)])
+    assert.equal(nombreDePila(raro), undefined);
 });
 
 test('recibe, guarda y avisa contra PostgreSQL', async (t) => {
@@ -73,9 +99,8 @@ test('recibe, guarda y avisa contra PostgreSQL', async (t) => {
     PANEL_CLAVE: CLAVE,
   });
   const db = createDbConnection(config.DATABASE_URL);
-  for (const m of ['0003_retos_entrantes', '0004_revision_de_retos']) {
-    await db.pool.query(fs.readFileSync(path.resolve(`../../supabase/migrations/${m}.sql`), 'utf8'));
-  }
+  for (const m of fs.readdirSync(path.resolve('../../supabase/migrations')).filter((f) => f > '0003'))
+    await db.pool.query(fs.readFileSync(path.resolve(`../../supabase/migrations/${m}`), 'utf8'));
 
   let correoCaido = true;
   const enviados: Aviso[] = [];
@@ -99,12 +124,53 @@ test('recibe, guarda y avisa contra PostgreSQL', async (t) => {
     correoCaido = false;
     const servicio = app.get(RetosService);
     // El aviso en segundo plano de los envíos anteriores puede seguir en marcha: se insiste.
-    for (let i = 0; i < 50 && enviados.length === 0; i += 1) {
+    const alEquipo = () => enviados.filter((a) => !a.para);
+    for (let i = 0; i < 50 && alEquipo().length === 0; i += 1) {
       await Promise.all([servicio.avisarPendientes(), servicio.avisarPendientes()]);
       await new Promise((r) => setTimeout(r, 20));
     }
     await servicio.avisarPendientes();
-    assert.equal(enviados.length, 1, 'se reintenta y se avisa una sola vez');
+    assert.equal(alEquipo().length, 1, 'se reintenta y se avisa una sola vez');
+
+    // A quien lo envía le llega una confirmación, una sola vez, sin repetir lo que ha escrito.
+    const avisos = app.get(AvisosService);
+    const confirmadas = async () => {
+      await db.pool.query('UPDATE avisos SET probar_at = now() WHERE enviado_at IS NULL');
+      avisos.empezar();
+      await avisos.terminar();
+      return enviados.filter((a) => a.para);
+    };
+    const [carta, ...otras] = await confirmadas();
+    assert.deepEqual(otras, []);
+    assert.equal(carta!.para, 'ana@example.com');
+    assert.equal(carta!.asunto, 'Hemos recibido tu reto');
+    assert.match(carta!.texto, /^Hola:/);
+    assert.match(carta!.html, /href="https:\/\/web\.test\/hoja-ejemplo"/);
+    for (const forma of [carta!.texto, carta!.html]) assert.doesNotMatch(forma, /Ana|Prueba SL|pedidos llegan/);
+
+    // Nadie puede llenar el buzón de otra persona: ni a la vez, ni con variantes de su dirección.
+    await Promise.all(
+      ['ANA@example.com', 'ana+1@example.com', 'ana+2@example.com', 'ana@example.com', 'ana+3@example.com'].map(
+        (email) => enviar(reto({ email })),
+      ),
+    );
+    const todas = await confirmadas();
+    assert.equal(todas.length, 3, 'como mucho, tres al día a la misma dirección');
+    // Ni usar Landu para escribir a mucha gente. El reto se guarda igual.
+    await db.pool.query(
+      `WITH r AS (INSERT INTO retos_entrantes (envio_id, problema, datos)
+         SELECT gen_random_uuid(), 'otro', jsonb_build_object('email', 'x' || n || '@example.com') FROM generate_series(1, 200) n RETURNING id)
+       INSERT INTO avisos (entrante_id, da_acceso, asunto, texto, ruta, enviado_at) SELECT id, FALSE, '', '', '', now() FROM r`,
+    );
+    const nuevo = reto({ email: 'otra@example.com' });
+    assert.equal((await enviar(nuevo)).statusCode, 201);
+    assert.equal(
+      (await confirmadas()).some((a) => a.para === 'otra@example.com'),
+      false,
+    );
+    const guardado = await db.pool.query('DELETE FROM retos_entrantes WHERE envio_id = $1', [nuevo.envioId]);
+    assert.equal(guardado.rowCount, 1);
+    await db.pool.query("DELETE FROM retos_entrantes WHERE datos->>'nombre' IS NULL");
 
     assert.equal((await enviar(reto({ email: 'no-es-un-correo' }))).statusCode, 400);
     assert.equal((await enviar({ ...reto(), aceptaContacto: false })).statusCode, 400);

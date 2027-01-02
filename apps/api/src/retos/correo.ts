@@ -1,6 +1,7 @@
 import { addBusinessDays, NOMBRE_TIPO, requisitosPendientes } from '@landu/core';
 import type { RetoEntrante } from '@landu/contracts';
 import { createTransport } from 'nodemailer';
+import { componer } from './carta';
 import type { RetosConfig } from './config';
 
 export interface Aviso {
@@ -8,6 +9,7 @@ export interface Aviso {
   para?: string;
   asunto: string;
   texto: string;
+  html: string;
   responderA?: { name: string; address: string };
 }
 export type EnviarAviso = (aviso: Aviso) => Promise<void>;
@@ -37,7 +39,7 @@ const EN_PALABRAS: Record<string, string> = {
 };
 const enPalabras = (codigo: string) => EN_PALABRAS[codigo] ?? codigo;
 
-export function redactarAviso(reto: RetoEntrante, recibido: Date): Aviso {
+export function redactarAviso(reto: RetoEntrante, recibido: Date, web: string): Aviso {
   const fecha = new Intl.DateTimeFormat('es-ES', { dateStyle: 'long', timeZone: 'Europe/Madrid' });
   const coste =
     reto.costeAnualEur === null
@@ -66,27 +68,55 @@ export function redactarAviso(reto: RetoEntrante, recibido: Date): Aviso {
   ];
   return {
     asunto: `Nuevo reto: ${reto.empresa}`,
-    texto: [
-      `${reto.empresa} ha enviado un reto. Responder como tarde el ${fecha.format(fechaLimite(recibido))} (sin contar festivos).`,
-      '',
-      reto.descripcion,
-      '',
-      ...lineas.map(([k, v]) => `${k}: ${v || 'sin contestar'}`),
-    ].join('\n'),
+    ...componer(
+      {
+        titulo: `Nuevo reto: ${reto.empresa}`,
+        nombre: null,
+        parrafos: [
+          `${reto.empresa} ha enviado un reto. Responder como tarde el ${fecha.format(fechaLimite(recibido))} (sin contar festivos).`,
+          reto.descripcion,
+        ],
+        datos: lineas.map(([k, v]) => [k, v || 'sin contestar']),
+        boton: { texto: 'Abrir el panel', url: `${web}/panel` },
+      },
+      web,
+    ),
     responderA: reto.email ? { name: reto.nombre, address: reto.email } : undefined,
   };
 }
 
+/**
+ * A quien envía un reto desde la web. El formulario lo rellena cualquiera con el correo de cualquiera: por eso no repite
+ * nada de lo que se ha escrito en él.
+ */
+export const CONFIRMACION = {
+  asunto: 'Hemos recibido tu reto',
+  texto: [
+    'Gracias por contárnoslo. Una persona de Landu lo va a revisar y te escribirá con la hoja revisada en 3 días laborables.',
+    'Mientras tanto, puedes ver un ejemplo de cómo es esa hoja. Nadie más verá tus datos sin que tú lo autorices.',
+  ].join('\n\n'),
+  ruta: 'hoja-ejemplo',
+  cierre: [
+    'Si quieres añadir o corregir algo, contesta a este correo.',
+    'Si no has sido tú quien lo ha enviado, dínoslo también y lo borramos.',
+  ],
+};
+/** Como mucho, tantas al día a la misma dirección: nadie puede usar el formulario para llenar el buzón de otro. */
+export const CONFIRMACIONES_AL_DIA = 3;
+/** Y entre todas: mandar a muchas direcciones inventadas dejaría a Landu como correo no deseado. */
+export const CONFIRMACIONES_EN_TOTAL = 200;
+
 /** `null` si no hay correo configurado: los retos se guardan y el aviso queda pendiente. */
 export function crearEnvio(config: RetosConfig): EnviarAviso | null {
   if (!config.SMTP_URL) return null;
-  const transporte = createTransport(config.SMTP_URL, { from: config.AVISOS_DE });
+  const transporte = createTransport(config.SMTP_URL, { from: { name: 'Landu', address: config.AVISOS_DE! } });
   return async (aviso) => {
     await transporte.sendMail({
       to: aviso.para ?? config.AVISOS_PARA,
       replyTo: aviso.responderA,
       subject: aviso.asunto,
       text: aviso.texto,
+      html: aviso.html,
     });
   };
 }
