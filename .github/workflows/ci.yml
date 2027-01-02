@@ -91,6 +91,8 @@ jobs:
       # Se prueba como si estuviera publicada: es cuando importa qué se indexa y qué no.
       NEXT_PUBLIC_SITE_URL: https://landu.example
       NEXT_PUBLIC_WEB_PUBLICADA: 'true'
+      # Inventado.
+      NEXT_PUBLIC_WHATSAPP: '600 000 000'
     steps:
       - uses: actions/checkout@v4
         with:
