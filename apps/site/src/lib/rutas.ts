@@ -2,6 +2,7 @@ export const RUTAS = {
   inicio: '/',
   calcular: '/#tu-reto',
   ejemplo: '/hoja-ejemplo',
+  soluciones: '/soluciones',
   licitaciones: '/licitaciones',
   proveedores: '/proveedores',
   entrar: '/entrar',
