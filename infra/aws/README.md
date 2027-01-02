@@ -8,7 +8,8 @@ impuestos.
   sube una vez.
 - `*.tf` y `plataforma/`: la máquina, su IP, los dos cubos, los permisos, el aviso de caída y el de gasto.
 - `servidor/`: lo que corre dentro. `enviar.sh` lo lleva hasta allí.
-- `.github/workflows/aws.yml`: lo pone en marcha, siempre a mano y con aprobación.
+- `.github/workflows/aws.yml`: cambia la infraestructura, siempre a mano y con aprobación.
+- `.github/workflows/publicar.yml`: publica la web sola cuando `main` pasa las pruebas.
 
 ## A qué se renuncia
 
@@ -18,9 +19,9 @@ impuestos.
 
 ## Primera vez
 
-1. La cuenta de AWS, con la región de España activada (`eu-south-2`), y los entornos de GitHub `aws`, con aprobación
-   obligatoria, y `aws-lectura`. Los dos solo para `main`. **Antes que el paso siguiente:** sin la aprobación, quien
-   pueda subir una rama podría cambiar la cuenta.
+1. La cuenta de AWS, con la región de España activada (`eu-south-2`), y tres entornos de GitHub, los tres solo para
+   `main`: `aws-infraestructura`, con aprobación obligatoria; `aws-lectura`, y `aws`, que es el que publica. **Antes que
+   el paso siguiente:** sin la aprobación y sin el límite a `main`, quien pueda subir una rama podría cambiar la cuenta.
 2. Subir `acceso.yml` en CloudFormation, en la región de España.
 3. En GitHub, en los ajustes del repositorio:
 
@@ -38,15 +39,22 @@ impuestos.
    | Variable                | `TAMANO`         | `t4g.small` si no se pone. Ver «Crecer»                          |
    | Variable                | `ARCHIVOS`       | `true` para admitir adjuntos. Ver «Archivos de los clientes»     |
 
-4. En GitHub, **Actions → AWS → infraestructura**. Enseña qué va a crear y espera la aprobación. Desde aquí cuesta dinero.
+4. En GitHub, **Actions → Infraestructura de AWS**. Enseña qué va a crear y espera la aprobación. Desde aquí cuesta dinero.
    Confirmar el correo de alertas que manda AWS. El aviso de caída suena hasta que se publica por primera vez.
 5. Donde se compró el dominio, añadir tres registros `A` con la IP que sale al final: el dominio, `www` y `api`. No se
    cambia nada más: el correo sigue igual y el dominio no se mueve.
-6. **Actions → AWS → publicar.** Los certificados https se piden solos cuando el dominio ya apunta a la máquina.
+6. **Actions → Publicar.** Los certificados https se piden solos cuando el dominio ya apunta a la máquina.
 
 ## Publicar y volver atrás
 
-**Actions → AWS → publicar** lleva lo que haya en `main`. Antes guarda una copia de la base de datos. Si la versión nueva
+Cada cambio que llega a `main` se publica solo, si las pruebas pasan. Nadie lo aprueba: **quien puede llevar algo a `main`
+puede cambiar la web y llegar a sus datos**. Por eso `main` tiene que estar protegida en GitHub: solo con PR, con «CI
+correcta» en verde y sin excepciones para administradores. No se aprueba un cambio de infraestructura mientras hay una
+publicación en marcha: podría parar la máquina a medias. Para repetir una publicación, o si cambia una clave o una variable,
+**Actions → Publicar**. Para deshacer un cambio, se revierte en `main`. Abrir la web a buscadores sigue siendo un paso
+aparte: la variable `WEB_PUBLICADA`.
+
+Antes guarda una copia de la base de datos. Si la versión nueva
 no funciona, vuelve sola la anterior, con su configuración y sus ajustes. Las migraciones no se deshacen: por eso los
 cambios que rompen van en dos pasos.
 
@@ -82,7 +90,7 @@ copia, si no se renuevan las credenciales de S3 o si el disco pasa del 85 %. En 
 
 ## Crecer
 
-En GitHub, la variable `TAMANO` (`t4g.medium`, 4 GB; `t4g.large`, 8 GB) y **Actions → AWS → infraestructura**. Es la misma
+En GitHub, la variable `TAMANO` (`t4g.medium`, 4 GB; `t4g.large`, 8 GB) y **Actions → Infraestructura de AWS**. Es la misma
 máquina con sus datos: se para, cambia y arranca en unos minutos. Si algún día hace falta que no se pare nunca, el montaje
 con balanceador y base de datos gestionada está escrito en el historial, en `bcf9f10`.
 
