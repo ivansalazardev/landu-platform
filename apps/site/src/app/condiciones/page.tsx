@@ -1,3 +1,4 @@
+import { CONDICIONES_VERSION } from '@landu/contracts';
 import { Correo, Legal, Tabla } from '@/components/Legal';
 import { RUTAS } from '@/lib/rutas';
 import { publica } from '@/lib/seo';
@@ -14,6 +15,7 @@ export default async function Page() {
   const t = await leerTitular();
   return (
     <Legal
+      fecha={CONDICIONES_VERSION}
       titulo="Condiciones de uso"
       entrada="Landu pone en contacto a empresas y proveedores. El contrato y el pago son entre ellos. Aquí está qué hace cada parte."
     >
@@ -26,8 +28,8 @@ export default async function Page() {
         consumidores. Quien las acepta por una empresa declara que puede hacerlo.
       </p>
       <p>
-        Obligan a quien las acepta de forma expresa para usar la zona privada. Leerlas aquí no obliga a nada. Se pueden
-        guardar e imprimir.
+        Las acepta de forma expresa un responsable de cada empresa antes de usar la zona privada, y le enviamos un
+        correo que lo confirma. Leerlas aquí no obliga a nada. Se pueden guardar e imprimir.
       </p>
       <h2>2. Qué hace Landu y qué no</h2>
       <p>

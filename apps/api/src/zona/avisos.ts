@@ -27,11 +27,20 @@ export interface Aviso {
   para: Destino;
   asunto: string;
   texto: string;
-  /** Pantalla de la zona. Los de Landu abren siempre su panel. */
+  /** Pantalla de la zona o, si empieza por `/`, página de la web. Los de Landu abren siempre su panel. */
   ruta: string;
   /** No repetirlo si ya salió uno igual hace menos de un día. */
   unaVezAlDia?: boolean;
 }
+
+const FECHA = new Intl.DateTimeFormat('es-ES', { dateStyle: 'long', timeZone: 'UTC' });
+/** La confirmación de que se han recibido, para quien las acepta. */
+export const avisoDeCondiciones = (a: { personaId: string; empresa: string; version: string }): Aviso => ({
+  para: { personaId: a.personaId },
+  asunto: 'Has aceptado las condiciones de uso de Landu',
+  texto: `Has aceptado las condiciones de uso de Landu en nombre de ${a.empresa}. Es la versión del ${FECHA.format(new Date(a.version))}. Ábrela para guardarla o imprimirla. Si no has sido tú, contesta a este correo.`,
+  ruta: '/condiciones',
+});
 
 const TAREA: Record<Tarea['que'], string> = {
   aceptar: 'Tienes un acuerdo por leer y aceptar',

@@ -1,5 +1,6 @@
 import type {
   Ajustes,
+  CondicionesZona,
   ConexionZona,
   DatosEmpresa,
   FichaLicitacion,
@@ -36,6 +37,9 @@ export interface ZonaApi {
   /** Manda el enlace si ese correo está dado de alta. No dice si lo está. */
   pedirEnlace(correo: string): Promise<void>;
   salir(): Promise<void>;
+  /** Las que hay que aceptar por la empresa antes de usar la zona. */
+  condiciones(): Promise<CondicionesZona>;
+  aceptarCondiciones(version: string): Promise<void>;
   ajustar(a: Ajustes): Promise<void>;
   preguntar(p: PeticionAsistente): Promise<RespuestaAsistente>;
   /** Lo que dice un audio. */
@@ -146,6 +150,8 @@ export const zonaApi: ZonaApi = {
   entrar: (enlace) => pedir('POST', '/entrar', { enlace }),
   pedirEnlace: (correo) => pedir('POST', '/pedir-enlace', { correo }),
   salir: () => pedir('POST', '/salir'),
+  condiciones: () => pedir('GET', '/condiciones'),
+  aceptarCondiciones: (version) => pedir('POST', '/condiciones', { version }),
   ajustar: (a) => pedir('PUT', '/ajustes', a),
   escuchar: (a) => sacarTexto('voz', a),
   leerDocumento: (a) => sacarTexto('leer', a),

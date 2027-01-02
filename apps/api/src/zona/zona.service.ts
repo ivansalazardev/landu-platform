@@ -3,15 +3,18 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
   Inject,
   Injectable,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { CONDICIONES_VERSION, FALTAN_CONDICIONES } from '@landu/contracts';
 import type {
   Ajustes,
   AltaEmpresa,
   AltaProyecto,
+  CondicionesZona,
   DatosEmpresa,
   EmpresaPanel,
   InicioZona,
@@ -50,7 +53,7 @@ import { DECLARADO, PERFIL } from './declarado';
 import { CONEXION, HAY_ASISTENTE, HAY_VOZ } from './marcas';
 import { AltasService } from './altas.service';
 import { ArchivosService } from './archivos.service';
-import { avisosDeProyecto } from './avisos';
+import { avisoDeCondiciones, avisosDeProyecto } from './avisos';
 import { AvisosService, huella, secreto } from './avisos.service';
 import { FamaService } from './fama.service';
 import { ProyectosRepo } from './proyectos.repo';
@@ -115,17 +118,26 @@ export class ZonaService {
   }
 
   /** Quién es, según el servidor. Ni la empresa ni el papel vienen en la petición. */
-  async quienSea(sesion: string | null): Promise<Yo> {
+  private async identificar(sesion: string | null): Promise<{ yo: Yo; aceptadas: boolean }> {
     if (!sesion) throw new UnauthorizedException();
-    const { rows } = await this.db.pool.query<Yo>(
+    const { rows } = await this.db.pool.query<Yo & { aceptadas: boolean }>(
       `SELECT e.id AS "empresaId", e.nombre AS empresa, e.parte, coalesce(p.nombre, s.persona) AS persona,
-         p.id AS "personaId", coalesce(p.papel, 'responsable') AS papel, ${DECLARADO}
+         p.id AS "personaId", coalesce(p.papel, 'responsable') AS papel, ${DECLARADO},
+         EXISTS (SELECT 1 FROM condiciones_aceptadas c WHERE c.empresa_id = e.id AND c.version = $2) AS aceptadas
        FROM sesiones s JOIN empresas e ON e.id = s.empresa_id LEFT JOIN personas p ON p.id = s.persona_id
        WHERE s.sesion_hash = $1 AND s.caduca_at > now() AND p.baja_at IS NULL`,
-      [huella(sesion)],
+      [huella(sesion), CONDICIONES_VERSION],
     );
     if (!rows[0]) throw new UnauthorizedException();
-    return rows[0];
+    const { aceptadas, ...yo } = rows[0];
+    return { yo, aceptadas };
+  }
+
+  /** Nadie usa la zona hasta que un responsable de su empresa acepta las condiciones que están en vigor. */
+  async quienSea(sesion: string | null): Promise<Yo> {
+    const { yo, aceptadas } = await this.identificar(sesion);
+    if (!aceptadas) throw new HttpException('Falta aceptar las condiciones de uso.', FALTAN_CONDICIONES);
+    return yo;
   }
 
   /** Lo normal en la zona: quien solo propone ideas no pasa de aquí. */
@@ -133,6 +145,38 @@ export class ZonaService {
     const yo = await this.quienSea(sesion);
     if (yo.papel !== 'responsable') throw new ForbiddenException();
     return yo;
+  }
+
+  // ---------- Condiciones de uso ----------
+
+  async condiciones(sesion: string | null): Promise<CondicionesZona> {
+    const { yo, aceptadas } = await this.identificar(sesion);
+    return {
+      version: CONDICIONES_VERSION,
+      aceptadas,
+      empresa: yo.empresa,
+      parte: yo.parte,
+      persona: yo.persona,
+      puede: yo.papel === 'responsable',
+    };
+  }
+
+  async aceptarCondiciones(sesion: string | null, version: string): Promise<void> {
+    const { yo } = await this.identificar(sesion);
+    if (yo.papel !== 'responsable') throw new ForbiddenException();
+    if (version !== CONDICIONES_VERSION)
+      throw new ConflictException('Las condiciones han cambiado mientras las leías. Vuelve a cargar la página.');
+    await transaccion(this.db, async (c) => {
+      const { rowCount } = await c.query(
+        `INSERT INTO condiciones_aceptadas (empresa_id, version, persona_id, persona) VALUES ($1, $2, $3, $4)
+         ON CONFLICT DO NOTHING`,
+        [yo.empresaId, version, yo.personaId, yo.persona],
+      );
+      // Repetirlo, o que lo haga a la vez otro responsable, no cambia quién fue el primero ni manda otro correo.
+      if (rowCount && yo.personaId)
+        await this.avisos.apuntar(c, [avisoDeCondiciones({ personaId: yo.personaId, empresa: yo.empresa, version })]);
+    });
+    this.avisos.empezar();
   }
 
   // ---------- Cliente y proveedor ----------
