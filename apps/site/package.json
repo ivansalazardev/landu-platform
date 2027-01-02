@@ -11,6 +11,8 @@
     "test": "tsx --test src/**/*.test.ts"
   },
   "dependencies": {
+    "@fontsource/inter": "^6.0.3",
+    "@fontsource/outfit": "^6.0.1",
     "@landu/contracts": "workspace:*",
     "@landu/core": "workspace:*",
     "next": "^15.2.4",

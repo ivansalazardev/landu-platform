@@ -1,6 +1,7 @@
 'use client';
 
 import { useContext, useId, useState, type MouseEvent, type ReactNode } from 'react';
+import { LEGALES } from '@/lib/rutas';
 import { LanduLogo, LanduMark } from '../LanduLogo';
 import { NavegacionCtx } from './contexto';
 import { useDesplegable } from './desplegable';
@@ -173,6 +174,14 @@ export function Menu({
             <Icono de="salir" />
             Salir
           </button>
+          {/* En otra pestaña, para no perder lo que esté a medias. */}
+          <div className="enlaces-legales">
+            {LEGALES.map(([nombre, ruta]) => (
+              <a key={ruta} href={ruta} target="_blank" rel="noreferrer">
+                {nombre}
+              </a>
+            ))}
+          </div>
         </div>
       </div>
     </header>
