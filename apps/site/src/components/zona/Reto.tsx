@@ -31,7 +31,7 @@ export function Reto({
   id: string;
   parte: Parte;
   ir: (ruta: string) => void;
-  alCambiar: () => Promise<void>;
+  alCambiar: () => Promise<unknown>;
   recarga: number;
   /** La que ha dejado escrita el asistente para este reto. */
   preparada: Preparada | null;

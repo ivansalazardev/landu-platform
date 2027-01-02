@@ -20,19 +20,34 @@ const LISTAS = [
   ['trabajo', 'Cómo trabajas', PERFIL.trabajo],
 ] as const;
 
-/** Lo que decide qué retos le llegan a un proveedor. */
-export function CamposPerfil({
-  id,
-  p,
-  cambiar,
-  errores = {},
-}: {
+interface Props {
   id: string;
   p: PerfilEscrito;
   cambiar: (clave: keyof PerfilEscrito, valor: string) => void;
   errores?: Record<string, string>;
-}) {
-  const props = (k: keyof PerfilEscrito) => ({
+}
+
+/** Lo que decide qué retos le llegan a un proveedor. */
+export const CamposPerfil = ({ id, p, cambiar, errores }: Props) => (
+  <div className="dos">
+    {LISTAS.map(([k, etiqueta, opciones]) => (
+      <div className="campo" key={k}>
+        <label htmlFor={`${id}-${k}`}>{etiqueta}</label>
+        <select id={`${id}-${k}`} value={p[k]} onChange={(e) => cambiar(k, e.target.value)}>
+          {opciones.map(([v, t]) => (
+            <option key={v} value={v}>
+              {t}
+            </option>
+          ))}
+        </select>
+      </div>
+    ))}
+    <AnosYProvincia id={id} p={p} cambiar={cambiar} errores={errores} />
+  </div>
+);
+
+export function AnosYProvincia({ id, p, cambiar, errores = {} }: Props) {
+  const props = (k: 'provincia' | 'anos') => ({
     id: `${id}-${k}`,
     value: p[k],
     onChange: (e: { target: { value: string } }) => cambiar(k, e.target.value),
@@ -45,19 +60,7 @@ export function CamposPerfil({
       </p>
     ) : null;
   return (
-    <div className="dos">
-      {LISTAS.map(([k, etiqueta, opciones]) => (
-        <div className="campo" key={k}>
-          <label htmlFor={`${id}-${k}`}>{etiqueta}</label>
-          <select {...props(k)}>
-            {opciones.map(([v, t]) => (
-              <option key={v} value={v}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </div>
-      ))}
+    <>
       <div className="campo">
         <label htmlFor={`${id}-provincia`}>Dónde estás</label>
         <select required {...props('provincia')}>
@@ -74,6 +77,6 @@ export function CamposPerfil({
         <input type="number" inputMode="numeric" min={0} max={80} required {...props('anos')} />
         {error('anos')}
       </div>
-    </div>
+    </>
   );
 }

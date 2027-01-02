@@ -45,7 +45,7 @@ const Rejilla = ({ retos }: { retos: ResumenReto[] }) => (
   </div>
 );
 
-export function Retos({ datos, api }: { datos: InicioZona; api: ZonaApi }) {
+export function Retos({ datos, api, alCambiar }: { datos: InicioZona; api: ZonaApi; alCambiar: () => void }) {
   const en = (...s: ResumenReto['situacion'][]) => datos.retos.filter((r) => s.includes(r.situacion));
   if (datos.yo.parte === 'cliente') {
     const vivos = en('por_publicar', 'esperando', 'por_elegir');
@@ -57,9 +57,13 @@ export function Retos({ datos, api }: { datos: InicioZona; api: ZonaApi }) {
         </Titular>
         <section aria-label="En marcha">
           <h2>En marcha</h2>
-          {vivos.length ? <Rejilla retos={vivos} /> : <Vacio>No tienes ningún reto abierto.</Vacio>}
-          <Ir a="ideas/nueva" className="boton suave">
-            Contar otro reto
+          {vivos.length ? (
+            <Rejilla retos={vivos} />
+          ) : (
+            <Vacio>No tienes ningún reto abierto. Cuando busques a alguien de fuera, aquí verás las propuestas.</Vacio>
+          )}
+          <Ir a={datos.retos.length ? 'ideas/nueva' : 'ideas'} className={vivos.length ? 'boton suave' : 'boton'}>
+            {datos.retos.length ? 'Contar otro reto' : 'Contar mi primer reto'}
           </Ir>
         </section>
         {cerrados.length ? (
@@ -99,7 +103,7 @@ export function Retos({ datos, api }: { datos: InicioZona; api: ZonaApi }) {
           </Vacio>
         )}
         {datos.avisos?.retos === undefined ? null : (
-          <Interruptor tipo="retos" inicial={datos.avisos.retos} api={api}>
+          <Interruptor tipo="retos" inicial={datos.avisos.retos} api={api} alCambiar={alCambiar}>
             Avisarme por correo de cada reto nuevo
           </Interruptor>
         )}

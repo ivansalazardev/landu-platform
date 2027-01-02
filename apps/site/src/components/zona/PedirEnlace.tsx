@@ -6,9 +6,14 @@ export function PedirEnlace({ api = zonaApi }: { api?: ZonaApi }) {
   const [estado, setEstado] = useState<'inicial' | 'enviando' | 'enviado' | number>('inicial');
   if (estado === 'enviado')
     return (
-      <p className="aviso bien" role="status">
-        Si {correo} tiene acceso, recibirás el enlace en un par de minutos. Mira también en el correo no deseado.
-      </p>
+      <>
+        <p className="aviso bien" role="status">
+          Si {correo} tiene acceso, recibirás el enlace en un par de minutos. Mira también en el correo no deseado.
+        </p>
+        <button type="button" className="enlace" onClick={() => setEstado('inicial')}>
+          Usar otro correo
+        </button>
+      </>
     );
   return (
     <form

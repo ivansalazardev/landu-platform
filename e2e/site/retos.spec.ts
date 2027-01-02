@@ -152,7 +152,7 @@ test('el cliente consulta ayudas por provincia', async ({ browser }) => {
   const { empresas } = await pide('/empresas', { nombre, parte: 'cliente' });
   const id = empresas.find((e: { nombre: string }) => e.nombre === nombre).id as string;
   const page = await entrarEnZona(browser, pide, id, 'Ana Prueba');
-  await page.getByRole('link', { name: 'Ayudas' }).click();
+  await page.getByRole('link', { name: 'Ayudas', exact: true }).click();
   await page.getByLabel('Provincia').selectOption('Bizkaia');
   await expect(page.getByRole('status')).toHaveText(/ayudas?$/);
   await revisar(page, 'ayudas');
