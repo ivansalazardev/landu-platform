@@ -1,3 +1,4 @@
+import type { NombrePlan } from '@landu/contracts';
 import type { TipoReto } from '@landu/core';
 
 /** Lo que se ve funcionar en la página del reto. */
@@ -13,7 +14,7 @@ export type Muestra =
   | { tipo: 'movil' };
 
 export interface Solucion {
-  ruta: string;
+  ruta: NombrePlan;
   /** Dónde más se da. No es una lista cerrada. */
   sector: string;
   /** El problema, como lo diría quien lo tiene. */

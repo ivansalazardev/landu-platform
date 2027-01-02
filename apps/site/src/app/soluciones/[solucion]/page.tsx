@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { DatosEstructurados } from '@/components/DatosEstructurados';
+import { InfoDatos } from '@/components/InfoDatos';
 import { Marco } from '@/components/Marco';
 import { Plan } from '@/components/Plan';
 import { RUTAS } from '@/lib/rutas';
@@ -40,7 +41,7 @@ export default async function Page(props: Props) {
           })),
         }}
       />
-      <Plan solucion={s} />
+      <Plan solucion={s} infoDatos={<InfoDatos para="enviarte el plan" />} />
     </Marco>
   );
 }

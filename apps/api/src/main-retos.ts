@@ -19,6 +19,8 @@ import { RetosConfigSchema, type RetosConfig } from './retos/config';
 import { crearEnvio, type EnviarAviso } from './retos/correo';
 import { HojasController, PanelController } from './retos/panel.controller';
 import { PanelService, PANEL_CLAVE } from './retos/panel.service';
+import { PlanesController } from './retos/planes.controller';
+import { PlanesService } from './retos/planes.service';
 import { RetosController } from './retos/retos.controller';
 import { DB, ENVIAR_AVISO, RetosService, WEB_URL } from './retos/retos.service';
 import { ArchivosService, BYTES_POR_EMPRESA } from './zona/archivos.service';
@@ -47,7 +49,7 @@ interface Peticion {
   headers: Record<string, string | string[] | undefined>;
   routeOptions?: { url?: string };
 }
-const SENSIBLES = ['/retos', '/panel/entrar', '/zona/entrar', '/zona/pedir-enlace', '/altas'];
+const SENSIBLES = ['/retos', '/panel/entrar', '/zona/entrar', '/zona/pedir-enlace', '/altas', '/planes'];
 /** Se mira la ruta que atiende la petición, no la dirección escrita: `%65ntrar` es `entrar`. */
 /**
  * Una oficina entera comparte IP y puede entrar la misma mañana. El enlace no se puede adivinar y a cada correo se le
@@ -81,6 +83,7 @@ class RetosAppModule {
       controllers: [
         HealthController,
         RetosController,
+        PlanesController,
         PanelController,
         HojasController,
         PlataformaController,
@@ -91,6 +94,7 @@ class RetosAppModule {
       ],
       providers: [
         RetosService,
+        PlanesService,
         PanelService,
         ProyectosRepo,
         RetosRepo,

@@ -268,6 +268,30 @@ test('lo demás se borra a su plazo, y lo que sigue en uso se queda', { skip: !u
   }
 });
 
+test('quien pide un plan se borra a los 30 días, o al año si quiere novedades', { skip: !url }, async () => {
+  const z = await abrir('borrado_planes');
+  try {
+    const pide = (quien: string, hace: string, permiso: string | null = null) =>
+      z.sql(
+        `INSERT INTO planes_pedidos (envio_id, correo, plan, pedido_at, novedades_at, novedades_texto)
+         VALUES ($1, $2, 'pedidos-por-correo', now() - $3::interval, now() - $4::interval, CASE WHEN $4 IS NOT NULL THEN 'v' END)`,
+        [randomUUID(), quien, hace, permiso],
+      );
+    await pide('sin permiso, viejo', '30 days 1 hour');
+    await pide('sin permiso, reciente', '29 days');
+    await pide('con permiso', '11 months 21 days', '11 months 20 days');
+    await pide('con permiso caducado', '13 months', '12 months 1 hour');
+    await z.borrado.alDia();
+    const quedan = await z.sql<{ correo: string }>('SELECT correo FROM planes_pedidos ORDER BY 1');
+    assert.deepEqual(
+      quedan.map((p) => p.correo),
+      ['con permiso', 'sin permiso, reciente'],
+    );
+  } finally {
+    await z.cerrar();
+  }
+});
+
 test('si una regla falla, las demás siguen', { skip: !url }, async () => {
   const z = await abrir('borrado_fallo');
   try {

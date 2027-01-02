@@ -10,6 +10,8 @@ const PLAZO = {
   propuesta: '12 months',
   aviso: '30 days',
   invitacion: '30 days',
+  plan: '30 days',
+  novedades: '12 months',
 };
 const POR_TANDA = 200;
 
@@ -48,6 +50,12 @@ export class BorradoService {
          ), a AS (DELETE FROM avisos WHERE persona_id IN (SELECT id FROM viejas)),
          b AS (DELETE FROM accesos WHERE persona_id IN (SELECT id FROM viejas))
          DELETE FROM personas WHERE id IN (SELECT id FROM viejas)`,
+      ),
+    /** Quien se da de baja pierde la fecha del permiso: vuelve al plazo corto. */
+    'planes pedidos': () =>
+      this.hacer(
+        `DELETE FROM planes_pedidos WHERE pedido_at < now() - interval '${PLAZO.plan}'
+           AND (novedades_at IS NULL OR novedades_at < now() - interval '${PLAZO.novedades}')`,
       ),
     /** Los enlaces usados se quedan: dicen quién ha entrado por cada empresa. */
     'enlaces sin usar': () => this.hacer('DELETE FROM accesos WHERE usado_at IS NULL AND caduca_at < now()'),
