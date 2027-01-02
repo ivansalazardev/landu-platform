@@ -8,6 +8,9 @@ export const PUBLICAS: Record<string, string> = {
   '/licitaciones': '/licitaciones',
   '/licitaciones/[ficha]': '/licitaciones/prediccion-meteorologica-puerto-bilbao-21193131',
   '/proveedores': '/proveedores',
+  '/aviso-legal': '/aviso-legal',
+  '/privacidad': '/privacidad',
+  '/condiciones': '/condiciones',
 };
 
 /** Datos de alguien o uso interno: nunca en buscadores ni en asistentes de IA. */

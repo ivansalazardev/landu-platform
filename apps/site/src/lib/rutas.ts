@@ -5,6 +5,16 @@ export const RUTAS = {
   licitaciones: '/licitaciones',
   proveedores: '/proveedores',
   entrar: '/entrar',
+  avisoLegal: '/aviso-legal',
+  privacidad: '/privacidad',
+  condiciones: '/condiciones',
   /** El token va tras la almohadilla para que no llegue a registros ni a otras webs. */
   hoja: '/hoja#',
 } as const;
+
+/** A mano en todas las páginas, también al entrar y dentro de la zona. */
+export const LEGALES: [string, string][] = [
+  ['Aviso legal', RUTAS.avisoLegal],
+  ['Privacidad', RUTAS.privacidad],
+  ['Condiciones de uso', RUTAS.condiciones],
+];

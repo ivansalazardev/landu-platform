@@ -82,6 +82,11 @@ export default defineConfig({
         AVISOS_PARA: 'equipo@landu.example',
       },
     },
-    { command: 'pnpm next start -p 3200', cwd: '../../apps/site', url: 'http://127.0.0.1:3200' },
+    {
+      command: 'pnpm next start -p 3200',
+      cwd: '../../apps/site',
+      url: 'http://127.0.0.1:3200',
+      env: { TITULAR_NOMBRE: 'Titular de Prueba', TITULAR_NIF: '00000000T', TITULAR_DOMICILIO: 'Calle Inventada 1' },
+    },
   ],
 });

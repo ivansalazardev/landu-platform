@@ -1,7 +1,7 @@
 'use client';
 
 import { SolicitudAltaSchema } from '@landu/contracts';
-import { useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ErrorZona, pedirAlta } from '@/lib/zona-api';
 import { CamposPerfil, leerPerfil, PERFIL_VACIO } from './zona/CamposPerfil';
 
@@ -14,7 +14,7 @@ const CAMPOS = [
 const VACIO = { empresa: '', persona: '', correo: '', web: '', especialidad: '', ...PERFIL_VACIO };
 
 /** Un proveedor pide entrar. No abre nada por sí solo: lo revisa una persona de Landu. */
-export function PedirAcceso() {
+export function PedirAcceso({ infoDatos }: { infoDatos?: ReactNode }) {
   const [f, setF] = useState(VACIO);
   const [acepta, setAcepta] = useState(false);
   const [errores, setErrores] = useState<Record<string, string>>({});
@@ -109,6 +109,7 @@ export function PedirAcceso() {
         <span>Podéis usar estos datos para valorar mi solicitud y responderme.</span>
       </label>
       {error('aceptaContacto')}
+      {infoDatos}
       <button type="submit" className="boton" disabled={estado === 'enviando'}>
         {estado === 'enviando' ? 'Enviando…' : 'Pedir acceso'}
       </button>
