@@ -31,6 +31,11 @@ services:
     image: landu-web:${VERSION:?}
     environment:
       API_INTERNA: http://servicio:4000
+      # Los datos del aviso legal: no están en el repositorio, que es público.
+      TITULAR_NOMBRE: ${TITULAR_NOMBRE:-}
+      TITULAR_NIF: ${TITULAR_NIF:-}
+      TITULAR_DOMICILIO: ${TITULAR_DOMICILIO:-}
+      TITULAR_TELEFONO: ${TITULAR_TELEFONO:-}
       NODE_OPTIONS: --max-old-space-size=384
     mem_limit: 700m
 

@@ -81,6 +81,12 @@ run "montaje" {
     error_message = "Un archivo borrado desaparece a los 30 días, y los demás no caducan."
   }
   assert {
+    condition = alltrue([for p in ["aparte", "dias"] :
+      one([for r in aws_s3_bucket_lifecycle_configuration.cubo["copias"].rule : r.expiration[0].days if r.id == p]) == 31
+    ])
+    error_message = "Las copias de cada día y las hechas aparte no pasan de un mes."
+  }
+  assert {
     condition = toset(jsondecode(aws_iam_role_policy.archivos.policy).Statement[0].Action) == toset(["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]) && (
     jsondecode(aws_iam_role_policy.archivos.policy).Statement[0].Resource == "arn:aws:s3:::plataformas-landu-archivos-123456789012/*")
     error_message = "El servicio solo pone, lee y quita archivos, y solo en su cubo."
