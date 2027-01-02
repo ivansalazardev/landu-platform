@@ -10,6 +10,7 @@ import { RetosConfigSchema } from '../src/retos/config';
 import type { Aviso } from '../src/retos/correo';
 import { ArchivosService } from '../src/zona/archivos.service';
 import { AvisosService } from '../src/zona/avisos.service';
+import { BorradoService } from '../src/zona/borrado.service';
 import { GuardadasService } from '../src/zona/guardadas.service';
 
 const CLAVE = 'clave-de-prueba-larga';
@@ -75,6 +76,9 @@ export async function abrirZona(url: string, nombre: string, variables: Record<s
     db,
     guardadas: app.get(GuardadasService),
     archivos: app.get(ArchivosService),
+    borrado: app.get(BorradoService),
+    /** La cabecera con la que entra Landu en su panel. */
+    deLandu: { authorization: `Bearer ${sesion}` },
     pide,
     landu,
     /** Los correos enviados desde la última vez, enteros. */

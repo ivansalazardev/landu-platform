@@ -229,7 +229,8 @@ export class RetosRepo {
     }
     await c.query(
       `UPDATE retos SET version = $2, ficha = $3, para_todos = $4, proponer_antes = $5, estado = $6, elegida_id = $7,
-         proyecto_id = $8, motivo_cierre = $9, criterios = $10, persona = $11 WHERE id = $1`,
+         proyecto_id = $8, motivo_cierre = $9, criterios = $10, persona = $11,
+         cerrado_at = CASE WHEN $6 IN ('elegido', 'cerrado') THEN coalesce(cerrado_at, now()) END WHERE id = $1`,
       [
         r.id,
         r.version,
