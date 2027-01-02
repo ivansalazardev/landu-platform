@@ -85,10 +85,16 @@ export class CargaService {
     const primeraVez = desde === null;
     if (desde === null) {
       let hasta = 0;
-      for (const mes of mesesHasta(ahora, MESES))
-        await this.lector.mes(f, mes, async (xml) => {
-          hasta = Math.max(hasta, (await procesar(xml)).ultima);
-        });
+      // Si falta el de este mes, lo cubren las páginas: más abajo se comprueba que enlazan con lo leído aquí.
+      for (const [i, mes] of mesesHasta(ahora, MESES).entries())
+        await this.lector.mes(
+          f,
+          mes,
+          async (xml) => {
+            hasta = Math.max(hasta, (await procesar(xml)).ultima);
+          },
+          i === 0,
+        );
       if (!hasta) throw new Error('No hay ningún mes publicado.');
       desde = hasta;
     }

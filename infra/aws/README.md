@@ -33,6 +33,7 @@ impuestos.
    | Secreto de `aws`        | `SMTP_URL`       | `smtps://usuario:clave@servidor:465`. Sin él no salen correos    |
    | Secreto de `aws`        | `AVISOS_PARA`    | Quién recibe los retos nuevos. Va junto al anterior              |
    | Secretos de `aws`       | `TITULAR_…`      | `NOMBRE`, `NIF`, `DOMICILIO` y `TELEFONO`, sin comilla recta (') |
+   | Secreto de `aws`        | `WHATSAPP`       | Número del botón de WhatsApp. Sin él, el botón no sale           |
    | Variable                | `AVISOS_DE`      | Remitente de los correos. Va junto a los dos anteriores          |
    | Variable                | `DOMINIO`        | `ejemplo.es`. El servicio va en `api.ejemplo.es`                 |
    | Variable                | `WEB_PUBLICADA`  | `true` para abrirla a buscadores. Hasta entonces lleva `noindex` |

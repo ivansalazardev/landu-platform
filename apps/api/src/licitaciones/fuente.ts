@@ -25,11 +25,19 @@ export class LectorFuente {
     return this.insistir(async () => (await this.pedir(`${f.carpeta}/${fichero}`))!.text());
   }
 
-  /** Lee los ficheros del ZIP de un mes (AAAAMM) según llegan, sin guardarlo entero. `false` si ese mes no existe. */
-  mes(f: Fuente, mes: string, leer: (xml: string) => Promise<void>): Promise<boolean> {
+  /**
+   * Lee los ficheros del ZIP de un mes (AAAAMM) según llegan, sin guardarlo entero. `false` si ese mes no existe.
+   * `enCurso`: el de este mes tarda unos días en publicarse y, mientras, la fuente contesta 200 con una página de error.
+   * En los demás meses, esa página es una avería.
+   */
+  mes(f: Fuente, mes: string, leer: (xml: string) => Promise<void>, enCurso = false): Promise<boolean> {
     return this.insistir(async () => {
       const res = await this.pedir(`${f.carpeta}/${f.fichero}_${mes}.zip`, true);
       if (!res) return false;
+      if (enCurso && res.headers.get('content-type')?.startsWith('text/html')) {
+        await res.body?.cancel();
+        return false;
+      }
       const listos: string[] = [];
       let fallo: Error | null = null;
       let pendientes = 0;

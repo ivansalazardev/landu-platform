@@ -87,7 +87,8 @@ pnpm formato:arreglar   # aplica el formato a lo que has cambiado
 pnpm test:ci            # todas las pruebas; necesita DATABASE_URL con las migraciones aplicadas
 pnpm test:navegador     # la web en Chromium; necesita DATABASE_URL y la compilación con
                         # NEXT_PUBLIC_API_URL=http://127.0.0.1:3201,
-                        # NEXT_PUBLIC_SITE_URL=https://landu.example y NEXT_PUBLIC_WEB_PUBLICADA=true
+                        # NEXT_PUBLIC_SITE_URL=https://landu.example, NEXT_PUBLIC_WEB_PUBLICADA=true y
+                        # NEXT_PUBLIC_WHATSAPP='600 000 000'
 ```
 
 ## Terminado
