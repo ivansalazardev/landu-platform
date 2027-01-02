@@ -51,7 +51,7 @@ test('un proyecto entero: acuerdo, incidencia con mediación, entrega y valoraci
   await equipo.getByRole('button', { name: 'Enviar la entrega' }).click();
   await expect(equipo.getByText('En revisión')).toBeVisible();
 
-  // Con una incidencia abierta sobre la entrega no se puede pagar.
+  // Con una incidencia abierta sobre la entrega no se puede aprobar.
   await abrir(cliente, 'Incidencias');
   await cliente.getByRole('button', { name: 'Abrir una incidencia' }).click();
   await cliente.getByLabel('Sobre qué').selectOption('Prueba real');
@@ -59,7 +59,7 @@ test('un proyecto entero: acuerdo, incidencia con mediación, entrega y valoraci
   await cliente.getByRole('button', { name: 'Abrir la incidencia' }).click();
   await expect(cliente.getByText('Sin contestar')).toBeVisible();
   await abrir(cliente, 'Entregas y pagos');
-  await expect(cliente.getByRole('button', { name: /Aprobar y autorizar/ })).toBeDisabled();
+  await expect(cliente.getByRole('button', { name: /Aprobar entrega de/ })).toBeDisabled();
 
   await abrir(equipo, 'Incidencias');
   await equipo.getByLabel('Tu respuesta').fill('Lo estamos mirando');
@@ -87,7 +87,7 @@ test('un proyecto entero: acuerdo, incidencia con mediación, entrega y valoraci
   }
 
   await abrir(cliente, 'Entregas y pagos');
-  await cliente.getByRole('button', { name: /Aprobar y autorizar 6\.000/ }).click();
+  await cliente.getByRole('button', { name: /Aprobar entrega de 6\.000/ }).click();
   await expect(cliente.getByText(/Aprobada por Ana Prueba/)).toBeVisible();
 
   const valorar = async (p: Page, puntos: number) => {
