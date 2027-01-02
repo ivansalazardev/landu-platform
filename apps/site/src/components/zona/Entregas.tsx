@@ -113,7 +113,7 @@ function Revisar({ z, e, hacer, ocupado }: PropsPestana & { e: Entrega }) {
     <>
       {parada ? (
         <p className="aviso">
-          Hay una incidencia abierta sobre esta entrega. No se paga hasta cerrarla.{' '}
+          Hay una incidencia abierta sobre esta entrega. No se puede aprobar hasta cerrarla.{' '}
           <Ir a={`proyectos/${z.proyecto.id}/incidencias`}>Ver la incidencia</Ir>
         </p>
       ) : null}
@@ -124,12 +124,13 @@ function Revisar({ z, e, hacer, ocupado }: PropsPestana & { e: Entrega }) {
           disabled={ocupado || parada}
           onClick={() => void hacer({ tipo: 'aprobar', entregaId: e.id })}
         >
-          Aprobar y autorizar {dinero(e.importeCent)}
+          Aprobar entrega de {dinero(e.importeCent)}
         </button>
         <button type="button" className="boton suave" disabled={ocupado} onClick={() => setCambios(true)}>
           Pedir cambios
         </button>
       </div>
+      <p className="nota-pie">Al aprobarla, se la pagas directamente al proveedor.</p>
     </>
   );
 }

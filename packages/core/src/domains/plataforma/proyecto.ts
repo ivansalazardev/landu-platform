@@ -19,7 +19,7 @@ export interface Envio {
   enviadoAt: string;
   revisarAntes: string;
   revisadoAt: string | null;
-  /** Quién aprobó o pidió cambios: al aprobar se autoriza un pago. */
+  /** Quién aprobó o pidió cambios: lo aprobado lo paga el cliente al proveedor, fuera de Landu. */
   revisadoPor: string | null;
   motivo: string | null;
 }

@@ -64,20 +64,20 @@ const PASOS: { titulo: string; texto: string; pantalla: ReactNode }[] = [
   },
   {
     titulo: 'Se construye',
-    texto: 'Cada pago va ligado a una entrega que tú das por buena.',
+    texto: 'Cada pago va ligado a una entrega que tú das por buena. Se lo haces directamente al proveedor.',
     pantalla: (
       <ol className="entregas">
         <li className="hecha">
           <b>Prueba con 200 pedidos reales</b>
-          Aprobada. Pago hecho: 6.000 €
+          Aprobada. Importe: 6.000 €
         </li>
         <li className="hecha">
           <b>Conexión con el programa de gestión</b>
-          Aprobada. Pago hecho: 9.000 €
+          Aprobada. Importe: 9.000 €
         </li>
         <li>
           <b>Puesta en marcha con todo el equipo</b>
-          La estás revisando. Pago pendiente: 7.500 €
+          La estás revisando. Importe: 7.500 €
         </li>
       </ol>
     ),

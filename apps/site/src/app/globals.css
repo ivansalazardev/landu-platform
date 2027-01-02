@@ -66,9 +66,26 @@ p {
   margin: 0;
   text-wrap: pretty;
 }
-a {
+/* Los enlaces van sin subrayar: se distinguen por el color y, dentro de una frase, también por el grosor.
+   Con `:where` cualquier componente puede cambiarlo sin pelearse con esta regla. */
+:where(a) {
   color: inherit;
+  text-decoration: none;
   text-underline-offset: 3px;
+}
+:where(main a:not([class]), .enlace) {
+  color: var(--petroleo);
+  font-weight: 500;
+}
+:where(.portada, .despues, .proveedores, .oportunidades > header) :where(a:not([class])) {
+  color: inherit;
+}
+:where(p, dd) > :where(a:not([class])),
+:where(.enlace) {
+  font-weight: 600;
+}
+:where(a:not([class]), .enlace):where(:hover) {
+  text-decoration: underline;
 }
 :focus-visible {
   outline: 3px solid var(--verde);
@@ -219,22 +236,6 @@ a {
 }
 .acciones a:not(.boton) {
   padding-block: 10px;
-}
-.pausa {
-  position: absolute;
-  right: 20px;
-  bottom: 12px;
-  min-height: 44px;
-  padding: 8px 14px;
-  border: 0;
-  border-radius: 6px;
-  background: rgb(6 24 28 / 0.8);
-  color: #fff;
-  font:
-    500 0.9rem/1.2 'Inter',
-    system-ui,
-    sans-serif;
-  cursor: pointer;
 }
 
 .soluciones {
@@ -1392,8 +1393,7 @@ legend {
   background: none;
   padding: 10px 4px;
   font: inherit;
-  color: inherit;
-  text-decoration: underline;
+  font-weight: 600;
   text-underline-offset: 3px;
   cursor: pointer;
 }

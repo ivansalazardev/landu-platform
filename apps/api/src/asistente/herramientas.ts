@@ -120,7 +120,8 @@ const TODAS: Record<Nombre, Herramienta & { para?: Parte }> = {
   },
   ver_pagos: {
     name: 'ver_pagos',
-    description: 'Los pagos de todos sus proyectos: los pendientes, por fecha, y los ya autorizados.',
+    description:
+      'El importe de cada entrega de todos sus proyectos: las pendientes de aprobar, por fecha, y las ya aprobadas. No dice si están pagadas.',
     input_schema: objeto({}),
   },
   buscar_licitaciones: {
@@ -399,7 +400,7 @@ export function caja(yo: Yo, fuentes: Fuentes, tapador: Tapador) {
         importe: euros(p.importeCent),
         fechaAcordada: p.vence,
         estado: p.estado,
-        autorizado: p.autorizadoAt,
+        aprobadoEl: p.autorizadoAt,
       })),
     buscar_licitaciones: async (e) => buscar(await fuentes.licitaciones(), e.palabras),
     preparar_propuesta: async (e) => {
