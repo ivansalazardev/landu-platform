@@ -8,7 +8,7 @@ import { DatosEmpresa } from './DatosEmpresa';
 import { Equipo } from './Equipo';
 import { iniciales } from './iniciales';
 import { MiPerfil } from './MiPerfil';
-import { Emblema, Estrellas, Fama, Icono, MarcaTop } from './Piezas';
+import { Emblema, Estrellas, Fama, Icono, MarcaTop, Vacio } from './Piezas';
 import { Incidencias, Relaciones, Reputacion } from './Reputacion';
 
 type Pestana = '' | 'reputacion' | 'incidencias' | 'relaciones' | 'equipo';
@@ -84,7 +84,7 @@ export function Empresa({
               perfil={yo.perfil}
               api={api}
               alGuardar={alCambiar}
-              retos={encajan(datos)}
+              retos={yo.enRevision ? null : encajan(datos)}
             />
           )}
           <aside>
@@ -104,7 +104,11 @@ export function Empresa({
       {abierta === 'reputacion' ? <Reputacion r={r} /> : null}
       {abierta === 'incidencias' ? <Incidencias r={r} /> : null}
       {abierta === 'relaciones' ? <Relaciones api={api} parte={yo.parte} /> : null}
-      {abierta === 'equipo' ? <Equipo api={api} /> : null}
+      {abierta === 'equipo' && yo.enRevision ? (
+        <Vacio>Estamos revisando tu cuenta. Te avisaremos por correo cuando puedas invitar a tu equipo.</Vacio>
+      ) : abierta === 'equipo' ? (
+        <Equipo api={api} />
+      ) : null}
     </>
   );
 }

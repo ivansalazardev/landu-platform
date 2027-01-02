@@ -17,6 +17,8 @@ export const RetosConfigSchema = z
     IP_HEADER: z.preprocess(vacioEsAusente, z.string().toLowerCase().optional()),
     /** Clave para entrar al panel. Sin ella, el panel está cerrado. */
     PANEL_CLAVE: z.preprocess(vacioEsAusente, z.string().min(16).optional()),
+    /** Que clientes y proveedores se den de alta solos desde la web. Solo con `true`; hace falta el correo. */
+    REGISTRO_ABIERTO: z.preprocess((v) => v === 'true', z.boolean()).default(false),
     /** Leer cada día las licitaciones de la fuente oficial. Solo con `true`. */
     LICITACIONES_CARGA: z.preprocess((v) => v === 'true', z.boolean()).default(false),
     /** Otra dirección de la fuente, para las pruebas. */

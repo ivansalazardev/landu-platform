@@ -39,6 +39,8 @@ import { VOZ, type Transcribir } from './voz';
 
 export const MODELO = Symbol('MODELO');
 export const TOPE_DIARIO = Symbol('TOPE_DIARIO');
+/** A quien se ha registrado solo: le da para contar su reto, y abrir muchas cuentas no sale a cuenta. */
+const TOPE_EN_REVISION = 15;
 const VUELTAS = 6;
 /** Los balanceadores suelen cortar una petición al minuto. */
 const PLAZO_MS = 55_000;
@@ -301,13 +303,13 @@ export class AsistenteService {
   }
 
   /** Cuenta la pregunta y comprueba el tope en una sola orden: dos a la vez no se lo saltan. */
-  private async contar({ empresaId, papel }: Yo): Promise<void> {
+  private async contar({ empresaId, papel, enRevision }: Yo): Promise<void> {
     const cuenta = papel === 'equipo' ? 'preguntas_equipo' : 'preguntas';
     const { rowCount } = await this.db.pool.query(
       `INSERT INTO asistente_usos AS u (empresa_id, dia, ${cuenta})
        VALUES ($1, (now() AT TIME ZONE 'Europe/Madrid')::date, 1)
        ON CONFLICT (empresa_id, dia) DO UPDATE SET ${cuenta} = u.${cuenta} + 1 WHERE u.${cuenta} < $2`,
-      [empresaId, this.tope],
+      [empresaId, enRevision ? Math.min(this.tope, TOPE_EN_REVISION) : this.tope],
     );
     if (!rowCount)
       throw new ConflictException(

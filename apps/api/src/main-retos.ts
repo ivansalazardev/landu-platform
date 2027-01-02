@@ -29,9 +29,10 @@ import { AvisosService } from './zona/avisos.service';
 import { FamaService } from './zona/fama.service';
 import { GuardadasService } from './zona/guardadas.service';
 import { IdeasService } from './zona/ideas.service';
-import { CONEXION, HAY_ASISTENTE, HAY_VOZ } from './zona/marcas';
+import { CONEXION, HAY_ASISTENTE, HAY_VOZ, REGISTRO_ABIERTO } from './zona/marcas';
 import { PersonasService } from './zona/personas.service';
 import { ProyectosRepo } from './zona/proyectos.repo';
+import { RegistroService } from './zona/registro.service';
 import { RetosRepo } from './zona/retos.repo';
 import { RetosZonaService } from './zona/retos-zona.service';
 import { AltasController, COOKIE_SEGURA, PlataformaController, ZonaController } from './zona/zona.controller';
@@ -45,7 +46,7 @@ interface Peticion {
   headers: Record<string, string | string[] | undefined>;
   routeOptions?: { url?: string };
 }
-const SENSIBLES = ['/retos', '/panel/entrar', '/zona/entrar', '/zona/pedir-enlace', '/altas'];
+const SENSIBLES = ['/retos', '/panel/entrar', '/zona/entrar', '/zona/pedir-enlace', '/zona/registro', '/altas'];
 /** Se mira la ruta que atiende la petición, no la dirección escrita: `%65ntrar` es `entrar`. */
 /**
  * Una oficina entera comparte IP y puede entrar la misma mañana. El enlace no se puede adivinar y a cada correo se le
@@ -123,6 +124,8 @@ class RetosAppModule {
         { provide: PANEL_CLAVE, useValue: config.PANEL_CLAVE ?? null },
         { provide: DB, useFactory: () => createDbConnection(config.DATABASE_URL) },
         { provide: ENVIAR_AVISO, useValue: enviar },
+        { provide: REGISTRO_ABIERTO, useValue: config.REGISTRO_ABIERTO && enviar !== null },
+        RegistroService,
       ],
     };
   }
@@ -134,6 +137,8 @@ const sinCarga = () => console.error('No se ha podido empezar la carga de licita
 const sinAvisar = () => console.error('No se han podido preparar los avisos de licitaciones guardadas.');
 
 const sinLimpiar = () => console.error('No se han podido borrar los archivos pendientes.');
+
+const sinLimpiarRegistros = () => console.error('No se han podido borrar los registros antiguos.');
 
 export async function crearRetosApp(
   config: RetosConfig,
@@ -176,6 +181,7 @@ export async function crearRetosApp(
     void app.get(RetosService).avisarPendientes();
     void app.get(GuardadasService).avisar().catch(sinAvisar);
     void app.get(ArchivosService).limpiar().catch(sinLimpiar);
+    void app.get(RegistroService).limpiar().catch(sinLimpiarRegistros);
     avisos.empezar();
   }, REINTENTO_MS);
   reintento.unref();
@@ -204,6 +210,7 @@ async function arrancar(): Promise<void> {
   void app.get(RetosService).avisarPendientes();
   void app.get(GuardadasService).avisar().catch(sinAvisar);
   app.get(AvisosService).empezar();
+  void app.get(RegistroService).limpiar().catch(sinLimpiarRegistros);
   await app.listen(config.PORT, config.HOST);
   if (config.LICITACIONES_CARGA) void app.get(CargaService).alDia().catch(sinCarga);
 }

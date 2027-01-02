@@ -2,20 +2,18 @@ import { createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { expect, test, type Page } from '@playwright/test';
 import { EICAR } from '../../apps/api/test/antivirus-prueba';
-import { accesible, ANCHOS, defectos, entrarEnZona, landu, mesaDeLandu, saltarBienvenida, vigilar } from './comun';
+import {
+  accesible,
+  ANCHOS,
+  defectos,
+  enlaceDe,
+  entrarEnZona,
+  landu,
+  mesaDeLandu,
+  saltarBienvenida,
+  vigilar,
+} from './comun';
 
-/** El enlace que ha llegado al buzón de esa persona. */
-async function enlaceDe(correo: string): Promise<string> {
-  let enlace = '';
-  await expect
-    .poll(async () => {
-      const carta = await (await fetch(`http://127.0.0.1:3205/?para=${encodeURIComponent(correo)}`)).text();
-      enlace = /entrar#([\w-]{43})/.exec(carta)?.[1] ?? '';
-      return enlace;
-    })
-    .not.toBe('');
-  return enlace;
-}
 async function entrar(page: Page, correo: string): Promise<void> {
   await page.goto(`/entrar#${await enlaceDe(correo)}`);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();

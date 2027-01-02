@@ -5,6 +5,7 @@ export const RUTAS = {
   licitaciones: '/licitaciones',
   proveedores: '/proveedores',
   entrar: '/entrar',
+  registro: '/registro',
   avisoLegal: '/aviso-legal',
   privacidad: '/privacidad',
   condiciones: '/condiciones',

@@ -2,8 +2,10 @@
 
 import { SolicitudAltaSchema } from '@landu/contracts';
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { RUTAS } from '@/lib/rutas';
 import { ErrorZona, pedirAlta } from '@/lib/zona-api';
 import { CamposPerfil, leerPerfil, PERFIL_VACIO } from './zona/CamposPerfil';
+import { useRegistroAbierto } from './zona/Registro';
 
 const CAMPOS = [
   ['empresa', 'Empresa', { maxLength: 160, autoComplete: 'organization' }],
@@ -16,6 +18,7 @@ const VACIO = { empresa: '', persona: '', correo: '', web: '', especialidad: '',
 /** Un proveedor pide entrar. No abre nada por sí solo: lo revisa una persona de Landu. */
 export function PedirAcceso({ infoDatos }: { infoDatos?: ReactNode }) {
   const [f, setF] = useState(VACIO);
+  const abierto = useRegistroAbierto();
   const [acepta, setAcepta] = useState(false);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [estado, setEstado] = useState<'inicial' | 'enviando' | 'enviado' | 'error' | 'sin_conexion'>('inicial');
@@ -65,6 +68,15 @@ export function PedirAcceso({ infoDatos }: { infoDatos?: ReactNode }) {
     }
   }
 
+  if (abierto)
+    return (
+      <div className="pedir-acceso">
+        <p>Crea tu cuenta en un minuto, completa tu perfil y mira las licitaciones. Los retos, cuando te revisemos.</p>
+        <a className="boton" href={`${RUTAS.registro}?soy=proveedor`}>
+          Crear mi cuenta
+        </a>
+      </div>
+    );
   if (estado === 'enviado')
     return (
       <p className="consejo" role="status">

@@ -6,6 +6,7 @@ import { LEGALES, RUTAS } from '@/lib/rutas';
 import { trasEntrar } from '@/lib/conectar';
 import { ErrorZona, zonaApi } from '@/lib/zona-api';
 import { LanduLogo } from '../LanduLogo';
+import { useRegistroAbierto } from './Registro';
 import { PedirEnlace } from './PedirEnlace';
 
 const CADUCADO = 'Este enlace ya se ha usado o ha caducado. Pide otro con tu correo.';
@@ -19,6 +20,7 @@ export function Entrar() {
   const [enlace, setEnlace] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [entrando, setEntrando] = useState(false);
+  const abierto = useRegistroAbierto();
   useEffect(() => {
     const leer = () => {
       setEnlace(location.hash.slice(1));
@@ -70,7 +72,11 @@ export function Entrar() {
         </p>
       ) : null}
       {enlace === '' || error === CADUCADO ? <PedirEnlace /> : null}
-      {enlace === '' ? (
+      {enlace === '' && abierto ? (
+        <p>
+          ¿Primera vez aquí? <a href={RUTAS.registro}>Crea tu cuenta</a>.
+        </p>
+      ) : enlace === '' ? (
         <p>
           ¿Eres proveedor y todavía no tienes acceso? <a href={RUTAS.proveedores}>Pídelo aquí</a>.
         </p>

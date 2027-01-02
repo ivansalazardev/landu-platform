@@ -12,7 +12,7 @@ import { LicitacionesParaTi } from './Licitaciones';
 import { PrimerosPasos } from './PrimerosPasos';
 import { Emblema, Icono, Marca, Vacio } from './Piezas';
 import { TarjetaProyecto } from './Proyectos';
-import { SITUACION_VIVA, TarjetaReto } from './Retos';
+import { EnRevision, SITUACION_VIVA, TarjetaReto } from './Retos';
 
 export function Inicio({
   api,
@@ -45,6 +45,7 @@ export function Inicio({
       {yo.parte === 'cliente' ? (
         <ContarReto api={api} datos={datos} contar={contar} ejemplos={sinReto ? EJEMPLOS_RETO : []} />
       ) : null}
+      {yo.enRevision && yo.parte === 'proveedor' ? <EnRevision datos={datos} /> : null}
       <PrimerosPasos api={api} datos={datos} />
       {estrena ? null : <Marcador r={r} parte={yo.parte} />}
       {hayTareas || !estrena ? (

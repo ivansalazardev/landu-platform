@@ -2708,3 +2708,63 @@ details.caso[open] > summary::after {
     animation: none;
   }
 }
+
+/* Crear la cuenta. */
+.registro form {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+}
+.registro .error {
+  margin: 0;
+}
+.registro fieldset {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.registro fieldset label {
+  position: relative;
+  cursor: pointer;
+}
+.registro fieldset input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.registro fieldset label > span {
+  display: grid;
+  gap: 4px;
+  height: 100%;
+  padding: 16px;
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  background: var(--blanco);
+}
+.registro fieldset input:checked + span {
+  border-color: var(--petroleo);
+  box-shadow: 0 0 0 1px var(--petroleo);
+}
+.registro fieldset input:focus-visible + span {
+  outline: 3px solid var(--petroleo);
+  outline-offset: 2px;
+}
+.zona main .en-revision {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 14px;
+  background: var(--petroleo-claro);
+}
+.en-revision > div {
+  flex: 1 1 260px;
+}

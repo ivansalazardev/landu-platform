@@ -196,8 +196,8 @@ export function Plataforma({
               }}
             />
             {datos.solicitudes.length ? (
-              <section id="altas" tabIndex={-1} aria-label="Proveedores que piden entrar">
-                <h2>Proveedores que piden entrar</h2>
+              <section id="altas" tabIndex={-1} aria-label="Por admitir">
+                <h2>Por admitir</h2>
                 {datos.solicitudes.map((s) => (
                   <article key={s.id} className="caso" aria-label={s.empresa}>
                     <span className="fila">
@@ -208,7 +208,16 @@ export function Plataforma({
                       {s.persona}, {s.correo}
                       {s.web ? `, ${s.web}` : ''}. {s.perfil ? `${resumenPerfil(s.perfil)}.` : ''}
                     </p>
-                    <p className="con-saltos">{s.especialidad}</p>
+                    {s.registrada ? (
+                      <p>
+                        {s.parte === 'cliente'
+                          ? 'Cliente. Se ha registrado solo: cuenta sus retos, pero no invita a su equipo.'
+                          : 'Proveedor. Se ha registrado solo: ya entra, pero sin ver retos.'}
+                        {s.parte === 'proveedor' && !s.perfil ? ' Todavía no ha completado su perfil.' : ''}
+                      </p>
+                    ) : (
+                      <p className="con-saltos">{s.especialidad}</p>
+                    )}
                     <div className="botones">
                       <button
                         type="button"
@@ -216,7 +225,7 @@ export function Plataforma({
                         disabled={ocupado}
                         onClick={() => void hacer(() => api.resolverAlta(sesion, s.id, true))}
                       >
-                        Darle acceso
+                        {s.registrada ? 'Admitir' : 'Darle acceso'}
                       </button>
                       <button
                         type="button"

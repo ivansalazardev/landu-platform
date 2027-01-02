@@ -302,7 +302,8 @@ function QueSabes({ api, datos, licitaciones, guardar, seguir, ocupado }: PropsP
 }
 
 function Oportunidades({ api, datos, licitaciones, alCambiar, terminar }: PropsPantalla) {
-  const retos = encajan(datos);
+  const { enRevision } = datos.yo;
+  const retos = enRevision ? datos.retosEnEspera : encajan(datos);
   const publicas = paraEl(licitaciones, datos.yo.perfil);
   return (
     <>
@@ -310,8 +311,10 @@ function Oportunidades({ api, datos, licitaciones, alCambiar, terminar }: PropsP
         <button type="button" onClick={() => terminar('retos')}>
           <Icono de="brujula" />
           <b>{retos || 'Aún no hay'}</b>
-          <span>{retos ? cuantos(retos, 'reto', 'retos').replace(/^\d+ /, '') : 'retos'} para ti</span>
-          <span className="ir">Ver los retos</span>
+          <span>
+            {retos === 1 ? 'reto' : 'retos'} {enRevision ? 'en cuanto te revisemos' : 'para ti'}
+          </span>
+          <span className="ir">{enRevision ? 'Ver cómo va' : 'Ver los retos'}</span>
         </button>
         {licitaciones === 'fallo' ? null : (
           <button type="button" onClick={() => terminar('licitaciones')}>

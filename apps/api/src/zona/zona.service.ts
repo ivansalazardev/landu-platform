@@ -62,6 +62,7 @@ import { avisoDeCondiciones, avisosDeProyecto } from './avisos';
 import { AvisosService, huella, secreto } from './avisos.service';
 import { FamaService } from './fama.service';
 import { ProyectosRepo } from './proyectos.repo';
+import { RegistroService } from './registro.service';
 import { RetosZonaService } from './retos-zona.service';
 import { transaccion } from './transaccion';
 
@@ -80,6 +81,7 @@ export class ZonaService {
     @Inject(RetosZonaService) private readonly retos: RetosZonaService,
     @Inject(AltasService) private readonly altas: AltasService,
     @Inject(AvisosService) private readonly avisos: AvisosService,
+    @Inject(RegistroService) private readonly registro: RegistroService,
     @Inject(FamaService) private readonly fama: FamaService,
     @Inject(ArchivosService) private readonly archivos: ArchivosService,
     @Inject(HAY_ASISTENTE) private readonly hayAsistente: boolean,
@@ -103,7 +105,15 @@ export class ZonaService {
          SELECT $2, empresa_id, persona, $3, persona_id FROM usado RETURNING persona_id`,
         [huella(enlace), huella(sesion), new Date(Date.now() + SESION_MS)],
       );
-      if (!rows[0]) throw new UnauthorizedException();
+      if (!rows[0]) {
+        const nueva = await this.registro.confirmar(c, huella(enlace));
+        if (!nueva) throw new UnauthorizedException();
+        await c.query(
+          'INSERT INTO sesiones (sesion_hash, empresa_id, persona, caduca_at, persona_id) VALUES ($1, $2, $3, $4, $5)',
+          [huella(sesion), nueva.empresaId, nueva.persona, new Date(Date.now() + SESION_MS), nueva.id],
+        );
+        return;
+      }
       if (!rows[0].persona_id) return;
       // Abrir el enlace demuestra que el correo es suyo. Entrar por el dominio exige que siga activado.
       const { rowCount } = await c.query(
@@ -119,6 +129,7 @@ export class ZonaService {
       throw e;
     });
     await this.db.pool.query('DELETE FROM sesiones WHERE caduca_at < now()');
+    this.avisos.empezar();
     return sesion;
   }
 
@@ -194,7 +205,7 @@ export class ZonaService {
     const ahora = new Date();
     const manda = yo.papel === 'responsable';
     const proyectos = manda ? await this.repo.deEmpresas([yo.empresaId]) : [];
-    const retos = manda ? await this.retos.inicio(yo) : { retos: [], tareasRetos: [] };
+    const retos = manda ? await this.retos.inicio(yo) : { retos: [], tareasRetos: [], retosEnEspera: 0 };
     return {
       yo,
       tareas: proyectos.flatMap((p) => tareas(p, ahora)).filter((t) => t.para === yo.parte),
@@ -387,7 +398,7 @@ export class ZonaService {
       `SELECT e.id, e.nombre, e.parte, ${PERFIL} AS perfil,
          ARRAY(SELECT DISTINCT a.persona FROM accesos a WHERE a.empresa_id = e.id AND a.usado_at IS NOT NULL ORDER BY 1) AS personas,
          ARRAY(SELECT x.correo FROM personas x WHERE x.empresa_id = e.id AND x.papel = 'responsable' AND x.baja_at IS NULL ORDER BY 1) AS correos
-       FROM empresas e ORDER BY e.nombre, e.id`,
+       FROM empresas e WHERE NOT (e.por_revisar AND e.parte = 'proveedor') ORDER BY e.nombre, e.id`,
     );
     const proyectos = await this.repo.todos();
     const empresas = rows.map((e): EmpresaPanel => {

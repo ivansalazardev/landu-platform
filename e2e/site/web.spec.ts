@@ -5,6 +5,9 @@ import { PUBLICAS } from './paginas';
 const PAGINAS = [...Object.values(PUBLICAS), '/panel', '/panel/plataforma', '/entrar'];
 const RETOS = ['tareas', 'ventas', 'paradas', 'errores', 'datos', 'otro'];
 
+// Como está en producción: el registro, cerrado. Abierto se prueba en `registro.spec.ts`.
+test.beforeEach(({ page }) => page.route('**/zona/registro/abierto', (r) => r.fulfill({ json: { abierto: false } })));
+
 for (const ruta of PAGINAS) {
   for (const width of ANCHOS) {
     test(`${ruta} se ve bien a ${width} px`, async ({ page }, info) => {

@@ -23,6 +23,8 @@ import { agrupar } from './transaccion';
 
 /** Lo que puede ocupar cada empresa. Evita que un solo cliente dispare lo que cuestan los de todos. */
 export const BYTES_POR_EMPRESA = Symbol('BYTES_POR_EMPRESA');
+/** Menos, a quien se ha registrado solo y Landu aún no ha mirado. */
+const BYTES_EN_REVISION = 200 * 1024 * 1024;
 
 const MARGEN = 20 * 1024 * 1024;
 const TROZO = 64 * 1024;
@@ -127,7 +129,7 @@ export class ArchivosService {
     suyas.push(reserva);
     this.llegando.set(yo.empresaId, suyas);
     try {
-      await this.cabe(this.db.pool, yo.empresaId, ideaId, anunciado + yaVienen);
+      await this.cabe(this.db.pool, yo, ideaId, anunciado + yaVienen);
       await this.recibir(yo, ideaId, nombre, contenido, transaccion, almacen);
     } finally {
       suyas.splice(suyas.indexOf(reserva), 1);
@@ -170,7 +172,7 @@ export class ArchivosService {
       await transaccion(async (c) => {
         // De uno en uno por empresa: dos a la vez no se saltan los topes.
         await c.query('SELECT 1 FROM empresas WHERE id = $1 FOR UPDATE', [yo.empresaId]);
-        await this.cabe(c, yo.empresaId, ideaId, bytes);
+        await this.cabe(c, yo, ideaId, bytes);
         await c.query(
           'INSERT INTO idea_archivos (id, idea_id, autor_id, persona, nombre, bytes) VALUES ($1, $2, $3, $4, $5, $6)',
           [id, ideaId, yo.personaId, yo.persona, nombre, bytes],
@@ -186,15 +188,15 @@ export class ArchivosService {
     }
   }
 
-  private async cabe(c: Consulta, empresaId: string, ideaId: string, mas: number): Promise<void> {
+  private async cabe(c: Consulta, yo: Yo, ideaId: string, mas: number): Promise<void> {
     const { rows } = await c.query<{ n: number; total: string }>(
       `SELECT count(*) FILTER (WHERE a.idea_id = $2)::int AS n, coalesce(sum(a.bytes), 0) AS total
        FROM idea_archivos a JOIN ideas i ON i.id = a.idea_id WHERE i.empresa_id = $1`,
-      [empresaId, ideaId],
+      [yo.empresaId, ideaId],
     );
     if (rows[0]!.n >= ARCHIVOS_POR_IDEA)
       throw new ConflictException(`Una idea admite ${ARCHIVOS_POR_IDEA} archivos. Quita alguno para añadir otro.`);
-    if (Number(rows[0]!.total) + mas > this.tope)
+    if (Number(rows[0]!.total) + mas > (yo.enRevision ? Math.min(this.tope, BYTES_EN_REVISION) : this.tope))
       throw new ConflictException('Tu empresa ha llenado su espacio para archivos. Quita alguno que ya no haga falta.');
   }
 

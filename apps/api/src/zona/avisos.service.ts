@@ -29,6 +29,8 @@ interface Fila {
   id: string;
   /** El reto de la web que se confirma. */
   entrante_id: string | null;
+  /** Quien se registra y aún no ha confirmado su correo. */
+  registro_id: string | null;
   persona_id: string | null;
   empresa_id: string | null;
   empresa: string | null;
@@ -109,7 +111,7 @@ export class AvisosService {
     { encajan, antes, salvo }: Extract<Destino, { encajan: unknown }>,
   ): Promise<string[]> {
     const { rows } = await c.query<{ id: string; perfil: PerfilProveedor | null }>(
-      "SELECT id, perfil FROM empresas WHERE parte = 'proveedor' AND id <> ALL($1)",
+      "SELECT id, perfil FROM empresas WHERE parte = 'proveedor' AND NOT por_revisar AND id <> ALL($1)",
       [salvo],
     );
     return rows.filter((e) => encaja(encajan, e.perfil) && !(antes && encaja(antes, e.perfil))).map((e) => e.id);
@@ -137,6 +139,15 @@ export class AvisosService {
     this.empezar();
   }
 
+  /** No repite nada de lo que se ha escrito en el formulario: lo puede rellenar cualquiera con el correo de otro. */
+  async apuntarRegistro(c: Pick<Conexion, 'query'>, registroId: string): Promise<void> {
+    await c.query("INSERT INTO avisos (registro_id, da_acceso, asunto, texto, ruta) VALUES ($1, TRUE, $2, $3, '')", [
+      registroId,
+      'Confirma tu correo para entrar en Landu',
+      'Alguien ha pedido abrir una cuenta en Landu con este correo. Si has sido tú, entra con este enlace. Sirve una vez y caduca en 7 días.',
+    ]);
+  }
+
   /** Envía sin hacer esperar a quien lo ha provocado. */
   empezar(): void {
     this.enCurso = (this.enCurso ?? Promise.resolve()).then(() => this.enviarPendientes()).catch(() => undefined);
@@ -154,11 +165,11 @@ export class AvisosService {
   private enviarUno(enviar: EnviarAviso): Promise<boolean> {
     return transaccion(this.db, async (c) => {
       const { rows } = await c.query<Fila>(
-        `SELECT a.id, a.entrante_id, a.persona_id, p.empresa_id, e.nombre AS empresa,
-           p.nombre, coalesce(p.correo, r.datos->>'email') AS correo,
+        `SELECT a.id, a.entrante_id, a.registro_id, a.persona_id, p.empresa_id, e.nombre AS empresa,
+           p.nombre, coalesce(p.correo, g.correo, r.datos->>'email') AS correo,
            a.da_acceso, a.tipo, a.asunto, a.texto, a.ruta
          FROM avisos a LEFT JOIN personas p ON p.id = a.persona_id LEFT JOIN empresas e ON e.id = p.empresa_id
-           LEFT JOIN retos_entrantes r ON r.id = a.entrante_id
+           LEFT JOIN retos_entrantes r ON r.id = a.entrante_id LEFT JOIN registros g ON g.id = a.registro_id
          WHERE a.enviado_at IS NULL AND a.probar_at <= now() AND a.intentos < ${INTENTOS}
          ORDER BY a.da_acceso DESC, a.entrante_id IS NOT NULL, a.creado_at LIMIT 1 FOR UPDATE OF a SKIP LOCKED`,
       );
@@ -180,7 +191,11 @@ export class AvisosService {
         );
         return true;
       }
-      if (enlace)
+      if (enlace && a.registro_id)
+        await c.query('UPDATE registros SET enlace_hash = $1, caduca_at = $2 WHERE id = $3', [
+          ...[huella(enlace), new Date(Date.now() + ENLACE_MS), a.registro_id],
+        ]);
+      else if (enlace)
         await c.query(
           'INSERT INTO accesos (enlace_hash, empresa_id, persona, caduca_at, persona_id) VALUES ($1, $2, $3, $4, $5)',
           [huella(enlace), a.empresa_id, a.nombre, new Date(Date.now() + ENLACE_MS), a.persona_id],
@@ -200,6 +215,16 @@ export class AvisosService {
           parrafos,
           boton: { texto: 'Ver una hoja de ejemplo', url: `${this.web}/${a.ruta}` },
           cierre: CONFIRMACION.cierre,
+        },
+        this.web,
+      );
+    if (a.registro_id)
+      return componer(
+        {
+          titulo: a.asunto,
+          parrafos,
+          boton: { texto: 'Entrar en Landu', url: `${this.web}/entrar#${enlace}` },
+          cierre: ['Si no has sido tú, no hagas nada: sin abrirlo no se crea ninguna cuenta.'],
         },
         this.web,
       );
