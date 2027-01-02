@@ -31,6 +31,8 @@ interface Fila {
   entrante_id: string | null;
   /** Quien se registra y aún no ha confirmado su correo. */
   registro_id: string | null;
+  /** El plan de proyecto que se ha pedido desde la web. */
+  plan_id: string | null;
   persona_id: string | null;
   empresa_id: string | null;
   empresa: string | null;
@@ -165,17 +167,18 @@ export class AvisosService {
   private enviarUno(enviar: EnviarAviso): Promise<boolean> {
     return transaccion(this.db, async (c) => {
       const { rows } = await c.query<Fila>(
-        `SELECT a.id, a.entrante_id, a.registro_id, a.persona_id, p.empresa_id, e.nombre AS empresa,
-           p.nombre, coalesce(p.correo, g.correo, r.datos->>'email') AS correo,
+        `SELECT a.id, a.entrante_id, a.registro_id, a.plan_id, a.persona_id, p.empresa_id, e.nombre AS empresa,
+           p.nombre, coalesce(p.correo, g.correo, r.datos->>'email', l.correo) AS correo,
            a.da_acceso, a.tipo, a.asunto, a.texto, a.ruta
          FROM avisos a LEFT JOIN personas p ON p.id = a.persona_id LEFT JOIN empresas e ON e.id = p.empresa_id
            LEFT JOIN retos_entrantes r ON r.id = a.entrante_id LEFT JOIN registros g ON g.id = a.registro_id
+           LEFT JOIN planes_pedidos l ON l.id = a.plan_id
          WHERE a.enviado_at IS NULL AND a.probar_at <= now() AND a.intentos < ${INTENTOS}
-         ORDER BY a.da_acceso DESC, a.entrante_id IS NOT NULL, a.creado_at LIMIT 1 FOR UPDATE OF a SKIP LOCKED`,
+         ORDER BY a.da_acceso DESC, (a.entrante_id IS NOT NULL OR a.plan_id IS NOT NULL), a.creado_at LIMIT 1 FOR UPDATE OF a SKIP LOCKED`,
       );
       const a = rows[0];
       if (!a) return false;
-      const enlace = a.da_acceso ? secreto() : null;
+      const enlace = a.da_acceso || a.plan_id ? secreto() : null;
       try {
         await enviar({
           para: a.correo ?? undefined,
@@ -195,6 +198,8 @@ export class AvisosService {
         await c.query('UPDATE registros SET enlace_hash = $1, caduca_at = $2 WHERE id = $3', [
           ...[huella(enlace), new Date(Date.now() + ENLACE_MS), a.registro_id],
         ]);
+      else if (enlace && a.plan_id)
+        await c.query('UPDATE planes_pedidos SET enlace_hash = $2 WHERE id = $1', [a.plan_id, huella(enlace)]);
       else if (enlace)
         await c.query(
           'INSERT INTO accesos (enlace_hash, empresa_id, persona, caduca_at, persona_id) VALUES ($1, $2, $3, $4, $5)',
@@ -225,6 +230,19 @@ export class AvisosService {
           parrafos,
           boton: { texto: 'Entrar en Landu', url: `${this.web}/entrar#${enlace}` },
           cierre: ['Si no has sido tú, no hagas nada: sin abrirlo no se crea ninguna cuenta.'],
+        },
+        this.web,
+      );
+    if (a.plan_id)
+      return componer(
+        {
+          titulo: a.asunto,
+          parrafos,
+          boton: { texto: 'Abrir el plan', url: `${this.web}/${a.ruta}#${enlace}` },
+          cierre: [
+            'Es un plan orientativo que prepara Landu, no el trabajo hecho para un cliente.',
+            'Si no lo has pedido tú, no hagas nada: no te escribiremos más.',
+          ],
         },
         this.web,
       );

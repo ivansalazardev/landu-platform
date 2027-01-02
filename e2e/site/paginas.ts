@@ -18,6 +18,7 @@ export const PUBLICAS: Record<string, string> = {
 /** Datos de alguien o uso interno: nunca en buscadores ni en asistentes de IA. */
 export const PRIVADAS: Record<string, string> = {
   '/hoja': '/hoja',
+  '/plan': '/plan',
   '/panel': '/panel',
   '/panel/plataforma': '/panel/plataforma',
   '/condiciones-aceptadas/[dia]': '/condiciones-aceptadas/2027-01-02',

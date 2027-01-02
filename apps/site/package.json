@@ -8,7 +8,8 @@
     "start": "next start -p 3100",
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
     "lint": "eslint .",
-    "test": "tsx --test src/**/*.test.ts"
+    "test": "tsx --test src/**/*.test.ts",
+    "planes": "tsx planes/generar.ts"
   },
   "dependencies": {
     "@fontsource/inter": "^6.0.3",

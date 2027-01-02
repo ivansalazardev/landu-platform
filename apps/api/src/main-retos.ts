@@ -19,6 +19,8 @@ import { RetosConfigSchema, type RetosConfig } from './retos/config';
 import { crearEnvio, type EnviarAviso } from './retos/correo';
 import { HojasController, PanelController } from './retos/panel.controller';
 import { PanelService, PANEL_CLAVE } from './retos/panel.service';
+import { PlanesController } from './retos/planes.controller';
+import { PlanesService } from './retos/planes.service';
 import { RetosController } from './retos/retos.controller';
 import { DB, ENVIAR_AVISO, RetosService, WEB_URL } from './retos/retos.service';
 import { ArchivosService, BYTES_POR_EMPRESA } from './zona/archivos.service';
@@ -26,6 +28,7 @@ import { ALMACEN, crearAlmacen } from './zona/almacen';
 import { ANTIVIRUS, Antivirus } from './zona/antivirus';
 import { AltasService } from './zona/altas.service';
 import { AvisosService } from './zona/avisos.service';
+import { BorradoService } from './zona/borrado.service';
 import { FamaService } from './zona/fama.service';
 import { GuardadasService } from './zona/guardadas.service';
 import { IdeasService } from './zona/ideas.service';
@@ -40,13 +43,22 @@ import { ZonaService } from './zona/zona.service';
 
 const REINTENTO_MS = 5 * 60_000;
 const CARGA_MS = 60 * 60_000;
+const BORRADO_MS = 60 * 60_000;
 interface Peticion {
   url: string;
   ip: string;
   headers: Record<string, string | string[] | undefined>;
   routeOptions?: { url?: string };
 }
-const SENSIBLES = ['/retos', '/panel/entrar', '/zona/entrar', '/zona/pedir-enlace', '/zona/registro', '/altas'];
+const SENSIBLES = [
+  '/retos',
+  '/panel/entrar',
+  '/zona/entrar',
+  '/zona/pedir-enlace',
+  '/zona/registro',
+  '/altas',
+  '/planes',
+];
 /** Se mira la ruta que atiende la petición, no la dirección escrita: `%65ntrar` es `entrar`. */
 /**
  * Una oficina entera comparte IP y puede entrar la misma mañana. El enlace no se puede adivinar y a cada correo se le
@@ -80,6 +92,7 @@ class RetosAppModule {
       controllers: [
         HealthController,
         RetosController,
+        PlanesController,
         PanelController,
         HojasController,
         PlataformaController,
@@ -90,6 +103,7 @@ class RetosAppModule {
       ],
       providers: [
         RetosService,
+        PlanesService,
         PanelService,
         ProyectosRepo,
         RetosRepo,
@@ -97,6 +111,7 @@ class RetosAppModule {
         Antivirus,
         ArchivosService,
         AvisosService,
+        BorradoService,
         AltasService,
         RetosZonaService,
         ZonaService,
@@ -185,6 +200,8 @@ export async function crearRetosApp(
     avisos.empezar();
   }, REINTENTO_MS);
   reintento.unref();
+  const borrado = setInterval(() => void app.get(BorradoService).alDia(), BORRADO_MS);
+  borrado.unref();
   const carga = config.LICITACIONES_CARGA
     ? setInterval(() => void app.get(CargaService).alDia().catch(sinCarga), CARGA_MS)
     : null;
@@ -192,6 +209,7 @@ export async function crearRetosApp(
   const cerrar = app.close.bind(app);
   app.close = async () => {
     clearInterval(reintento);
+    clearInterval(borrado);
     if (carga) clearInterval(carga);
     await cerrar();
     await avisos.terminar();
@@ -212,6 +230,7 @@ async function arrancar(): Promise<void> {
   void app.get(GuardadasService).avisar().catch(sinAvisar);
   app.get(AvisosService).empezar();
   void app.get(RegistroService).limpiar().catch(sinLimpiarRegistros);
+  void app.get(BorradoService).alDia();
   await app.listen(config.PORT, config.HOST);
   if (config.LICITACIONES_CARGA) void app.get(CargaService).alDia().catch(sinCarga);
 }

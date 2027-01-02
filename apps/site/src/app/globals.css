@@ -472,6 +472,45 @@ p {
   margin: 0;
   color: var(--tinta-2);
 }
+.plan-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.plan-correo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px clamp(28px, 5vw, 72px);
+  padding: clamp(24px, 4vw, 48px);
+  border-radius: 14px;
+  background: #e3f6f0;
+}
+.plan-correo ul {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding-left: 20px;
+}
+.plan-correo p {
+  margin-top: 14px;
+}
+.plan-correo form {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.plan-novedades {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  max-width: 620px;
+  margin-top: 56px;
+  padding-top: 32px;
+  border-top: 1px solid var(--linea);
+}
+.plan-otros {
+  padding-top: 0;
+}
 .plan-fases {
   list-style: none;
   margin: 36px 0 0;
@@ -1384,6 +1423,7 @@ legend {
   .plan,
   .plan-detalle > div,
   .plan-listas,
+  .plan-correo,
   .proveedores > div,
   .relato > li,
   .relato > li:nth-child(even) {
@@ -1568,6 +1608,19 @@ legend {
   padding: 0;
   display: grid;
   gap: 6px;
+}
+.panel-cuerpo .interesados {
+  margin-top: 20px;
+  padding: 0 14px;
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+.panel-cuerpo .interesados summary {
+  cursor: pointer;
+}
+.panel-cuerpo .interesados li {
+  display: grid;
+  margin-top: 8px;
 }
 .panel-cuerpo nav li button {
   width: 100%;

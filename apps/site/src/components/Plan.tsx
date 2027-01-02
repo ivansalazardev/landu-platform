@@ -1,12 +1,14 @@
+import type { ReactNode } from 'react';
 import { calcularCosteAnual } from '@landu/core';
 import { euros } from '@/lib/formato';
 import { PROBLEMAS } from '@/lib/problemas';
 import { RUTAS } from '@/lib/rutas';
 import { coste, JORNADA, rutaSolucion, semanas, SOLUCIONES, type Solucion } from '@/lib/soluciones';
 import { Demo } from './Demos';
+import { PedirPlan } from './PedirPlan';
 
 /** El plan de proyecto de un reto. Cuenta cómo se haría, nunca que Landu ya lo haya hecho. */
-export function Plan({ solucion: s }: { solucion: Solucion }) {
+export function Plan({ solucion: s, infoDatos }: { solucion: Solucion; infoDatos: ReactNode }) {
   const { campos, calculo } = PROBLEMAS[s.tipo];
   const [desde, hasta] = coste(s);
   const sitio = SOLUCIONES.indexOf(s);
@@ -32,9 +34,14 @@ export function Plan({ solucion: s }: { solucion: Solucion }) {
               </dd>
             </div>
           </dl>
-          <a className="boton" href={RUTAS.calcular}>
-            Contar mi reto
-          </a>
+          <div className="plan-acciones">
+            <a className="boton" href={RUTAS.calcular}>
+              Contar mi reto
+            </a>
+            <a className="boton suave" href="#completo">
+              Recibir el plan completo
+            </a>
+          </div>
           <p className="nota">
             Plazo y coste son estimaciones de Landu para empresas de 30 a 150 personas: de {s.jornadas[0]} a{' '}
             {s.jornadas[1]} jornadas de un equipo especializado, a entre {JORNADA[0]} y {JORNADA[1]} € cada una, sin IVA
@@ -143,7 +150,24 @@ export function Plan({ solucion: s }: { solucion: Solucion }) {
         </section>
       </div>
 
-      <section className="ancho bloque">
+      <section className="ancho bloque" id="completo">
+        <div className="plan-correo">
+          <div>
+            <h2>Llévate el plan completo</h2>
+            <p>En PDF, para trabajarlo con tu equipo o pedir precio con él. Además de lo que ves aquí, trae:</p>
+            <ul>
+              <li>Qué pone tu empresa y con qué entrega se cierra cada fase</li>
+              <li>El coste repartido en pagos</li>
+              <li>Qué puede salir mal y cómo evitarlo</li>
+              <li>Cómo suena una buena respuesta del proveedor</li>
+              <li>Qué dejar por escrito antes de firmar</li>
+            </ul>
+          </div>
+          <PedirPlan plan={s.ruta} infoDatos={infoDatos} />
+        </div>
+      </section>
+
+      <section className="ancho bloque plan-otros">
         <h2>Otros retos</h2>
         <ul className="planes">
           {otras.map((o) => (

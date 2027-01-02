@@ -116,15 +116,6 @@ export class PersonasService {
   async admitir(correo: string): Promise<void> {
     const dominio = dominioPropio(correo);
     if (!dominio) return;
-    // Lo que nadie ha abierto en un mes se borra: ni sirve ni hay por qué guardarlo.
-    await this.db.pool.query(
-      `WITH viejas AS (
-         SELECT id FROM personas WHERE origen = 'dominio' AND entro_at IS NULL AND baja_at IS NULL
-           AND creada_at < now() - interval '30 days' FOR UPDATE SKIP LOCKED
-       ), a AS (DELETE FROM avisos WHERE persona_id IN (SELECT id FROM viejas)),
-       b AS (DELETE FROM accesos WHERE persona_id IN (SELECT id FROM viejas))
-       DELETE FROM personas WHERE id IN (SELECT id FROM viejas)`,
-    );
     await this.db.pool.query(
       `INSERT INTO personas (empresa_id, nombre, correo, papel, origen)
        SELECT e.id, $2, $3, 'equipo', 'dominio' FROM empresas e WHERE e.dominio = $1 AND e.parte = 'cliente'

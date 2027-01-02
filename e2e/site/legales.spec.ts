@@ -19,7 +19,7 @@ test('cada formulario público dice antes de enviar quién trata los datos', asy
   // Con el registro abierto, el formulario de proveedores da paso al de crear la cuenta.
   let abierto = false;
   await page.route('**/zona/registro/abierto', (r) => r.fulfill({ json: { abierto } }));
-  for (const ruta of ['/', '/proveedores', '/registro']) {
+  for (const ruta of ['/', '/proveedores', '/registro', '/soluciones/pedidos-por-correo']) {
     abierto = ruta === '/registro';
     await page.goto(ruta);
     const info = page.locator('form .info-datos');
