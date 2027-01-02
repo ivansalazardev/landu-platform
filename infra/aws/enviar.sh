@@ -18,7 +18,7 @@ if [ "${ARCHIVOS:-}" = true ]; then
 fi
 # Cada ajuste en su línea y entre comillas simples, para que un signo raro en una clave no cambie nada.
 for nombre in DOMINIO DOMINIO_API PANEL_CLAVE SMTP_URL AVISOS_DE AVISOS_PARA ARCHIVOS_CUBO ARCHIVOS_REGION \
-  ANTIVIRUS_URL COMPOSE_PROFILES; do
+  ANTIVIRUS_URL COMPOSE_PROFILES TITULAR_NOMBRE TITULAR_NIF TITULAR_DOMICILIO TITULAR_TELEFONO; do
   valor=${!nombre:-}
   [ -n "$valor" ] || continue
   case $valor in *[\'\\]* | *$'\n'*) echo "$nombre no puede llevar comillas simples, barras invertidas ni saltos de línea." >&2; exit 1 ;; esac
@@ -51,7 +51,8 @@ done
 # Lo que se ejecuta en la máquina. La primera vez puede estar todavía instalándose.
 cat > "$tmp/orden" <<FIN
 set -eu
-export PATH="\$PATH:/snap/bin" AWS_REGION=$AWS_REGION
+# El idioma, para que las tildes y las eñes de los ajustes lleguen bien.
+export PATH="\$PATH:/snap/bin" AWS_REGION=$AWS_REGION LC_ALL=C.UTF-8
 for _ in \$(seq 60); do [ -f /opt/plataforma/lista ] && break; sleep 10; done
 [ -f /opt/plataforma/lista ] || { echo 'La máquina no ha terminado de instalarse.'; exit 1; }
 v=/opt/plataforma/versiones/$version

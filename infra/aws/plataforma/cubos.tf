@@ -84,9 +84,10 @@ resource "aws_s3_bucket_lifecycle_configuration" "cubo" {
     }
   }
 
-  # Las copias aparte llevan datos personales: tampoco se guardan más de un mes. Las entregas solo sirven un momento.
+  # Las copias llevan datos personales: no se guardan más de un mes. Sin esto, la del día 31 duraría dos.
+  # Las entregas solo sirven un momento.
   dynamic "rule" {
-    for_each = each.key == "copias" ? { aparte = 31, entregas = 1 } : {}
+    for_each = each.key == "copias" ? { aparte = 31, dias = 31, entregas = 1 } : {}
     content {
       id     = rule.key
       status = "Enabled"

@@ -129,4 +129,8 @@ jobs:
           SMTP_URL: ${{ secrets.SMTP_URL }}
           AVISOS_DE: ${{ vars.AVISOS_DE }}
           AVISOS_PARA: ${{ secrets.AVISOS_PARA }}
+          TITULAR_NOMBRE: ${{ secrets.TITULAR_NOMBRE }}
+          TITULAR_NIF: ${{ secrets.TITULAR_NIF }}
+          TITULAR_DOMICILIO: ${{ secrets.TITULAR_DOMICILIO }}
+          TITULAR_TELEFONO: ${{ secrets.TITULAR_TELEFONO }}
         run: infra/aws/enviar.sh "$VERSION"
