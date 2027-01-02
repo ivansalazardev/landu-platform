@@ -1,0 +1,278 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Acceso del repositorio a esta cuenta, sin claves permanentes. Se sube una vez. Al borrarlo, el repositorio
+  deja de poder entrar.
+
+Parameters:
+  Repositorio:
+    Type: String
+    Default: ivansalazardev@86692032/landu-platform@1475905983
+    Description: Nombre y numero del propietario y del repositorio, como los manda GitHub. No cambiar.
+
+Resources:
+  # El estado de Terraform. No contiene claves, y se conserva aunque se borre lo demás.
+  Estado:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub plataformas-estado-${AWS::AccountId}
+      VersioningConfiguration:
+        Status: Enabled
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  GitHub:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  # Lo máximo que puede hacer la máquina publicada, diga lo que diga el código. El estado de Terraform, ni verlo.
+  Limite:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: plataformas-limite
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: [s3:GetObject, s3:PutObject, s3:DeleteObject, s3:ListBucket]
+            Resource: [arn:aws:s3:::plataformas-*, arn:aws:s3:::plataformas-*/*]
+          - Effect: Deny
+            Action: s3:*
+            Resource: [!GetAtt Estado.Arn, !Sub '${Estado.Arn}/*']
+          - Effect: Allow
+            Action: sts:AssumeRole
+            Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/plataformas/*
+          - Effect: Allow
+            Action: kms:Decrypt
+            Resource: '*'
+            Condition:
+              StringEquals:
+                kms:ViaService: ssm.eu-south-2.amazonaws.com
+          - Effect: Allow
+            Action: ssm:GetParameter
+            Resource: !Sub arn:aws:ssm:eu-south-2:${AWS::AccountId}:parameter/plataformas/*
+          # La copia del disco de cada noche.
+          - Effect: Allow
+            Action:
+              - ec2:CreateSnapshot
+              - ec2:CreateSnapshots
+              - ec2:DeleteSnapshot
+              - ec2:DescribeInstances
+              - ec2:DescribeVolumes
+              - ec2:DescribeSnapshots
+              - ec2:CreateTags
+            Resource: '*'
+          # Session Manager y, cuando se enciendan, los audios.
+          - Effect: Allow
+            Action:
+              - ssm:UpdateInstanceInformation
+              - ssm:UpdateInstanceAssociationStatus
+              - ssm:UpdateAssociationStatus
+              - ssm:ListAssociations
+              - ssm:ListInstanceAssociations
+              - ssm:GetDeployablePatchSnapshotForInstance
+              - ssm:GetDocument
+              - ssm:DescribeDocument
+              - ssm:GetManifest
+              - ssmmessages:*
+              - ec2messages:*
+              - transcribe:TranscribeAudio
+            Resource: '*'
+
+  # Solo mira. Prepara la lista de cambios antes de pedir la aprobación. No puede leer copias ni archivos de clientes.
+  Lectura:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: plataformas-lectura
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: sts:AssumeRoleWithWebIdentity
+            Principal:
+              Federated: !Ref GitHub
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub repo:${Repositorio}:environment:aws-lectura
+      Policies:
+        - PolicyName: mirar
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - ec2:Describe*
+                  - dlm:GetLifecyclePolicy
+                  - dlm:ListTagsForResource
+                  - route53:GetHealthCheck
+                  - route53:ListTagsForResource
+                  - cloudwatch:DescribeAlarms
+                  - cloudwatch:ListTagsForResource
+                  - sns:GetTopicAttributes
+                  - sns:GetSubscriptionAttributes
+                  - sns:ListTagsForResource
+                  - budgets:ViewBudget
+                  - budgets:ListTagsForResource
+                Resource: '*'
+              # La dirección de la última imagen de Ubuntu. Es pública.
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource: arn:aws:ssm:eu-south-2::parameter/aws/service/*
+              - Effect: Allow
+                Action: [iam:Get*, iam:List*]
+                Resource:
+                  - !Sub arn:aws:iam::${AWS::AccountId}:role/plataformas/*
+                  - !Sub arn:aws:iam::${AWS::AccountId}:instance-profile/plataformas/*
+              # Cómo están puestos los cubos, no lo que hay dentro.
+              - Effect: Allow
+                Action: [s3:GetBucket*, s3:Get*Configuration, s3:ListBucket, s3:ListTagsForResource]
+                Resource: arn:aws:s3:::plataformas-*
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub ${Estado.Arn}/*
+              # La lista de cambios, para que se aplique justo la que se aprobó.
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub ${Estado.Arn}/planes/*
+
+  # Crea y cambia, solo lo que usa este montaje. En GitHub, el entorno «aws» tiene que exigir una aprobación.
+  Cambios:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: plataformas-cambios
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: sts:AssumeRoleWithWebIdentity
+            Principal:
+              Federated: !Ref GitHub
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub repo:${Repositorio}:environment:aws
+      Policies:
+        - PolicyName: montar-y-publicar
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - ec2:*
+                  - dlm:*
+                  - route53:CreateHealthCheck
+                  - route53:UpdateHealthCheck
+                  - route53:DeleteHealthCheck
+                  - route53:GetHealthCheck
+                  - route53:ChangeTagsForResource
+                  - route53:ListTagsForResource
+                  - cloudwatch:PutMetricAlarm
+                  - cloudwatch:DeleteAlarms
+                  - cloudwatch:DescribeAlarms
+                  - cloudwatch:ListTagsForResource
+                  - cloudwatch:TagResource
+                  - cloudwatch:UntagResource
+                  - budgets:ViewBudget
+                  - budgets:ModifyBudget
+                  - budgets:ListTagsForResource
+                  - budgets:TagResource
+                  - budgets:UntagResource
+                  - ssm:GetCommandInvocation
+                  - ssm:DescribeInstanceInformation
+                Resource: '*'
+              - Effect: Allow
+                Action: sns:*
+                Resource: !Sub arn:aws:sns:us-east-1:${AWS::AccountId}:plataformas-*
+              # Cómo están puestos los cubos. Con aprobación puede cambiar cuánto tiempo guardan lo borrado.
+              - Effect: Allow
+                Action:
+                  - s3:CreateBucket
+                  - s3:GetBucket*
+                  - s3:PutBucket*
+                  - s3:Get*Configuration
+                  - s3:Put*Configuration
+                  - s3:ListBucket
+                  - s3:ListTagsForResource
+                  - s3:TagResource
+                  - s3:UntagResource
+                Resource: arn:aws:s3:::plataformas-*
+              # De lo de dentro, solo el estado y dejar entregas. Pero con aprobación da órdenes a la máquina, que sí tiene
+              # los datos: esa aprobación es lo que los protege.
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+                Resource: !Sub ${Estado.Arn}/*
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: arn:aws:s3:::plataformas-*-copias-*/entregas/*
+              # Ni con aprobación.
+              - Effect: Deny
+                Action: [s3:DeleteBucket, s3:DeleteObjectVersion]
+                Resource: [arn:aws:s3:::plataformas-*, arn:aws:s3:::plataformas-*/*]
+              # Publicar: dar la orden a la máquina y dejarle los ajustes.
+              - Effect: Allow
+                Action: ssm:SendCommand
+                Resource:
+                  - arn:aws:ssm:eu-south-2::document/AWS-RunShellScript
+                  - !Sub arn:aws:ec2:eu-south-2:${AWS::AccountId}:instance/*
+              - Effect: Allow
+                Action: [ssm:PutParameter, ssm:GetParameter]
+                Resource:
+                  - !Sub arn:aws:ssm:eu-south-2:${AWS::AccountId}:parameter/plataformas/*
+                  - arn:aws:ssm:eu-south-2::parameter/aws/service/*
+              - Effect: Allow
+                Action: [kms:Encrypt, kms:GenerateDataKey]
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    kms:ViaService: ssm.eu-south-2.amazonaws.com
+              - Sid: SoloConLimite
+                Effect: Allow
+                Action:
+                  - iam:CreateRole
+                  - iam:PutRolePermissionsBoundary
+                  - iam:AttachRolePolicy
+                  - iam:DetachRolePolicy
+                  - iam:PutRolePolicy
+                  - iam:DeleteRolePolicy
+                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/plataformas/*
+                Condition:
+                  StringEquals:
+                    iam:PermissionsBoundary: !Ref Limite
+              - Sid: Mantener
+                Effect: Allow
+                Action:
+                  - iam:Get*
+                  - iam:List*
+                  - iam:TagRole
+                  - iam:UntagRole
+                  - iam:UpdateRole
+                  - iam:UpdateAssumeRolePolicy
+                  - iam:DeleteRole
+                  - iam:CreateInstanceProfile
+                  - iam:DeleteInstanceProfile
+                  - iam:AddRoleToInstanceProfile
+                  - iam:RemoveRoleFromInstanceProfile
+                  - iam:TagInstanceProfile
+                  - iam:UntagInstanceProfile
+                Resource:
+                  - !Sub arn:aws:iam::${AWS::AccountId}:role/plataformas/*
+                  - !Sub arn:aws:iam::${AWS::AccountId}:instance-profile/plataformas/*
+              - Sid: UsarlosSoloParaEsto
+                Effect: Allow
+                Action: iam:PassRole
+                Resource: !Sub arn:aws:iam::${AWS::AccountId}:role/plataformas/*
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: [ec2.amazonaws.com, dlm.amazonaws.com]
+
+Outputs:
+  Cuenta:
+    Description: Numero de la cuenta. Es lo unico que hay que pasar; no es una clave.
+    Value: !Ref AWS::AccountId

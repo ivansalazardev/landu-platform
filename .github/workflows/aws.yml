@@ -1,0 +1,132 @@
+# Solo a mano y solo desde main. Nada cambia en AWS sin que se apruebe en el entorno «aws».
+# El repositorio y estos registros son públicos: aquí no se escribe ninguna clave. Ver infra/aws/README.md.
+name: AWS
+
+on:
+  workflow_dispatch:
+    inputs:
+      accion:
+        description: Qué hacer
+        type: choice
+        options: [publicar, infraestructura]
+        default: publicar
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aws
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: eu-south-2
+  TF_IN_AUTOMATION: 'true'
+  TF_INPUT: 'false'
+  TF_VAR_correo_alertas: ${{ secrets.CORREO_ALERTAS }}
+  TF_VAR_plataformas: '{"landu":{"dominio_api":"api.${{ vars.DOMINIO }}","tamano":"${{ vars.TAMANO || ''t4g.small'' }}"}}'
+
+jobs:
+  ver:
+    name: Ver qué cambiaría
+    if: github.ref == 'refs/heads/main' && inputs.accion == 'infraestructura'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: aws-lectura
+    outputs: { huella: '${{ steps.guardar.outputs.huella }}' }
+    permissions: { contents: read, id-token: write }
+    defaults: { run: { working-directory: infra/aws } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: 1.17.3, terraform_wrapper: false }
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_CUENTA }}:role/plataformas-lectura
+          aws-region: eu-south-2
+          mask-aws-account-id: true
+      - &iniciar
+        name: Preparar Terraform
+        env: { CUENTA: '${{ secrets.AWS_CUENTA }}' }
+        run: >-
+          terraform init -backend-config="bucket=plataformas-estado-$CUENTA" -backend-config="key=landu"
+          -backend-config="region=eu-south-2" -backend-config="use_lockfile=true"
+      - run: terraform plan -lock=false -out=cambios.tfplan
+      # En el cubo privado, no en GitHub: lleva el correo de los avisos.
+      - id: guardar
+        name: Guardar la lista para aplicar justo esta
+        env: { CUENTA: '${{ secrets.AWS_CUENTA }}' }
+        run: |
+          aws s3 cp --only-show-errors cambios.tfplan "s3://plataformas-estado-$CUENTA/planes/$GITHUB_RUN_ID.tfplan"
+          echo "huella=$(sha256sum < cambios.tfplan | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+  aplicar:
+    name: Cambiar la infraestructura
+    needs: ver
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: aws
+    permissions: { contents: read, id-token: write }
+    defaults: { run: { working-directory: infra/aws } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: 1.17.3, terraform_wrapper: false }
+      - &entrar
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_CUENTA }}:role/plataformas-cambios
+          aws-region: eu-south-2
+          mask-aws-account-id: true
+      - *iniciar
+      - name: Aplicar lo aprobado
+        env:
+          CUENTA: ${{ secrets.AWS_CUENTA }}
+          HUELLA: ${{ needs.ver.outputs.huella }}
+        run: |
+          plan="s3://plataformas-estado-$CUENTA/planes/$GITHUB_RUN_ID.tfplan"
+          aws s3 cp --only-show-errors "$plan" cambios.tfplan
+          # Si no es la misma lista que se enseñó, no se aplica.
+          echo "$HUELLA  cambios.tfplan" | sha256sum --check --quiet
+          terraform apply cambios.tfplan
+          aws s3 rm --only-show-errors "$plan"
+
+  publicar:
+    name: Publicar esta versión
+    if: github.ref == 'refs/heads/main' && inputs.accion == 'publicar'
+    # La máquina es ARM: cuesta menos que una igual de las otras.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 75
+    environment: aws
+    permissions: { contents: read, id-token: write }
+    env:
+      DOMINIO: ${{ vars.DOMINIO }}
+      DOMINIO_API: api.${{ vars.DOMINIO }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Construir las imágenes
+        env:
+          # Hasta que valga «true», la web pide a los buscadores que no la enseñen.
+          PUBLICADA: ${{ vars.WEB_PUBLICADA || 'false' }}
+        run: |
+          test -n "$DOMINIO"
+          VERSION="${GITHUB_SHA::12}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          docker build -f infra/producto/Dockerfile --target servicio -t "landu-servicio:$VERSION" .
+          docker build -f infra/producto/Dockerfile --target web -t "landu-web:$VERSION" \
+            --build-arg API_URL="https://$DOMINIO_API" --build-arg SITE_URL="https://$DOMINIO" \
+            --build-arg PUBLICADA="$PUBLICADA" .
+      - *entrar
+      - name: Llevarlas a la máquina
+        env:
+          MAQUINA: landu
+          CUENTA: ${{ secrets.AWS_CUENTA }}
+          # Con «true», los clientes pueden adjuntar archivos. Necesita TAMANO=t4g.medium o mayor.
+          ARCHIVOS: ${{ vars.ARCHIVOS }}
+          PANEL_CLAVE: ${{ secrets.PANEL_CLAVE }}
+          SMTP_URL: ${{ secrets.SMTP_URL }}
+          AVISOS_DE: ${{ vars.AVISOS_DE }}
+          AVISOS_PARA: ${{ secrets.AVISOS_PARA }}
+        run: infra/aws/enviar.sh "$VERSION"
