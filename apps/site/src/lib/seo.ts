@@ -6,7 +6,15 @@ export const SITIO = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3100'
 const PUBLICADA = process.env.NEXT_PUBLIC_WEB_PUBLICADA === 'true';
 
 /** Páginas públicas del mapa. Las que nacen de datos, como cada licitación, se añaden en `sitemap.ts`. */
-export const PUBLICAS = ['/', '/hoja-ejemplo', '/licitaciones', '/proveedores'];
+export const PUBLICAS = [
+  '/',
+  '/hoja-ejemplo',
+  '/licitaciones',
+  '/proveedores',
+  '/aviso-legal',
+  '/privacidad',
+  '/condiciones',
+];
 
 export function publica(p: { ruta: string; titulo: string; descripcion: string }): Metadata {
   return {

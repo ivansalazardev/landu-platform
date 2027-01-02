@@ -1,4 +1,5 @@
 import { DatosEstructurados } from '@/components/DatosEstructurados';
+import { InfoDatos } from '@/components/InfoDatos';
 import { Inicio } from '@/components/Inicio';
 import { Marco } from '@/components/Marco';
 import { publica, SITIO } from '@/lib/seo';
@@ -31,7 +32,7 @@ export default function Page() {
   return (
     <Marco>
       <DatosEstructurados datos={LANDU} />
-      <Inicio />
+      <Inicio infoDatos={<InfoDatos para="responder a tu reto y preparar tu hoja" />} />
     </Marco>
   );
 }
