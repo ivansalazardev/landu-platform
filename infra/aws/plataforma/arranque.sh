@@ -1,7 +1,6 @@
-#!/bin/sh
-# Se ejecuta una sola vez, al crear la máquina. La aplicación llega después, al publicar. Lightsail lo lanza con «sh»,
-# que no conoce «pipefail»: por eso se guarda y se ejecuta con bash.
-cat > /root/arranque.sh <<'TODO'
+#!/bin/bash
+# Se ejecuta una sola vez, al crear la máquina. La aplicación llega después, al publicar.
+# Lo que va haciendo queda en /var/log/cloud-init-output.log.
 set -euxo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
@@ -10,9 +9,14 @@ fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /
 echo '/swapfile none swap sw 0 0' >> /etc/fstab
 echo 'vm.swappiness=10' > /etc/sysctl.d/60-plataforma.conf && sysctl -p /etc/sysctl.d/60-plataforma.conf
 
-apt-get update
-apt-get install -y docker.io docker-compose-v2 unattended-upgrades
-snap install aws-cli --classic
+# Mientras se instala se le cambia la IP, y eso corta las descargas.
+insistir() {
+  for _ in $(seq 10); do "$@" && return 0; sleep 15; done
+  return 1
+}
+insistir apt-get update
+insistir apt-get install -y docker.io docker-compose-v2 jq unattended-upgrades
+insistir snap install aws-cli --classic
 
 # Arreglos de seguridad del sistema cada día, y reinicio de madrugada solo si hace falta.
 cat > /etc/apt/apt.conf.d/52plataforma <<'FIN'
@@ -23,7 +27,9 @@ Unattended-Upgrade::Automatic-Reboot-Time "03:30";
 FIN
 
 install -d -m 700 /opt/plataforma
+# Los dos valores los pone Terraform.
+# shellcheck disable=SC2154
 echo "s3://${cubo}" > /opt/plataforma/destino-copias
+# shellcheck disable=SC2154
+echo "${rol}" > /opt/plataforma/rol-archivos
 touch /opt/plataforma/lista
-TODO
-bash /root/arranque.sh < /dev/null > /var/log/arranque-plataforma.log 2>&1

@@ -18,13 +18,3 @@ fi
 subir "$f" "horas/$(date -u +%H).dump"
 subir "$f" "dias/$(date -u +%d).dump"
 touch estado/ultima-copia
-
-# Las copias aparte llevan datos personales: tampoco se guardan más de un mes.
-case $DESTINO in
-  s3://*)
-    limite=$(date -u -d '31 days ago' +%Y-%m-%d)
-    aws s3 ls "$DESTINO/aparte/" | awk -v l="$limite" '$1 < l && NF == 4 { print $4 }' | while read -r n; do
-      aws s3 rm --only-show-errors "$DESTINO/aparte/$n"
-    done || true
-    ;;
-esac

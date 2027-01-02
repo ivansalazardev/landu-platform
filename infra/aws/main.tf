@@ -12,7 +12,6 @@ module "plataforma" {
   cuenta      = data.aws_caller_identity.esta.account_id
   dominio_api = each.value.dominio_api
   tamano      = each.value.tamano
-  maquina     = coalesce(each.value.maquina, each.key)
   avisos      = aws_sns_topic.avisos.arn
 }
 

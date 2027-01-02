@@ -11,85 +11,97 @@ variable "nombre" { type = string }
 variable "cuenta" { type = string }
 variable "dominio_api" { type = string }
 variable "tamano" { type = string }
-variable "maquina" { type = string }
 variable "avisos" { type = string }
 
-resource "aws_lightsail_instance" "maquina" {
-  name              = var.maquina
-  availability_zone = "eu-south-2a"
-  blueprint_id      = "ubuntu_24_04"
-  bundle_id         = var.tamano
-  user_data         = templatefile("${path.module}/arranque.sh", { cubo = aws_lightsail_bucket.copias.name })
+locals {
+  cubo_copias   = "plataformas-${var.nombre}-copias-${var.cuenta}"
+  cubo_archivos = "plataformas-${var.nombre}-archivos-${var.cuenta}"
+}
 
-  # Copia de la máquina entera cada noche. AWS guarda las siete últimas.
-  add_on {
-    type          = "AutoSnapshot"
-    snapshot_time = "02:00"
-    status        = "Enabled"
+data "aws_ssm_parameter" "ubuntu" {
+  name = "/aws/service/canonical/ubuntu/server/24.04/stable/current/arm64/hvm/ebs-gp3/ami-id"
+}
+
+# La red que trae cada cuenta. Con una sola máquina no hace falta otra.
+data "aws_vpc" "red" {
+  default = true
+}
+
+# Desde internet solo se llega a la web. Para administrarla no hay ningún puerto: se entra por Session Manager.
+resource "aws_security_group" "web" {
+  name        = "plataformas-${var.nombre}"
+  description = "Solo la web"
+  vpc_id      = data.aws_vpc.red.id
+}
+
+resource "aws_vpc_security_group_ingress_rule" "web" {
+  for_each          = toset(["80", "443"])
+  security_group_id = aws_security_group.web.id
+  cidr_ipv4         = "0.0.0.0/0"
+  ip_protocol       = "tcp"
+  from_port         = each.key
+  to_port           = each.key
+}
+
+resource "aws_vpc_security_group_egress_rule" "salida" {
+  security_group_id = aws_security_group.web.id
+  cidr_ipv4         = "0.0.0.0/0"
+  ip_protocol       = "-1"
+}
+
+resource "aws_instance" "maquina" {
+  ami                     = data.aws_ssm_parameter.ubuntu.insecure_value
+  instance_type           = var.tamano
+  iam_instance_profile    = aws_iam_instance_profile.maquina.name
+  vpc_security_group_ids  = [aws_security_group.web.id]
+  disable_api_termination = true
+  tags                    = { Name = var.nombre }
+  volume_tags             = { Name = var.nombre }
+
+  user_data = templatefile("${path.module}/arranque.sh", {
+    cubo = local.cubo_copias
+    rol  = aws_iam_role.archivos.arn
+  })
+
+  root_block_device {
+    volume_type           = "gp3"
+    volume_size           = 30
+    encrypted             = true
+    delete_on_termination = false
   }
+
+  # Los contenedores no llegan a los permisos de la máquina: están a un salto más.
+  metadata_options {
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 1
+  }
+
+  # Con mucho trabajo seguido va más lenta, en lugar de costar más.
+  credit_specification {
+    cpu_credits = "standard"
+  }
+
+  # Si arranca sin permisos, tarda en volver a pedirlos.
+  depends_on = [aws_iam_role_policy.administrar, aws_iam_role_policy.maquina]
 
   lifecycle {
     # Dentro está la base de datos: nada de lo que se cambie aquí puede borrarla sin querer.
     prevent_destroy = true
-    # Solo se usa al crearla. Cambiarlo después crearía otra máquina vacía.
-    ignore_changes = [user_data]
+    # Solo se usan al crearla. Cambiarlos después crearía otra máquina vacía.
+    ignore_changes = [ami, user_data]
   }
 }
 
-resource "aws_lightsail_static_ip" "ip" {
-  name = var.nombre
-}
-
-resource "aws_lightsail_static_ip_attachment" "ip" {
-  static_ip_name = aws_lightsail_static_ip.ip.name
-  instance_name  = aws_lightsail_instance.maquina.name
-}
-
-# Desde internet, solo la web. Para administrarla, solo la consola de Lightsail, que pide entrar en la cuenta. Al publicar
-# se deja entrar además al equipo que publica, mientras dura: ver enviar.sh.
-resource "aws_lightsail_instance_public_ports" "web" {
-  instance_name = aws_lightsail_instance.maquina.name
-
-  dynamic "port_info" {
-    for_each = [80, 443]
-    content {
-      protocol   = "tcp"
-      from_port  = port_info.value
-      to_port    = port_info.value
-      cidrs      = ["0.0.0.0/0"]
-      ipv6_cidrs = ["::/0"]
-    }
-  }
-
-  port_info {
-    protocol          = "tcp"
-    from_port         = 22
-    to_port           = 22
-    cidr_list_aliases = ["lightsail-connect"]
-  }
-}
-
-# Las copias de cada hora, fuera de la máquina.
-resource "aws_lightsail_bucket" "copias" {
-  name      = "${var.nombre}-copias-${var.cuenta}"
-  bundle_id = "small_1_0"
-
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
-# Deja entrar a la máquina sin claves guardadas.
-resource "aws_lightsail_bucket_resource_access" "maquina" {
-  bucket_name   = aws_lightsail_bucket.copias.name
-  resource_name = aws_lightsail_instance.maquina.name
+resource "aws_eip" "ip" {
+  instance = aws_instance.maquina.id
+  tags     = { Name = var.nombre }
 }
 
 # Pregunta cada 30 segundos desde fuera. La máquina también responde mal si faltan copias o sitio: ver servidor/vigilar.sh.
 resource "aws_route53_health_check" "viva" {
   provider          = aws.global
   type              = "HTTP"
-  ip_address        = aws_lightsail_static_ip.ip.ip_address
+  ip_address        = aws_eip.ip.public_ip
   fqdn              = var.dominio_api
   port              = 80
   resource_path     = "/vigilancia"
@@ -116,5 +128,5 @@ resource "aws_cloudwatch_metric_alarm" "caida" {
 }
 
 output "ip" {
-  value = aws_lightsail_static_ip.ip.ip_address
+  value = aws_eip.ip.public_ip
 }

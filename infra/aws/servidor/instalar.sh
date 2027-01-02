@@ -1,5 +1,5 @@
 #!/bin/bash
-# Programa la copia de cada hora y la vigilancia. Se puede repetir.
+# Programa la copia de cada hora, las credenciales de S3 y la vigilancia. Se puede repetir.
 set -euo pipefail
 tarea() {
   cat > "/etc/systemd/system/plataforma-$1.service" <<FIN
@@ -21,4 +21,5 @@ FIN
   systemctl enable --now "plataforma-$1.timer"
 }
 tarea copia '*:17'
+tarea credenciales '*:0/15'
 tarea vigilar '*:0/5'

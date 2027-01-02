@@ -52,6 +52,18 @@ abiertos=$(docker ps --filter label=com.docker.compose.project=plataforma --form
 [ "$abiertos" = 1 ] || mal 'Hay más de un contenedor abierto a internet'
 bien 'Solo la entrada está abierta a internet'
 
+# Unas credenciales de mentira en el sitio donde las deja credenciales.sh: el SDK del servicio tiene que encontrarlas.
+cat > credenciales/s3.json <<FIN
+{"Version": 1, "AccessKeyId": "prueba", "SecretAccessKey": "x", "SessionToken": "y", "Expiration": "$(date -u -d '+1 hour' +%FT%TZ)"}
+FIN
+chown 1000:1000 credenciales/s3.json
+visto=$(dc exec -T servicio node -e "
+  const { TranscribeClient } = require('@aws-sdk/client-transcribe');
+  new TranscribeClient({ region: 'eu-south-2' }).config.credentials().then((c) => console.log(c.accessKeyId, !!c.expiration));
+" < /dev/null)
+[ "$visto" = 'prueba true' ] || mal "El servicio no encuentra las credenciales temporales: $visto"
+bien 'El servicio usa credenciales temporales, y sabe cuándo caducan'
+
 espera 200 api.ejemplo.localhost http://api.ejemplo.localhost/vigilancia || mal 'La vigilancia no da el visto bueno'
 touch -d '4 hours ago' estado/ultima-copia && actual/vigilar.sh 2> /dev/null
 espera 503 api.ejemplo.localhost http://api.ejemplo.localhost/vigilancia || mal 'No avisa si faltan copias'

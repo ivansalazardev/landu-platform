@@ -1,19 +1,20 @@
 # AWS como código
 
-Cada plataforma, en una máquina propia de Amazon Lightsail en España, con Docker: entrada con https, web, servicio y
-base de datos. Es el montaje barato para empezar: unos 15 USD al mes, sin impuestos.
+Cada plataforma, en una máquina propia de Amazon EC2 en España, con Docker: entrada con https, web, servicio y base de
+datos. Las copias y los archivos de los clientes van a S3. Es el montaje barato para empezar: unos 22 USD al mes, sin
+impuestos.
 
-- `acceso.yml`: deja entrar a este repositorio en la cuenta, sin claves permanentes. Se sube una vez.
-- `*.tf` y `plataforma/`: la máquina, su IP, el cubo de copias, el aviso de caída y el de gasto.
+- `acceso.yml`: deja entrar a este repositorio en la cuenta, sin claves permanentes, y pone un tope a los permisos. Se
+  sube una vez.
+- `*.tf` y `plataforma/`: la máquina, su IP, los dos cubos, los permisos, el aviso de caída y el de gasto.
 - `servidor/`: lo que corre dentro. `enviar.sh` lo lleva hasta allí.
 - `.github/workflows/aws.yml`: lo pone en marcha, siempre a mano y con aprobación.
 
 ## A qué se renuncia
 
 - **Si la máquina falla, todo se para** hasta que se restaura. Llega un correo en unos diez minutos.
-- **Se puede perder hasta una hora de datos**, lo que pase desde la última copia.
+- **Se puede perder hasta una hora de datos**, lo que pase desde la última copia. Los archivos de los clientes, no.
 - **Al publicar hay un corte** de unos segundos, y otro de madrugada cuando un arreglo del sistema pide reiniciar.
-- **Al disco no se le ha confirmado el cifrado** en la documentación. Comprobarlo antes de guardar datos de clientes.
 
 ## Primera vez
 
@@ -33,6 +34,8 @@ base de datos. Es el montaje barato para empezar: unos 15 USD al mes, sin impues
    | Variable                | `AVISOS_DE`      | Remitente de los correos. Va junto a los dos anteriores          |
    | Variable                | `DOMINIO`        | `ejemplo.es`. El servicio va en `api.ejemplo.es`                 |
    | Variable                | `WEB_PUBLICADA`  | `true` para abrirla a buscadores. Hasta entonces lleva `noindex` |
+   | Variable                | `TAMANO`         | `t4g.small` si no se pone. Ver «Crecer»                          |
+   | Variable                | `ARCHIVOS`       | `true` para admitir adjuntos. Ver «Archivos de los clientes»     |
 
 4. En GitHub, **Actions → AWS → infraestructura**. Enseña qué va a crear y espera la aprobación. Desde aquí cuesta dinero.
    Confirmar el correo de alertas que manda AWS. El aviso de caída suena hasta que se publica por primera vez.
@@ -43,15 +46,18 @@ base de datos. Es el montaje barato para empezar: unos 15 USD al mes, sin impues
 ## Publicar y volver atrás
 
 **Actions → AWS → publicar** lleva lo que haya en `main`. Antes guarda una copia de la base de datos. Si la versión nueva
-no funciona, vuelve sola la anterior, con su configuración y sus ajustes. Las migraciones no se deshacen: por eso los cambios que rompen van en dos pasos.
+no funciona, vuelve sola la anterior, con su configuración y sus ajustes. Las migraciones no se deshacen: por eso los
+cambios que rompen van en dos pasos.
 
 ## Copias
 
 - **Cada hora**, la base de datos va a un cubo aparte: las 24 últimas horas y los 31 últimos días.
-- **Cada noche**, AWS copia la máquina entera y guarda las siete últimas. **Se borran si se borra la máquina:** antes de
-  quitar una, hay que guardar la última desde la consola (**Keep snapshot**).
+- **Cada noche**, AWS copia el disco entero y guarda las siete últimas. No se borran con la máquina.
+- **Lo que se borra o se sustituye en los cubos** se puede recuperar: 7 días las copias y 30 los archivos de los
+  clientes. La máquina no puede borrarlo antes. Desde GitHub se podría acortar el plazo, con aprobación.
 
-Para restaurar, se entra en la máquina desde la consola de Lightsail (**Connect using SSH**):
+Para restaurar, se entra en la máquina desde la consola de EC2 (**Connect → Session Manager**), sin claves ni puertos
+abiertos:
 
 ```bash
 date -u                                             # las copias van en hora UTC: una o dos menos que en España
@@ -59,37 +65,40 @@ sudo /opt/plataforma/actual/restaurar.sh horas/15   # o dias/03, o aparte/antes-
 ```
 
 Enseña la fecha de la copia y pide confirmación. Si la copia no entra entera, no cambia nada. Lo que había queda en
-`aparte/antes-de-restaurar-FECHA`, por si hay que deshacerlo. Si la máquina se ha perdido, se crea otra desde la
-copia de la noche y encima se restaura la última hora. **Una copia que no se ha probado no cuenta:** hay que ensayarlo en
-AWS antes de tener clientes.
+`aparte/antes-de-restaurar-FECHA`, por si hay que deshacerlo.
+
+Si la máquina se ha perdido: se termina a mano en la consola, se lanza «infraestructura», que crea otra con la misma IP,
+se publica y se restaura la última hora. El disco antiguo se queda guardado, y cuesta, hasta que se borra a mano. **Una
+copia que no se ha probado no cuenta:** hay que ensayarlo en AWS antes de tener clientes.
 
 ## Cuando avisa
 
-El aviso salta si la máquina o el servicio no responden, si la web o el certificado fallan, si pasan tres horas sin copia o si el disco pasa del 85 %. En la
-máquina: `sudo journalctl -u plataforma-vigilar -u plataforma-copia -n 50` y
-`sudo docker logs --tail 100 plataforma-servicio-1` (o `-web-1`, `-entrada-1`, `-db-1`). Si falló una publicación, sus
-registros están en `/opt/plataforma/ultimo-fallo.log`.
+El aviso salta si la máquina o el servicio no responden, si la web o el certificado fallan, si pasan tres horas sin
+copia, si no se renuevan las credenciales de S3 o si el disco pasa del 85 %. En la máquina:
+`sudo journalctl -u plataforma-vigilar -u plataforma-copia -n 50` y `sudo docker logs --tail 100 plataforma-servicio-1` (o
+`-web-1`, `-entrada-1`, `-db-1`). Si falló una publicación, sus registros están en `/opt/plataforma/ultimo-fallo.log`.
 
 ## Crecer
 
-La máquina no se puede agrandar: se crea otra mayor desde una copia, con unos minutos de corte. Terraform se niega a
-borrar la que hay, a propósito, porque dentro está la base de datos.
+En GitHub, la variable `TAMANO` (`t4g.medium`, 4 GB; `t4g.large`, 8 GB) y **Actions → AWS → infraestructura**. Es la misma
+máquina con sus datos: se para, cambia y arranca en unos minutos. Si algún día hace falta que no se pare nunca, el montaje
+con balanceador y base de datos gestionada está escrito en el historial, en `bcf9f10`.
 
-1. En la máquina, `sudo docker stop plataforma-web-1 plataforma-servicio-1`, para que no entren datos que se perderían.
-   Desde aquí la web no responde.
-2. En la consola de Lightsail, copia manual de la máquina y crear otra desde ella, más grande, con otro nombre (`landu-2`).
-3. En GitHub, las variables `MAQUINA` (`landu-2`) y `TAMANO` (`medium_3_0`, 4 GB; `large_3_0`, 8 GB).
-4. Desde AWS CloudShell, `terraform state rm` de la máquina antigua e `import` de la nueva. Al aplicar, la IP pasa a la nueva.
-5. Arrancar allí los dos contenedores, comprobar y borrar la antigua a mano.
+## Archivos de los clientes
 
-La zona privada con archivos, el asistente y los audios no entran en este montaje: necesitan el antivirus y una máquina de
-4 GB como mínimo. Si algún día hace falta que no se pare nunca, el montaje con balanceador y base de datos gestionada está
-escrito en el historial, en `bcf9f10`.
+Vienen apagados. Para encenderlos: `TAMANO` en `t4g.medium` como mínimo, aplicar, la variable `ARCHIVOS` en `true` y
+publicar. Arranca también el antivirus, sin el que el servicio no guarda nada.
+
+El servicio entra en su cubo con credenciales de una hora que `credenciales.sh` renueva cada 15 minutos. Solo puede poner,
+leer y quitar archivos. Un archivo quitado se puede recuperar durante 30 días y después desaparece: la política de
+privacidad tiene que decirlo.
+
+El asistente y los audios no entran todavía en este montaje.
 
 ## Otra plataforma
 
-Otra entrada en `TF_VAR_plataformas` le da su máquina, su IP, su cubo y su aviso. Lo que corre dentro lo publica su propio
-repositorio.
+Otra entrada en `TF_VAR_plataformas` le da su máquina, su IP, sus cubos y su aviso. Lo que corre dentro lo publica su
+propio repositorio.
 
 ## Comprobar sin cuenta de AWS
 

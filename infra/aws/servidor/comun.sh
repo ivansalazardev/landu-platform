@@ -8,7 +8,7 @@ AQUI=${PLATAFORMA_DIR:-/opt/plataforma}
 cd "$AQUI"
 DESTINO=$(cat destino-copias)
 # El snap no siempre está en el PATH de systemd.
-export PATH="$PATH:/snap/bin"
+export PATH="$PATH:/snap/bin" AWS_REGION=eu-south-2
 
 # Copiar, restaurar y publicar, de uno en uno.
 if [ -z "${CON_CERROJO:-}" ]; then

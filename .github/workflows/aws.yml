@@ -23,7 +23,7 @@ env:
   TF_IN_AUTOMATION: 'true'
   TF_INPUT: 'false'
   TF_VAR_correo_alertas: ${{ secrets.CORREO_ALERTAS }}
-  TF_VAR_plataformas: '{"landu":{"dominio_api":"api.${{ vars.DOMINIO }}","tamano":"${{ vars.TAMANO || ''small_3_0'' }}","maquina":"${{ vars.MAQUINA || ''landu'' }}"}}'
+  TF_VAR_plataformas: '{"landu":{"dominio_api":"api.${{ vars.DOMINIO }}","tamano":"${{ vars.TAMANO || ''t4g.small'' }}"}}'
 
 jobs:
   ver:
@@ -32,6 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: aws-lectura
+    outputs: { huella: '${{ steps.guardar.outputs.huella }}' }
     permissions: { contents: read, id-token: write }
     defaults: { run: { working-directory: infra/aws } }
     steps:
@@ -52,9 +53,12 @@ jobs:
           -backend-config="region=eu-south-2" -backend-config="use_lockfile=true"
       - run: terraform plan -lock=false -out=cambios.tfplan
       # En el cubo privado, no en GitHub: lleva el correo de los avisos.
-      - name: Guardar la lista para aplicar justo esta
+      - id: guardar
+        name: Guardar la lista para aplicar justo esta
         env: { CUENTA: '${{ secrets.AWS_CUENTA }}' }
-        run: aws s3 cp --only-show-errors cambios.tfplan "s3://plataformas-estado-$CUENTA/planes/$GITHUB_RUN_ID.tfplan"
+        run: |
+          aws s3 cp --only-show-errors cambios.tfplan "s3://plataformas-estado-$CUENTA/planes/$GITHUB_RUN_ID.tfplan"
+          echo "huella=$(sha256sum < cambios.tfplan | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
   aplicar:
     name: Cambiar la infraestructura
@@ -77,18 +81,23 @@ jobs:
           mask-aws-account-id: true
       - *iniciar
       - name: Aplicar lo aprobado
-        env: { CUENTA: '${{ secrets.AWS_CUENTA }}' }
+        env:
+          CUENTA: ${{ secrets.AWS_CUENTA }}
+          HUELLA: ${{ needs.ver.outputs.huella }}
         run: |
           plan="s3://plataformas-estado-$CUENTA/planes/$GITHUB_RUN_ID.tfplan"
           aws s3 cp --only-show-errors "$plan" cambios.tfplan
+          # Si no es la misma lista que se enseñó, no se aplica.
+          echo "$HUELLA  cambios.tfplan" | sha256sum --check --quiet
           terraform apply cambios.tfplan
           aws s3 rm --only-show-errors "$plan"
 
   publicar:
     name: Publicar esta versión
     if: github.ref == 'refs/heads/main' && inputs.accion == 'publicar'
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # La máquina es ARM: cuesta menos que una igual de las otras.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 75
     environment: aws
     permissions: { contents: read, id-token: write }
     env:
@@ -112,7 +121,10 @@ jobs:
       - *entrar
       - name: Llevarlas a la máquina
         env:
-          MAQUINA: ${{ vars.MAQUINA || 'landu' }}
+          MAQUINA: landu
+          CUENTA: ${{ secrets.AWS_CUENTA }}
+          # Con «true», los clientes pueden adjuntar archivos. Necesita TAMANO=t4g.medium o mayor.
+          ARCHIVOS: ${{ vars.ARCHIVOS }}
           PANEL_CLAVE: ${{ secrets.PANEL_CLAVE }}
           SMTP_URL: ${{ secrets.SMTP_URL }}
           AVISOS_DE: ${{ vars.AVISOS_DE }}

@@ -47,10 +47,40 @@ services:
       AVISOS_DE: ${AVISOS_DE:-}
       AVISOS_PARA: ${AVISOS_PARA:-}
       LICITACIONES_CARGA: ${LICITACIONES_CARGA:-true}
+      # Las tres se encienden juntas, con la variable ARCHIVOS. Las credenciales de S3 duran una hora y las renueva
+      # credenciales.sh: el servicio las vuelve a pedir solo.
+      ARCHIVOS_CUBO: ${ARCHIVOS_CUBO:-}
+      ARCHIVOS_REGION: ${ARCHIVOS_REGION:-}
+      ANTIVIRUS_URL: ${ANTIVIRUS_URL:-}
+      AWS_CONFIG_FILE: /credenciales/config
       NODE_OPTIONS: --max-old-space-size=640
+    volumes:
+      - ./credenciales:/credenciales:ro
     depends_on:
       db: { condition: service_healthy }
+      antivirus: { condition: service_healthy, required: false }
     mem_limit: 900m
+
+  # Revisa los archivos antes de guardarlos. Necesita una máquina de 4 GB. Ajustes: ver infra/producto/compose.yml.
+  antivirus:
+    <<: *comun
+    image: clamav/clamav-debian:1.5
+    profiles: [archivos]
+    environment:
+      CLAMD_CONF_StreamMaxLength: 51M
+      CLAMD_CONF_MaxFileSize: 51M
+      CLAMD_CONF_MaxScanTime: '240000'
+      CLAMD_CONF_AlertExceedsMax: 'yes'
+      CLAMD_CONF_AlertEncrypted: 'yes'
+      CLAMD_CONF_ConcurrentDatabaseReload: 'no'
+      CLAMD_CONF_MaxThreads: '4'
+    volumes:
+      - ./datos/firmas:/var/lib/clamav
+    healthcheck:
+      test: ['CMD', 'clamdcheck.sh']
+      interval: 5s
+      retries: 60
+    mem_limit: 2g
 
   # Sin puerto abierto: solo llega el servicio.
   db:

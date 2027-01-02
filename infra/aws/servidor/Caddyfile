@@ -25,9 +25,9 @@ www.{$DOMINIO} {
 
 {$DOMINIO_API} {
 	import seguro
-	# Un vídeo de un cliente ocupa hasta 300 MB.
+	# Un archivo ocupa hasta 50 MB. El resto es margen para que el servicio pueda explicar que se ha pasado.
 	request_body {
-		max_size 310MB
+		max_size 75MB
 	}
 	reverse_proxy servicio:4000
 }

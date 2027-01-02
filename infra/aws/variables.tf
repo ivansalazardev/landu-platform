@@ -2,10 +2,8 @@ variable "plataformas" {
   description = "Cada plataforma, con su propia máquina. La clave es su nombre corto."
   type = map(object({
     dominio_api = string
-    # Tamaño en Lightsail: small_3_0 (2 GB), medium_3_0 (4 GB), large_3_0 (8 GB).
-    tamano = optional(string, "small_3_0")
-    # Nombre de la máquina, si no es el de la plataforma. Cambia al crecer: ver README.md.
-    maquina = optional(string)
+    # t4g.small (2 GB), t4g.medium (4 GB, lo mínimo con archivos) o t4g.large (8 GB).
+    tamano = optional(string, "t4g.small")
   }))
 
   validation {
@@ -23,5 +21,5 @@ variable "correo_alertas" {
 variable "gasto_maximo_usd" {
   description = "Gasto al mes, en dólares, a partir del cual se avisa. No corta nada."
   type        = number
-  default     = 30
+  default     = 35
 }
