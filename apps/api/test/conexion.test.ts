@@ -4,7 +4,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import test from 'node:test';
-import type { ConexionZona, InicioZona, SolicitudConexion } from '@landu/contracts';
+import { CONDICIONES_VERSION, type ConexionZona, type InicioZona, type SolicitudConexion } from '@landu/contracts';
 import type { Idea } from '@landu/core';
 import { unzipSync } from 'fflate';
 import { crearLector, vuelveBien } from '../src/conexion/clientes';
@@ -212,6 +212,10 @@ test('conectar Claude o ChatGPT y proponer desde allí, contra PostgreSQL', asyn
     });
     assert.match(inicio.result.instructions, /^Landu recoge ideas/);
     assert.ok(inicio.result.instructions.split('\n')[0].length <= 512);
+    // Con condiciones nuevas sin aceptar, la conexión tampoco vale.
+    await z.db.pool.query("UPDATE condiciones_aceptadas SET version = '2020-01-01'");
+    assert.equal((await llama(dadas.access_token, 'tools/list')).estado, 401);
+    await z.db.pool.query('UPDATE condiciones_aceptadas SET version = $1', [CONDICIONES_VERSION]);
     const { tools } = (await llama(dadas.access_token, 'tools/list')).result;
     assert.deepEqual(
       tools.map((h: { name: string; annotations: { readOnlyHint: boolean } }) => [h.name, h.annotations.readOnlyHint]),

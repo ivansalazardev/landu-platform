@@ -1,7 +1,7 @@
 import type { RetoAbierto, Yo } from '@landu/contracts';
 import type { AccionReto, Parte, RetoZona } from '@landu/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
+import { ErrorZona, type ZonaApi, zonaCerrada } from '@/lib/zona-api';
 import { condiciones, condicionesEnLinea, fecha, peso, SITUACION } from '@/lib/zona-textos';
 import { resumirReto } from '@landu/core';
 import { CamposCriterios } from './CamposCriterios';
@@ -70,7 +70,7 @@ export function Reto({
     } catch (e) {
       const estado = e instanceof ErrorZona ? e.estado : 0;
       if (estado === 409) await cargar();
-      else if (estado === 401) await alCambiar();
+      else if (zonaCerrada(e)) await alCambiar();
       setAviso(
         (e instanceof ErrorZona && e.message) ||
           (estado === 400

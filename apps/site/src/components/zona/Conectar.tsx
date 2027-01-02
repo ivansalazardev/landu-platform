@@ -1,40 +1,43 @@
 'use client';
 
-import type { SolicitudConexion } from '@landu/contracts';
-import { useEffect, useState } from 'react';
+import { FALTAN_CONDICIONES, type SolicitudConexion } from '@landu/contracts';
+import { useCallback, useEffect, useState } from 'react';
 import { olvidarSolicitud, recordarSolicitud } from '@/lib/conectar';
 import { ErrorZona, zonaApi } from '@/lib/zona-api';
 import { LanduLogo } from '../LanduLogo';
+import { AceptarCondiciones } from './AceptarCondiciones';
 import { PedirEnlace } from './PedirEnlace';
 
-type Estado = 'cargando' | 'fuera' | 'nada' | 'fallo' | 'yendo' | SolicitudConexion;
+type Estado = 'cargando' | 'fuera' | 'condiciones' | 'nada' | 'fallo' | 'yendo' | SolicitudConexion;
 
 /** Aquí llega quien pulsa «Conectar» en Claude o ChatGPT. Decide sabiendo quién lo pide y para qué. */
 export function Conectar() {
   const [solicitud, setSolicitud] = useState('');
   const [e, setE] = useState<Estado>('cargando');
   const [fallo, setFallo] = useState('');
+  const leer = useCallback(async () => {
+    const s = location.hash.slice(1);
+    setSolicitud(s);
+    if (!/^[\w-]{43}$/.test(s)) return setE('nada');
+    setE('cargando');
+    try {
+      setE(await zonaApi.verSolicitud(s));
+    } catch (x) {
+      const estado = x instanceof ErrorZona ? x.estado : 0;
+      if (estado === 401) recordarSolicitud(s);
+      // Si no, al volver a entrar acabaría otra vez aquí.
+      if (estado === 404) olvidarSolicitud();
+      setE(
+        estado === 401 ? 'fuera' : estado === FALTAN_CONDICIONES ? 'condiciones' : estado === 404 ? 'nada' : 'fallo',
+      );
+    }
+  }, []);
   useEffect(() => {
-    const leer = async () => {
-      const s = location.hash.slice(1);
-      setSolicitud(s);
-      if (!/^[\w-]{43}$/.test(s)) return setE('nada');
-      setE('cargando');
-      try {
-        setE(await zonaApi.verSolicitud(s));
-      } catch (x) {
-        const estado = x instanceof ErrorZona ? x.estado : 0;
-        if (estado === 401) recordarSolicitud(s);
-        // Si no, al volver a entrar acabaría otra vez aquí.
-        if (estado === 404) olvidarSolicitud();
-        setE(estado === 401 ? 'fuera' : estado === 404 ? 'nada' : 'fallo');
-      }
-    };
     const otra = () => void leer();
     otra();
     window.addEventListener('hashchange', otra);
     return () => window.removeEventListener('hashchange', otra);
-  }, []);
+  }, [leer]);
 
   async function decidir(acepta: boolean) {
     const antes = e;
@@ -82,6 +85,8 @@ export function Conectar() {
             </button>
           </div>
         </>
+      ) : e === 'condiciones' ? (
+        <AceptarCondiciones api={zonaApi} alAceptar={() => void leer()} alFuera={() => void leer()} />
       ) : (
         <>
           <h1>Conectar con Landu</h1>

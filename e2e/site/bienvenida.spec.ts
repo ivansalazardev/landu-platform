@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { accesible, ANCHOS, defectos, landu, vigilar } from './comun';
+import { aceptarSiHaceFalta, accesible, ANCHOS, defectos, landu, vigilar } from './comun';
 
 /** Entra por primera vez y se queda en la bienvenida. */
 async function estrenar(browser: Browser, parte: 'cliente' | 'proveedor', conCorreo = true): Promise<Page> {
@@ -12,6 +12,8 @@ async function estrenar(browser: Browser, parte: 'cliente' | 'proveedor', conCor
   const page = await (await browser.newContext({ reducedMotion: 'reduce' })).newPage();
   await page.goto(`/entrar#${enlace}`);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  // Primero las condiciones; después, la bienvenida.
+  await aceptarSiHaceFalta(page);
   await expect(page.getByRole('heading', { name: /^Hola, Ana/ })).toBeVisible();
   return page;
 }

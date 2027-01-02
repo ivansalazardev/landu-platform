@@ -1,6 +1,6 @@
 import { connection } from 'next/server';
 
-/** Día de la última revisión de los textos legales. Se cambia al cambiar cualquiera de ellos. */
+/** Día de la última revisión del aviso legal y la privacidad. Las condiciones tienen su propia versión. */
 export const LEGALES_AL_DIA = '2027-01-02';
 export const CORREO = 'info@landu.ai';
 

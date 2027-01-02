@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import type { InicioZona, PlataformaPanel, RespuestaAsistente } from '@landu/contracts';
+import { CONDICIONES_VERSION, type InicioZona, type PlataformaPanel, type RespuestaAsistente } from '@landu/contracts';
 import { CUALQUIERA } from '@landu/core';
 import { createDbConnection } from '@landu/db';
 import { crearRetosApp } from '../src/main-retos';
@@ -65,6 +65,7 @@ test('el asistente contra PostgreSQL y un modelo de mentira', async (t) => {
     '0010_de_la_idea_al_reto',
     '0011_buscar_a_una_persona',
     '0012_licitaciones_guardadas',
+    '0016_condiciones_aceptadas',
     '0017_bienvenida',
   ])
     await db.pool.query(fs.readFileSync(path.resolve(`../../supabase/migrations/${m}.sql`), 'utf8'));
@@ -93,6 +94,7 @@ test('el asistente contra PostgreSQL y un modelo de mentira', async (t) => {
       const id = empresas.find((e) => e.nombre === nombre)!.id;
       const { enlace } = (await landu(`/empresas/${id}/accesos`, { persona, correo })) as { enlace: string };
       const cookie = (await pide('POST', '/zona/entrar', {}, { enlace })).cookie.split(';')[0]!;
+      await pide('POST', '/zona/condiciones', { cookie }, { version: CONDICIONES_VERSION });
       return { id, cookie };
     };
     const cliente = await entrar('Conservas Ñora S.L.', 'cliente', 'Ana Real', 'ana@nora.example');

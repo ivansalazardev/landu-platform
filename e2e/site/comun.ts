@@ -56,8 +56,9 @@ export async function landu() {
   return { pide, sesion };
 }
 
-/** Salta la bienvenida, que tiene sus propias pruebas. */
+/** Acepta las condiciones y salta la bienvenida, que tiene sus propias pruebas. */
 export async function saltarBienvenida(page: Page): Promise<void> {
+  await aceptarSiHaceFalta(page);
   const saltar = page.getByRole('button', { name: 'Ahora no' });
   const dentro = page.getByRole('navigation', { name: 'Tu zona' });
   await expect(saltar.or(dentro)).toBeVisible();
@@ -79,6 +80,15 @@ export async function entrarEnZona(
   await saltarBienvenida(page);
   await expect(page.getByRole('heading', { name: `Hola, ${persona.split(' ')[0]}` })).toBeVisible();
   return page;
+}
+
+/** La primera persona de cada empresa acepta las condiciones; las demás entran directamente. */
+export async function aceptarSiHaceFalta(page: Page): Promise<void> {
+  const condiciones = page.getByRole('heading', { name: 'Antes de empezar' });
+  await expect(condiciones.or(page.getByRole('heading', { name: /^Hola, / }))).toBeVisible();
+  if (!(await condiciones.isVisible())) return;
+  await page.getByRole('checkbox', { name: /acepto las condiciones/ }).check();
+  await page.getByRole('button', { name: 'Aceptar y entrar' }).click();
 }
 
 export async function mesaDeLandu(browser: Browser, sesion: string): Promise<Page> {

@@ -4,7 +4,13 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import type { InicioZona, PlataformaPanel, ProyectoZona, RelacionZona } from '@landu/contracts';
+import {
+  CONDICIONES_VERSION,
+  type InicioZona,
+  type PlataformaPanel,
+  type ProyectoZona,
+  type RelacionZona,
+} from '@landu/contracts';
 import type { Accion, Pago, Proyecto } from '@landu/core';
 import { createDbConnection } from '@landu/db';
 import { crearRetosApp } from '../src/main-retos';
@@ -42,6 +48,7 @@ test('la zona privada contra PostgreSQL', async (t) => {
     '0010_de_la_idea_al_reto',
     '0011_buscar_a_una_persona',
     '0012_licitaciones_guardadas',
+    '0016_condiciones_aceptadas',
     '0017_bienvenida',
   ]) {
     await db.pool.query(fs.readFileSync(path.resolve(`../../supabase/migrations/${m}.sql`), 'utf8'));
@@ -118,6 +125,7 @@ test('la zona privada contra PostgreSQL', async (t) => {
       assert.match(r.cookie, /HttpOnly; SameSite=Lax/);
       assert.equal((await pide('POST', '/zona/entrar', {}, { enlace })).estado, 401, 'el enlace ya está usado');
       const cookie = r.cookie.split(';')[0]!;
+      await pide('POST', '/zona/condiciones', { cookie }, { version: CONDICIONES_VERSION });
       return (method: Metodo, ruta: string, payload?: object) => pide(method, `/zona${ruta}`, { cookie }, payload);
     };
     assert.equal((await pide('POST', '/zona/entrar', {}, { enlace: 'corto' })).estado, 400);

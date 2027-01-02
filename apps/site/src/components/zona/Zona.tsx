@@ -1,6 +1,6 @@
 'use client';
 
-import type { Borrador, InicioZona, ListaLicitaciones, Yo } from '@landu/contracts';
+import { FALTAN_CONDICIONES, type Borrador, type InicioZona, type ListaLicitaciones, type Yo } from '@landu/contracts';
 import { cierraPronto, type Parte } from '@landu/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RUTAS } from '@/lib/rutas';
@@ -9,6 +9,7 @@ import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
 import { recordar, seAcuerda } from '@/lib/recordar';
 import { TOP } from '@/lib/zona-textos';
 import { LanduLogo } from '../LanduLogo';
+import { AceptarCondiciones } from './AceptarCondiciones';
 import { Asistente, olvidarCharlas } from './Asistente';
 import { Ayudas } from './Ayudas';
 import { Bienvenida } from './Bienvenida';
@@ -81,7 +82,7 @@ export function Zona({
   href?: (ruta: string) => string;
 }) {
   const [datos, setDatos] = useState<InicioZona | null>(null);
-  const [estado, setEstado] = useState<'cargando' | 'fuera' | 'error' | 'bien'>('cargando');
+  const [estado, setEstado] = useState<'cargando' | 'fuera' | 'condiciones' | 'error' | 'bien'>('cargando');
   const [noSale, setNoSale] = useState(false);
   const [subida, setSubida] = useState(false);
   const [conAsistente, setConAsistente] = useState(false);
@@ -104,6 +105,10 @@ export function Zona({
       if (esTopNuevo(d)) setSubida(true);
       return true;
     } catch (e) {
+      if (e instanceof ErrorZona && e.estado === FALTAN_CONDICIONES) {
+        setEstado('condiciones');
+        return false;
+      }
       const fuera = e instanceof ErrorZona && e.estado === 401;
       if (fuera) olvidarCharlas();
       setEstado(fuera ? 'fuera' : 'error');
@@ -156,12 +161,45 @@ export function Zona({
     }
   }, [seccion, proyectoId]);
 
+  const salir = async () => {
+    try {
+      await api.salir();
+    } catch {
+      setNoSale(true);
+      return;
+    }
+    setNoSale(false);
+    olvidarCharlas();
+    olvidarPruebas();
+    setDatos(null);
+    setGuia(null);
+    setEstado('fuera');
+  };
+
   if (estado === 'fuera')
     return (
       <Mensaje titulo="Entra con tu enlace">
         <p>No hay ninguna sesión abierta en este navegador. Escribe tu correo y te enviamos un enlace para entrar.</p>
         <PedirEnlace api={api} />
       </Mensaje>
+    );
+  const sigueDentro = noSale ? (
+    <p className="aviso mal" role="alert">
+      No se ha podido cerrar la sesión y sigues dentro. Vuelve a pulsar «Salir».
+    </p>
+  ) : null;
+  if (estado === 'condiciones')
+    return (
+      <main className="zona-mensaje">
+        <LanduLogo />
+        <AceptarCondiciones
+          api={api}
+          alAceptar={() => void cargar()}
+          alFuera={() => setEstado('fuera')}
+          alSalir={() => void salir()}
+        />
+        {sigueDentro}
+      </main>
     );
   if (estado === 'error' && !datos)
     return (
@@ -211,20 +249,6 @@ export function Zona({
     setSemilla(texto);
     ir('ideas/nueva');
   };
-  const salir = async () => {
-    try {
-      await api.salir();
-    } catch {
-      setNoSale(true);
-      return;
-    }
-    setNoSale(false);
-    olvidarCharlas();
-    olvidarPruebas();
-    setDatos(null);
-    setGuia(null);
-    setEstado('fuera');
-  };
 
   const acabar = (a?: string) => {
     setGuia(false);
@@ -262,11 +286,7 @@ export function Zona({
           cuenta={{ titulo: yo.empresa, persona: yo.persona, salir: () => void salir(), guia: () => setGuia('repaso') }}
         />
         <main id="contenido" ref={cabeza} tabIndex={-1}>
-          {noSale ? (
-            <p className="aviso mal" role="alert">
-              No se ha podido cerrar la sesión y sigues dentro. Vuelve a pulsar «Salir».
-            </p>
-          ) : null}
+          {sigueDentro}
           {subida ? (
             <div className="subida" role="status">
               <b>¡Ya eres {TOP}!</b>

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Readable } from 'node:stream';
-import type { PlataformaPanel } from '@landu/contracts';
+import { CONDICIONES_VERSION, type PlataformaPanel } from '@landu/contracts';
 import { createDbConnection } from '@landu/db';
 import { crearRetosApp } from '../src/main-retos';
 import { RetosConfigSchema } from '../src/retos/config';
@@ -58,10 +58,16 @@ export async function abrirZona(url: string, nombre: string, variables: Record<s
     assert.ok(r.estado < 300, JSON.stringify(r.cuerpo));
     return r.cuerpo;
   };
-  const entrarCon = async (enlace: string) => {
+  const entrarCon = async (enlace: string, acepta = true) => {
     const r = await pide('POST', '/zona/entrar', {}, { enlace });
     assert.equal(r.estado, 204);
     const cookie = String(r.cabeceras['set-cookie']).split(';')[0]!;
+    if (acepta) {
+      // Lo primero que hace cualquier responsable. El correo que lo confirma no cuenta en las demás pruebas.
+      await pide('POST', '/zona/condiciones', { cookie }, { version: CONDICIONES_VERSION });
+      await avisos.terminar();
+      for (let i = buzon.length; i--;) if (buzon[i]!.asunto.startsWith('Has aceptado')) buzon.splice(i, 1);
+    }
     return (method: Metodo, ruta: string, payload?: object, mas: Record<string, string> = {}) =>
       pide(method, `/zona${ruta}`, { cookie, ...mas }, payload);
   };
@@ -71,7 +77,12 @@ export async function abrirZona(url: string, nombre: string, variables: Record<s
     archivos: app.get(ArchivosService),
     pide,
     landu,
-    /** Lo que ha llegado desde la última vez, como `destinatario: asunto`. */
+    /** Los correos enviados desde la última vez, enteros. */
+    async cartas() {
+      await avisos.terminar();
+      return buzon.splice(0);
+    },
+    /** Lo mismo, como `destinatario: asunto`. */
     async llegan() {
       await avisos.terminar();
       return buzon
@@ -85,19 +96,19 @@ export async function abrirZona(url: string, nombre: string, variables: Record<s
       return empresas.find((e) => e.nombre === nombreEmpresa)!.id;
     },
     /** Con el acceso que da Landu. */
-    async acceso(empresaId: string, persona: string, correo = '') {
+    async acceso(empresaId: string, persona: string, correo = '', acepta = true) {
       const { enlace } = (await landu(`/empresas/${empresaId}/accesos`, { persona, correo })) as { enlace: string };
-      return entrarCon(enlace);
+      return entrarCon(enlace, acepta);
     },
     /** Pide el enlace con su correo y entra con lo que le llega. `null` si no le llega nada. */
-    async entrar(correo: string) {
+    async entrar(correo: string, acepta = true) {
       await avisos.terminar();
       buzon.length = 0;
       await db.pool.query("UPDATE avisos SET creado_at = creado_at - interval '1 hour'");
       assert.equal((await pide('POST', '/zona/pedir-enlace', {}, { correo })).estado, 204);
       await avisos.terminar();
       const carta = buzon.splice(0).find((a) => a.para === correo.toLowerCase());
-      return carta ? entrarCon(/entrar#([\w-]{43})/.exec(carta.texto)![1]!) : null;
+      return carta ? entrarCon(/entrar#([\w-]{43})/.exec(carta.texto)![1]!, acepta) : null;
     },
     async cerrar() {
       await app.close();
