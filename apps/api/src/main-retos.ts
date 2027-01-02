@@ -21,7 +21,8 @@ import { HojasController, PanelController } from './retos/panel.controller';
 import { PanelService, PANEL_CLAVE } from './retos/panel.service';
 import { RetosController } from './retos/retos.controller';
 import { DB, ENVIAR_AVISO, RetosService } from './retos/retos.service';
-import { ArchivosService, BYTES_POR_EMPRESA, CARPETA_ARCHIVOS } from './zona/archivos.service';
+import { ArchivosService, BYTES_POR_EMPRESA } from './zona/archivos.service';
+import { ALMACEN, crearAlmacen } from './zona/almacen';
 import { ANTIVIRUS, Antivirus } from './zona/antivirus';
 import { AltasService } from './zona/altas.service';
 import { AvisosService, WEB_URL } from './zona/avisos.service';
@@ -105,7 +106,7 @@ class RetosAppModule {
         IdeasService,
         PersonasService,
         ConexionService,
-        { provide: CARPETA_ARCHIVOS, useValue: config.ARCHIVOS_DIR ?? null },
+        { provide: ALMACEN, useFactory: () => crearAlmacen(config) },
         { provide: ANTIVIRUS, useValue: config.ANTIVIRUS_URL ?? null },
         { provide: BYTES_POR_EMPRESA, useValue: config.ARCHIVOS_TOPE_MB * 1024 * 1024 },
         { provide: LEER_CLIENTE, useFactory: () => crearLector(config.CONEXION_ORIGENES) },

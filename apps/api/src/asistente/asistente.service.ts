@@ -132,8 +132,9 @@ export class AsistenteService {
           const raro = faltaEnLectura(a.nombre, a.bytes, 'documento');
           if (raro) return null;
           return conSitio(yo.empresaId, async () => {
-            const bytes = await enMemoria(a.leer(), a.bytes).catch(() => {
-              this.log.error(`Falta en el disco el archivo ${id}`);
+            const leido = a.leer(0, a.bytes - 1).then((contenido) => enMemoria(contenido, a.bytes));
+            const bytes = await leido.catch(() => {
+              this.log.error(`No se ha podido leer el archivo ${id}`);
               throw new ConflictException('Ese archivo no se puede abrir ahora.');
             });
             // Con los que se dejan leer en una pregunta, queda tiempo para contestar.

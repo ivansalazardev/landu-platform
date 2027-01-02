@@ -30,6 +30,7 @@ test('en producción no se guardan ni se leen archivos sin antivirus', () => {
   assert.equal(vale({ ARCHIVOS_DIR: '/archivos', ANTIVIRUS_URL: 'https://antivirus:3310' }), false);
   assert.equal(vale({ ARCHIVOS_DIR: '/archivos', ANTIVIRUS_URL: 'tcp://antivirus' }), false);
   assert.equal(vale({ ARCHIVOS_DIR: '/archivos', ANTIVIRUS_URL: 'tcp://antivirus:3310' }), true);
+  assert.equal(vale({ ARCHIVOS_CUBO: 'archivos', ARCHIVOS_REGION: 'eu-south-2' }), false);
 });
 
 test('se revisa todo el contenido y se avisa si el antivirus está sin actualizar', async (t) => {

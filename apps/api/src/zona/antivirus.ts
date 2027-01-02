@@ -5,7 +5,7 @@ import { ConflictException, Inject, Injectable, Logger, UnprocessableEntityExcep
 
 /** Dirección de ClamAV, `tcp://servidor:3310`. Sin ella no se revisa nada. */
 export const ANTIVIRUS = Symbol('ANTIVIRUS');
-/** Un vídeo de 300 MB tarda. Más de esto cortaría antes el proxy, que espera cinco minutos. */
+/** Un vídeo tarda. Más de esto cortaría antes el proxy, que espera cinco minutos. */
 const PLAZO_MS = 280_000;
 const DIA_MS = 86_400_000;
 const FIRMAS_VIEJAS_MS = 7 * DIA_MS;

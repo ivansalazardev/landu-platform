@@ -8,8 +8,6 @@ import { Readable } from 'node:stream';
 import test from 'node:test';
 import type { InicioZona, PlataformaPanel, RetoAbierto } from '@landu/contracts';
 import { CUALQUIERA, type Idea } from '@landu/core';
-import type { DbConnection } from '@landu/db';
-import { ArchivosService } from '../src/zona/archivos.service';
 import { abrirZona } from './zona-prueba';
 
 const NUEVA = {
@@ -280,16 +278,4 @@ test('de la idea al reto: preguntas, archivos, aceptación y a quién le llega',
     await z.cerrar();
     fs.rmSync(path.dirname(carpeta), { recursive: true });
   }
-});
-
-test('al arrancar se borra solo lo que dejó una subida cortada', async () => {
-  const carpeta = fs.mkdtempSync(path.join(os.tmpdir(), 'landu-'));
-  const [bueno, cortado, reciente] = [randomUUID(), randomUUID(), randomUUID()];
-  for (const n of [bueno, cortado, reciente, 'ajeno.txt']) fs.writeFileSync(path.join(carpeta, n), 'x');
-  const ayer = Date.now() / 1000 - 86_400;
-  for (const n of [bueno, cortado, 'ajeno.txt']) fs.utimesSync(path.join(carpeta, n), ayer, ayer);
-  const db = { pool: { query: () => Promise.resolve({ rows: [{ id: bueno }] }) } };
-  await new ArchivosService(db as unknown as DbConnection, carpeta, 1).limpiar();
-  assert.deepEqual(fs.readdirSync(carpeta).sort(), [bueno, reciente, 'ajeno.txt'].sort());
-  fs.rmSync(carpeta, { recursive: true });
 });

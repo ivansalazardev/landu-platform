@@ -27,9 +27,9 @@ services:
   antivirus:
     image: clamav/clamav-debian:1.5
     environment:
-      # Un vídeo ocupa hasta 300 MB: si no cabe entero, no se puede revisar.
-      CLAMD_CONF_StreamMaxLength: 301M
-      CLAMD_CONF_MaxFileSize: 301M
+      # Un vídeo ocupa hasta 50 MB: si no cabe entero, no se puede revisar.
+      CLAMD_CONF_StreamMaxLength: 51M
+      CLAMD_CONF_MaxFileSize: 51M
       CLAMD_CONF_MaxScanTime: '240000'
       # Lo que no se puede revisar entero, o lleva contraseña, no se da por bueno.
       CLAMD_CONF_AlertExceedsMax: 'yes'

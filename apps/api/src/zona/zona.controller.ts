@@ -279,7 +279,7 @@ export class ZonaController {
     @Res() res: Parameters<typeof mandar>[0],
   ): Promise<void> {
     const yo = await this.zona.quienSea(sesionDe(cookies));
-    mandar(
+    await mandar(
       res,
       await (yo.parte === 'cliente' ? this.ideas.abrirArchivo(yo, id) : this.retos.abrirArchivo(yo, id)),
       rango,
@@ -508,7 +508,7 @@ export class PlataformaController {
     @Res() res: Parameters<typeof mandar>[0],
   ): Promise<void> {
     this.panel.comprobarSesion(sesion);
-    mandar(res, await this.retos.abrirParaLandu(id));
+    await mandar(res, await this.retos.abrirParaLandu(id));
   }
 
   @Post('archivos/:id/compartir')

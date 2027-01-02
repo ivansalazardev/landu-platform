@@ -301,8 +301,9 @@ export class IdeasService {
         [archivoId, id, yo.papel === 'responsable', yo.personaId],
       );
       if (!rowCount) throw new NotFoundException();
+      // Dentro: si no se puede borrar el contenido, el archivo sigue en la lista y se puede volver a intentar.
+      await this.archivos.borrar(archivoId);
     });
-    await this.archivos.borrar(archivoId);
     return this.una(yo, id);
   }
 

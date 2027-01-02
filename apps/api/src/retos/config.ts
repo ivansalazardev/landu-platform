@@ -41,7 +41,20 @@ export const RetosConfigSchema = z
       vacioEsAusente,
       z.string().default('https://claude.ai,https://claude.com,https://chatgpt.com'),
     ),
-    /** Carpeta en la que se guardan los archivos de los clientes. Tiene que sobrevivir a los despliegues. Sin ella no se adjuntan. */
+    /** Cubo de S3 en el que se guardan los archivos de los clientes. Sin él, ni carpeta, no se adjuntan. */
+    ARCHIVOS_CUBO: z.preprocess(vacioEsAusente, z.string().optional()),
+    /** Región del cubo. Solo de la Unión Europea: son datos de clientes. */
+    ARCHIVOS_REGION: z.preprocess(
+      vacioEsAusente,
+      z
+        .string()
+        .regex(/^eu-(north|south|west|central)-\d$/)
+        .refine((r) => r !== 'eu-west-2' && r !== 'eu-central-2', 'ARCHIVOS_REGION tiene que ser de la Unión Europea.')
+        .optional(),
+    ),
+    /** Dirección de otro servicio compatible con S3. Sin ella, Amazon. */
+    ARCHIVOS_S3_URL: z.preprocess(vacioEsAusente, z.string().url().optional()),
+    /** En vez del cubo, una carpeta. Para desarrollar y probar. */
     ARCHIVOS_DIR: z.preprocess(vacioEsAusente, z.string().optional()),
     /** Lo que puede ocupar cada empresa, en MB. */
     ARCHIVOS_TOPE_MB: z.preprocess(vacioEsAusente, z.coerce.number().positive().default(5_000)),
@@ -62,8 +75,13 @@ export const RetosConfigSchema = z
     'Para avisar por correo hacen falta SMTP_URL, AVISOS_DE y AVISOS_PARA.',
   )
   .refine(
-    (c) => c.NODE_ENV !== 'production' || c.ANTIVIRUS_URL || !(c.ARCHIVOS_DIR || c.ANTHROPIC_API_KEY),
-    'Para guardar archivos (ARCHIVOS_DIR) o leerlos (ANTHROPIC_API_KEY) hace falta un antivirus: pon ANTIVIRUS_URL.',
+    (c) => Boolean(c.ARCHIVOS_CUBO) === Boolean(c.ARCHIVOS_REGION) && !(c.ARCHIVOS_CUBO && c.ARCHIVOS_DIR),
+    'Los archivos van a un cubo (ARCHIVOS_CUBO y ARCHIVOS_REGION, las dos) o a una carpeta (ARCHIVOS_DIR), no a los dos.',
+  )
+  .refine(
+    (c) =>
+      c.NODE_ENV !== 'production' || c.ANTIVIRUS_URL || !(c.ARCHIVOS_CUBO || c.ARCHIVOS_DIR || c.ANTHROPIC_API_KEY),
+    'Para guardar archivos (ARCHIVOS_CUBO o ARCHIVOS_DIR) o leerlos (ANTHROPIC_API_KEY) hace falta un antivirus: pon ANTIVIRUS_URL.',
   )
   .refine(
     (c) => c.NODE_ENV !== 'production' || !c.SERVICIO_URL || c.SERVICIO_URL.startsWith('https://'),
