@@ -133,12 +133,12 @@ export class AvisosService {
     return transaccion(this.db, async (c) => {
       const { rows } = await c.query<Fila>(
         `SELECT a.id, a.entrante_id, a.persona_id, p.empresa_id, e.nombre AS empresa,
-           coalesce(p.nombre, r.datos->>'nombre') AS nombre, coalesce(p.correo, r.datos->>'email') AS correo,
+           p.nombre, coalesce(p.correo, r.datos->>'email') AS correo,
            a.da_acceso, a.asunto, a.texto, a.ruta
          FROM avisos a LEFT JOIN personas p ON p.id = a.persona_id LEFT JOIN empresas e ON e.id = p.empresa_id
            LEFT JOIN retos_entrantes r ON r.id = a.entrante_id
          WHERE a.enviado_at IS NULL AND a.probar_at <= now() AND a.intentos < ${INTENTOS}
-         ORDER BY a.creado_at LIMIT 1 FOR UPDATE OF a SKIP LOCKED`,
+         ORDER BY a.da_acceso DESC, a.entrante_id IS NOT NULL, a.creado_at LIMIT 1 FOR UPDATE OF a SKIP LOCKED`,
       );
       const a = rows[0];
       if (!a) return false;
@@ -174,7 +174,6 @@ export class AvisosService {
     if (a.entrante_id)
       return componer(
         {
-          nombre,
           titulo: a.asunto,
           parrafos,
           boton: { texto: 'Ver una hoja de ejemplo', url: `${this.web}/${a.ruta}` },

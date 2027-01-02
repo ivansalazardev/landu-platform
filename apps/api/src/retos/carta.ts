@@ -15,10 +15,7 @@ export interface Carta {
 
 const escapar = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`).replace(/\r?\n/g, '<br>');
 
-/**
- * Solo si parece un nombre: el formulario de la web lo rellena cualquiera, y Landu no debe mandar a otra persona lo que
- * alguien escriba ahí.
- */
+/** Solo si parece un nombre. */
 export const nombreDePila = (nombre: string): string | undefined =>
   /^\p{L}[\p{L}\p{M}'’-]{1,24}$/u.exec(nombre.trim().split(/\s+/)[0] ?? '')?.[0];
 

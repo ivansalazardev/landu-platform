@@ -3,7 +3,14 @@ import { calcularCosteAnual, CIFRAS_POR_TIPO } from '@landu/core';
 import type { Busqueda } from '@landu/core';
 import type { RetoEntrante } from '@landu/contracts';
 import type { Conexion, DbConnection } from '@landu/db';
-import { CONFIRMACION, CONFIRMACIONES_AL_DIA, redactarAviso, type EnviarAviso } from './correo';
+import {
+  CONFIRMACION,
+  CONFIRMACIONES_AL_DIA,
+  CONFIRMACIONES_EN_TOTAL,
+  redactarAviso,
+  type EnviarAviso,
+} from './correo';
+import { transaccion } from '../zona/transaccion';
 
 export const DB = Symbol('DB');
 export const ENVIAR_AVISO = Symbol('ENVIAR_AVISO');
@@ -35,20 +42,32 @@ export class RetosService {
     const cifras = Object.fromEntries(Object.entries(reto.cifras).filter(([clave]) => claves.includes(clave)));
     // El coste se vuelve a calcular aquí: el que manda el navegador no se da por bueno.
     const datos = { ...reto, cifras, costeAnualEur: calcularCosteAnual(reto.problema, cifras) };
-    await this.db.pool.query(
-      `WITH nuevo AS (
-         INSERT INTO retos_entrantes (envio_id, problema, datos) VALUES ($1, $2, $3)
-         ON CONFLICT (envio_id) DO NOTHING RETURNING id
-       )
-       INSERT INTO avisos (entrante_id, da_acceso, asunto, texto, ruta)
-       SELECT id, FALSE, $4, $5, $6 FROM nuevo
-       WHERE $7 AND (SELECT count(*) FROM avisos a JOIN retos_entrantes r ON r.id = a.entrante_id
-                     WHERE a.creado_at > now() - interval '1 day' AND lower(r.datos->>'email') = lower($8)) < $9`,
+    await transaccion(this.db, async (c) => {
+      const { rows } = await c.query<{ id: string }>(
+        `INSERT INTO retos_entrantes (envio_id, problema, datos) VALUES ($1, $2, $3)
+         ON CONFLICT (envio_id) DO NOTHING RETURNING id`,
+        [envioId, reto.problema, JSON.stringify(datos)],
+      );
+      // Sin correo configurado no se apunta: el día que se configure saldrían todas de golpe.
+      if (rows[0] && this.enviarAviso) await this.confirmar(c, rows[0].id, reto.email);
+    });
+  }
+
+  /** Si se pasa de los topes, el reto se guarda igual y no sale la confirmación. */
+  private async confirmar(c: Pick<Conexion, 'query'>, id: string, email: string): Promise<void> {
+    // De una en una: varias a la vez no se saltan los topes.
+    await c.query("SELECT pg_advisory_xact_lock(hashtext('confirmar_reto'))");
+    // «ana+algo@…» llega al mismo buzón que «ana@…».
+    const buzon = (campo: string) => `lower(regexp_replace(${campo}, '[+][^@]*@', '@'))`;
+    await c.query(
+      `INSERT INTO avisos (entrante_id, da_acceso, asunto, texto, ruta)
+       SELECT $1, FALSE, $2, $3, $4 FROM (
+         SELECT count(*) AS todas, count(*) FILTER (WHERE ${buzon("r.datos->>'email'")} = ${buzon('$5::text')}) AS suyas
+         FROM avisos a JOIN retos_entrantes r ON r.id = a.entrante_id WHERE a.creado_at > now() - interval '1 day'
+       ) hoy WHERE suyas < $6 AND todas < $7`,
       [
-        ...[envioId, reto.problema, JSON.stringify(datos)],
-        ...[CONFIRMACION.asunto, CONFIRMACION.texto, CONFIRMACION.ruta],
-        // Sin correo configurado no se apunta: el día que se configure saldrían todas de golpe.
-        ...[this.enviarAviso !== null, reto.email, CONFIRMACIONES_AL_DIA],
+        ...[id, CONFIRMACION.asunto, CONFIRMACION.texto, CONFIRMACION.ruta],
+        ...[email, CONFIRMACIONES_AL_DIA, CONFIRMACIONES_EN_TOTAL],
       ],
     );
   }

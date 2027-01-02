@@ -103,6 +103,8 @@ export const CONFIRMACION = {
 };
 /** Como mucho, tantas al día a la misma dirección: nadie puede usar el formulario para llenar el buzón de otro. */
 export const CONFIRMACIONES_AL_DIA = 3;
+/** Y entre todas: mandar a muchas direcciones inventadas dejaría a Landu como correo no deseado. */
+export const CONFIRMACIONES_EN_TOTAL = 200;
 
 /** `null` si no hay correo configurado: los retos se guardan y el aviso queda pendiente. */
 export function crearEnvio(config: RetosConfig): EnviarAviso | null {

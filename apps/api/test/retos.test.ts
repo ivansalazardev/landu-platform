@@ -144,16 +144,33 @@ test('recibe, guarda y avisa contra PostgreSQL', async (t) => {
     assert.deepEqual(otras, []);
     assert.equal(carta!.para, 'ana@example.com');
     assert.equal(carta!.asunto, 'Hemos recibido tu reto');
-    assert.match(carta!.texto, /^Hola, Ana:/);
+    assert.match(carta!.texto, /^Hola:/);
     assert.match(carta!.html, /href="https:\/\/web\.test\/hoja-ejemplo"/);
-    for (const forma of [carta!.texto, carta!.html]) assert.doesNotMatch(forma, /Prueba SL|pedidos llegan/);
+    for (const forma of [carta!.texto, carta!.html]) assert.doesNotMatch(forma, /Ana|Prueba SL|pedidos llegan/);
 
-    // Ni una dirección colada en el nombre, ni llenar el buzón de otra persona.
-    for (let i = 0; i < 5; i += 1) await enviar(reto({ nombre: 'www.trampa.example gana', email: 'ANA@example.com' }));
+    // Nadie puede llenar el buzón de otra persona: ni a la vez, ni con variantes de su dirección.
+    await Promise.all(
+      ['ANA@example.com', 'ana+1@example.com', 'ana+2@example.com', 'ana@example.com', 'ana+3@example.com'].map(
+        (email) => enviar(reto({ email })),
+      ),
+    );
     const todas = await confirmadas();
     assert.equal(todas.length, 3, 'como mucho, tres al día a la misma dirección');
-    assert.match(todas.at(-1)!.texto, /^Hola:/);
-    assert.doesNotMatch(todas.at(-1)!.html, /trampa/);
+    // Ni usar Landu para escribir a mucha gente. El reto se guarda igual.
+    await db.pool.query(
+      `WITH r AS (INSERT INTO retos_entrantes (envio_id, problema, datos)
+         SELECT gen_random_uuid(), 'otro', jsonb_build_object('email', 'x' || n || '@example.com') FROM generate_series(1, 200) n RETURNING id)
+       INSERT INTO avisos (entrante_id, da_acceso, asunto, texto, ruta, enviado_at) SELECT id, FALSE, '', '', '', now() FROM r`,
+    );
+    const nuevo = reto({ email: 'otra@example.com' });
+    assert.equal((await enviar(nuevo)).statusCode, 201);
+    assert.equal(
+      (await confirmadas()).some((a) => a.para === 'otra@example.com'),
+      false,
+    );
+    const guardado = await db.pool.query('DELETE FROM retos_entrantes WHERE envio_id = $1', [nuevo.envioId]);
+    assert.equal(guardado.rowCount, 1);
+    await db.pool.query("DELETE FROM retos_entrantes WHERE datos->>'nombre' IS NULL");
 
     assert.equal((await enviar(reto({ email: 'no-es-un-correo' }))).statusCode, 400);
     assert.equal((await enviar({ ...reto(), aceptaContacto: false })).statusCode, 400);
