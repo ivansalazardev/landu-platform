@@ -9,8 +9,9 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { CONDICIONES_VERSION, FALTAN_CONDICIONES } from '@landu/contracts';
-import type {
+import {
+  CONDICIONES_VERSION,
+  FALTAN_CONDICIONES,
   Ajustes,
   AltaEmpresa,
   AltaProyecto,
@@ -22,11 +23,14 @@ import type {
   ProyectoZona,
   RelacionZona,
   Yo,
+  TIPOS_AVISO,
+  type TipoAviso,
 } from '@landu/contracts';
 import {
   actuar,
   actuarLandu,
   cancelado,
+  terminado,
   calcularRelaciones,
   calcularReputacion,
   cierreValoraciones,
@@ -63,6 +67,10 @@ import { transaccion } from './transaccion';
 
 const DIA = 86_400_000;
 export const SESION_MS = 14 * DIA;
+
+/** Los que le pueden llegar, según a qué tiene acceso. */
+const avisosPosibles = (yo: Yo): TipoAviso[] =>
+  yo.parte === 'proveedor' ? ['retos', 'mensajes', 'licitaciones'] : ['mensajes', 'ideas'];
 
 @Injectable()
 export class ZonaService {
@@ -194,7 +202,7 @@ export class ZonaService {
       reputacion: calcularReputacion(proyectos, yo.parte, ahora),
       ...retos,
       ...(await this.empezando(yo, retos.retos.length)),
-      avisarRetos: await this.avisarRetos(yo),
+      avisos: await this.susAvisos(yo),
       asistente: this.hayAsistente,
       voz: this.hayVoz && yo.parte === 'cliente',
       archivos: this.archivos.encendido,
@@ -262,24 +270,34 @@ export class ZonaService {
   }
 
   /** Las personas sin correo dado de alta no reciben avisos: no hay nada que ajustar. */
-  private async avisarRetos(yo: Yo): Promise<boolean | null> {
-    if (yo.parte !== 'proveedor' || !this.avisos.hayCorreo) return null;
-    const { rows } = await this.db.pool.query<{ avisar_retos: boolean }>(
-      'SELECT avisar_retos FROM personas WHERE id = $1',
+  private async susAvisos(yo: Yo): Promise<InicioZona['avisos']> {
+    if (!this.avisos.hayCorreo) return null;
+    const { rows } = await this.db.pool.query<{ sin_avisos: string[] }>(
+      'SELECT sin_avisos FROM personas WHERE id = $1',
       [yo.personaId],
     );
-    return rows[0]?.avisar_retos ?? null;
+    const sin = rows[0]?.sin_avisos;
+    return sin ? Object.fromEntries(avisosPosibles(yo).map((t) => [t, !sin.includes(t)])) : null;
   }
 
-  async ajustar(yo: Yo, { avisarRetos, nombre, bienvenida, quitarGuia }: Ajustes): Promise<void> {
+  async ajustar(yo: Yo, { avisos: pedidos = {}, avisarRetos, nombre, bienvenida, quitarGuia }: Ajustes): Promise<void> {
+    const avisos = { retos: avisarRetos, ...pedidos };
     // Los acuerdos se firman con el nombre: quien puede firmar no se lo cambia.
     if (nombre && yo.papel !== 'equipo') throw new ForbiddenException();
     await this.db.pool.query(
-      `UPDATE personas SET avisar_retos = coalesce($2, avisar_retos), nombre = coalesce($3, nombre),
-         bienvenida_at = CASE WHEN $4 THEN coalesce(bienvenida_at, now()) ELSE bienvenida_at END,
-         guia_quitada_at = CASE WHEN $5 THEN coalesce(guia_quitada_at, now()) ELSE guia_quitada_at END
+      `UPDATE personas SET nombre = coalesce($2, nombre),
+         sin_avisos = ARRAY(SELECT unnest(sin_avisos) EXCEPT SELECT unnest($3::text[]) UNION SELECT unnest($4::text[])),
+         bienvenida_at = CASE WHEN $5 THEN coalesce(bienvenida_at, now()) ELSE bienvenida_at END,
+         guia_quitada_at = CASE WHEN $6 THEN coalesce(guia_quitada_at, now()) ELSE guia_quitada_at END
        WHERE id = $1`,
-      [yo.personaId, avisarRetos ?? null, nombre ?? null, bienvenida ?? false, quitarGuia ?? false],
+      [
+        yo.personaId,
+        nombre ?? null,
+        TIPOS_AVISO.filter((t) => avisos[t] === true),
+        TIPOS_AVISO.filter((t) => avisos[t] === false),
+        bienvenida ?? false,
+        quitarGuia ?? false,
+      ],
     );
   }
 
@@ -430,6 +448,10 @@ export class ZonaService {
         async (c, antes, despues) => {
           await this.avisos.apuntar(c, avisosDeProyecto(antes, despues, new Date()));
           if (cancelado(despues) && !cancelado(antes) && !firmado(despues)) await this.retos.reabrirDe(c, id);
+          if (cancelado(despues) && !cancelado(antes) && firmado(despues))
+            await this.retos.contarDe(c, id, 'El proyecto de tu idea se ha cancelado');
+          if (terminado(despues) && !terminado(antes))
+            await this.retos.contarDe(c, id, 'El proyecto de tu idea ha terminado');
         },
       );
       if (!p) throw new NotFoundException();

@@ -127,7 +127,9 @@ export function faltaEnIdea({ titulo, descripcion }: TextoIdea): string {
 }
 export function situacionIdea(i: Idea): [string, Tono] {
   if (i.reto && i.reto.estado !== 'borrador')
-    return i.reto.estado === 'cerrado' ? ['Reto cerrado', 'neutro'] : ['Publicada como reto', 'bien'];
+    return i.reto.estado === 'cerrado'
+      ? ['Reto cerrado', 'neutro']
+      : [i.reto.estado === 'elegido' ? 'Con proveedor elegido' : 'Publicada como reto', 'bien'];
   return i.archivada ? ['Landu no la lleva adelante', 'ojo'] : SITUACION_IDEA[i.estado];
 }
 const DESDE = { zona: '', asistente: ', con el asistente', conexion: ', desde Claude o ChatGPT' } as const;

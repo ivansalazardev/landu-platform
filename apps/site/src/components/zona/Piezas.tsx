@@ -27,6 +27,7 @@ const TRAZOS = {
   micro: 'M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3zM6 11a6 6 0 0012 0M12 17v4M9 21h6',
   clip: 'M19 11l-7.5 7.5a4.5 4.5 0 01-6.4-6.4l8-8a3 3 0 014.3 4.3l-8 8a1.5 1.5 0 01-2.2-2.2L14.5 7',
   guardar: 'M7 4h10v16l-5-4-5 4z',
+  sobre: 'M3 6h18v12H3zM3 7l9 7 9-7',
   candado: 'M6 11h12v9H6zM9 11V8a3 3 0 016 0v3',
 } as const;
 export type NombreIcono = keyof typeof TRAZOS;

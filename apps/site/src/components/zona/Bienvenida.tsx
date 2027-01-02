@@ -14,7 +14,7 @@ import { encajan } from './Empresa';
 import { conLoEscrito, Habilidades } from './Habilidades';
 import { Opciones } from './Opciones';
 import { Icono } from './Piezas';
-import { Avisar } from './Retos';
+import { Interruptor } from './Avisos';
 
 const FALLO = 'No se ha podido guardar. Prueba otra vez en un momento.';
 
@@ -322,8 +322,10 @@ function Oportunidades({ api, datos, licitaciones, alCambiar, terminar }: PropsP
           </button>
         )}
       </div>
-      {datos.avisarRetos === null ? null : (
-        <Avisar inicial={datos.avisarRetos} api={api} alCambiar={() => void alCambiar()} />
+      {datos.avisos?.retos === undefined ? null : (
+        <Interruptor tipo="retos" inicial={datos.avisos.retos} api={api} alCambiar={() => void alCambiar()}>
+          Avisarme por correo de cada reto nuevo
+        </Interruptor>
       )}
       <button type="button" className="boton" onClick={() => terminar()}>
         Ir a mi zona

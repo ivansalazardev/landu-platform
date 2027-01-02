@@ -118,11 +118,12 @@ export class GuardadasService {
     this.avisos.empezar();
   }
 
+  /** Si le llega a quien pregunta, no a otra persona de su empresa. */
   private async porCorreo(yo: Yo): Promise<boolean> {
     if (!this.avisos.hayCorreo) return false;
     const { rowCount } = await this.db.pool.query(
-      "SELECT 1 FROM personas WHERE empresa_id = $1 AND papel = 'responsable' AND firme LIMIT 1",
-      [yo.empresaId],
+      "SELECT 1 FROM personas WHERE id = $1 AND firme AND 'licitaciones' <> ALL(sin_avisos)",
+      [yo.personaId],
     );
     return Boolean(rowCount);
   }

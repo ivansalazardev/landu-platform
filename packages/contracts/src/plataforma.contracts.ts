@@ -87,7 +87,12 @@ export const PeticionLanduSchema = z.object({ version, accion: AccionLanduSchema
 
 const Correo = z.string().trim().toLowerCase().email('Revisa el correo: le falta algo.').max(200);
 export const PedirEnlaceSchema = z.object({ correo: Correo });
+/** Los correos que cada persona puede dejar de recibir. Los demás tienen un plazo o piden una decisión. */
+export const TIPOS_AVISO = ['retos', 'mensajes', 'ideas', 'licitaciones'] as const;
+export type TipoAviso = (typeof TIPOS_AVISO)[number];
 export const AjustesSchema = z.object({
+  avisos: z.partialRecord(z.enum(TIPOS_AVISO), z.boolean()).optional(),
+  /** Como lo mandaba la web anterior, por si alguien la tiene abierta. */
   avisarRetos: z.boolean().optional(),
   /** Ya ha visto la bienvenida, o la ha saltado. */
   bienvenida: z.literal(true).optional(),
@@ -287,8 +292,8 @@ export interface InicioZona {
   retos: ResumenReto[];
   /** Si se pueden adjuntar archivos. */
   archivos: boolean;
-  /** `null` si la persona no tiene correo dado de alta. */
-  avisarRetos: boolean | null;
+  /** Los correos que le pueden llegar y si los quiere. `null` si la persona no tiene correo dado de alta. */
+  avisos: Partial<Record<TipoAviso, boolean>> | null;
   /** Si el asistente está encendido. */
   asistente: boolean;
   /** Si se puede contar un reto hablando. */
