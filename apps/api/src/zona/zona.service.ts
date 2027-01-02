@@ -37,6 +37,7 @@ import {
   firmado,
   otraParte,
   pagosDe,
+  primerosPasos,
   publica,
   ReglaError,
   resumir,
@@ -193,18 +194,53 @@ export class ZonaService {
     const ahora = new Date();
     const manda = yo.papel === 'responsable';
     const proyectos = manda ? await this.repo.deEmpresas([yo.empresaId]) : [];
+    const retos = manda ? await this.retos.inicio(yo) : { retos: [], tareasRetos: [] };
     return {
       yo,
       tareas: proyectos.flatMap((p) => tareas(p, ahora)).filter((t) => t.para === yo.parte),
       proyectos: proyectos.map((p) => resumir(p, yo.parte, ahora)),
       reputacion: calcularReputacion(proyectos, yo.parte, ahora),
-      ...(manda ? await this.retos.inicio(yo) : { retos: [], tareasRetos: [] }),
+      ...retos,
+      ...(await this.empezando(yo, retos.retos.length)),
       avisos: await this.susAvisos(yo),
       asistente: this.hayAsistente,
       voz: this.hayVoz && yo.parte === 'cliente',
       archivos: this.archivos.encendido,
       ideasPorDecidir: manda ? await this.porDecidir(yo) : 0,
       conexion: yo.parte === 'cliente' && yo.personaId ? this.conexion : null,
+    };
+  }
+
+  /** Si es la primera vez que entra y qué le queda por hacer. */
+  private async empezando(yo: Yo, retos: number): Promise<Pick<InicioZona, 'bienvenida' | 'primerosPasos'>> {
+    const { rows } = await this.db.pool.query<{
+      vista: boolean | null;
+      quitada: boolean | null;
+      ideas: number;
+      companeros: number;
+      oportunidades: number;
+    }>(
+      `SELECT p.bienvenida_at IS NOT NULL AS vista, p.guia_quitada_at IS NOT NULL AS quitada,
+         (SELECT count(*)::int FROM ideas WHERE empresa_id = e.id) AS ideas,
+         (SELECT count(*)::int FROM personas x WHERE x.empresa_id = e.id AND x.id IS DISTINCT FROM $2 AND x.baja_at IS NULL
+            AND (x.firme OR x.origen = 'empresa')) + (e.dominio IS NOT NULL)::int AS companeros,
+         (SELECT count(*)::int FROM licitaciones_guardadas WHERE empresa_id = e.id)
+           + (SELECT count(*)::int FROM propuestas u JOIN candidaturas c ON c.id = u.candidatura_id
+              WHERE c.proveedor_id = e.id) AS oportunidades
+       FROM empresas e LEFT JOIN personas p ON p.id = $2 WHERE e.id = $1`,
+      [yo.empresaId, yo.personaId],
+    );
+    const h = rows[0]!;
+    return {
+      // A quien entró sin correo no hay dónde apuntarle que ya la ha visto: se le da mientras falte lo suyo.
+      bienvenida: yo.personaId ? !h.vista : !(yo.perfil ?? yo.datos),
+      primerosPasos: h.quitada
+        ? []
+        : primerosPasos(yo, {
+            retos: retos + h.ideas,
+            hayEquipo: h.companeros > 0,
+            oportunidades: h.oportunidades,
+          }),
     };
   }
 
@@ -244,19 +280,23 @@ export class ZonaService {
     return sin ? Object.fromEntries(avisosPosibles(yo).map((t) => [t, !sin.includes(t)])) : null;
   }
 
-  async ajustar(yo: Yo, { avisos: pedidos = {}, avisarRetos, nombre }: Ajustes): Promise<void> {
+  async ajustar(yo: Yo, { avisos: pedidos = {}, avisarRetos, nombre, bienvenida, quitarGuia }: Ajustes): Promise<void> {
     const avisos = { retos: avisarRetos, ...pedidos };
     // Los acuerdos se firman con el nombre: quien puede firmar no se lo cambia.
     if (nombre && yo.papel !== 'equipo') throw new ForbiddenException();
     await this.db.pool.query(
       `UPDATE personas SET nombre = coalesce($2, nombre),
-         sin_avisos = ARRAY(SELECT unnest(sin_avisos) EXCEPT SELECT unnest($3::text[]) UNION SELECT unnest($4::text[]))
+         sin_avisos = ARRAY(SELECT unnest(sin_avisos) EXCEPT SELECT unnest($3::text[]) UNION SELECT unnest($4::text[])),
+         bienvenida_at = CASE WHEN $5 THEN coalesce(bienvenida_at, now()) ELSE bienvenida_at END,
+         guia_quitada_at = CASE WHEN $6 THEN coalesce(guia_quitada_at, now()) ELSE guia_quitada_at END
        WHERE id = $1`,
       [
         yo.personaId,
         nombre ?? null,
         TIPOS_AVISO.filter((t) => avisos[t] === true),
         TIPOS_AVISO.filter((t) => avisos[t] === false),
+        bienvenida ?? false,
+        quitarGuia ?? false,
       ],
     );
   }

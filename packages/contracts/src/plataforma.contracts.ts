@@ -11,6 +11,7 @@ import {
   type Papel,
   type Parte,
   type PerfilProveedor,
+  type PrimerPaso,
   type Proyecto,
   type Relacion,
   type Reputacion,
@@ -93,6 +94,10 @@ export const AjustesSchema = z.object({
   avisos: z.partialRecord(z.enum(TIPOS_AVISO), z.boolean()).optional(),
   /** Como lo mandaba la web anterior, por si alguien la tiene abierta. */
   avisarRetos: z.boolean().optional(),
+  /** Ya ha visto la bienvenida, o la ha saltado. */
+  bienvenida: z.literal(true).optional(),
+  /** No quiere ver más la guía del inicio. */
+  quitarGuia: z.literal(true).optional(),
   nombre: z.string().trim().min(2, 'Escribe tu nombre.').max(120).optional(),
 });
 export type Ajustes = z.infer<typeof AjustesSchema>;
@@ -297,6 +302,10 @@ export interface InicioZona {
   ideasPorDecidir: number;
   /** La dirección para conectar Claude o ChatGPT. `null` si no está encendida o la persona no tiene correo. */
   conexion: string | null;
+  /** Si es la primera vez que entra y hay que darle la bienvenida. */
+  bienvenida: boolean;
+  /** Lo que le queda por hacer para empezar. Vacío si ya está o si ha quitado la guía. */
+  primerosPasos: PrimerPaso[];
 }
 export interface ProyectoZona {
   proyecto: Proyecto;
