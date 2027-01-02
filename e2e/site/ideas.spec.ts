@@ -384,7 +384,8 @@ test('buscar a una persona: prueba, repreguntas y elección', async ({ browser }
   // Quien trabaja por su cuenta no tiene una empresa aparte.
   await expect(marta.getByRole('link', { name: 'Mi perfil' })).toBeVisible();
   await repasa(marta);
-  await marta.getByRole('link', { name: /1 reto abierto para ti/ }).click();
+  // Cuántos hay depende de las pruebas que corran a la vez; el suyo se abre por su título.
+  await marta.getByRole('link', { name: /[1-9]\d* retos? abiertos? para ti/ }).click();
   await marta.getByRole('link', { name: new RegExp(titulo) }).click();
   await marta.getByRole('button', { name: 'Hacer la prueba y presentarme' }).click();
   const prueba = marta.getByRole('form', { name: 'La prueba' });
