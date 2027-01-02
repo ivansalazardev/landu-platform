@@ -210,14 +210,22 @@ export default async function Page() {
         titulo="Cuánto tiempo los guardamos"
         columnas={['Datos', 'Plazo']}
         filas={[
-          ['Retos de la web que no siguen adelante', '12 meses desde el último contacto'],
+          [
+            'Retos de la web que no siguen adelante',
+            '12 meses desde que llegan o desde la última vez que los revisamos',
+          ],
           ['Conversaciones de WhatsApp que no siguen adelante', '12 meses desde el último mensaje'],
           ['Solicitudes de acceso rechazadas', '6 meses'],
-          ['Propuestas y pruebas no elegidas', '12 meses desde que se cierra el reto'],
+          [
+            'Propuestas y pruebas no elegidas, con sus mensajes',
+            '12 meses desde que se elige otra o se cierra el reto',
+          ],
           ['Cuenta, ideas y archivos', 'Mientras la empresa use Landu y 3 meses después'],
           ['Acuerdos, entregas, incidencias, mensajes y pagos autorizados', '6 años desde que termina el proyecto'],
           ['Valoraciones', 'Cuentan durante un año para la nota; se conservan con el proyecto'],
           ['Enlaces para entrar y sesión', 'El enlace vale 7 días; la sesión, 14'],
+          ['Invitaciones por el dominio de tu empresa que no se abren', '30 días'],
+          ['Copia en la plataforma de los avisos que te enviamos', '30 días'],
           ['Registros técnicos', 'Los de errores se sustituyen al llenarse su espacio. No hay registro de visitas'],
           ['Copias de seguridad', 'Lo que borramos puede seguir en las copias hasta 40 días, y los archivos, 30'],
         ]}

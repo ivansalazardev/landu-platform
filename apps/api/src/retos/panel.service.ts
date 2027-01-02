@@ -57,7 +57,7 @@ export class PanelService {
   }
 
   revisar(id: string, revision: RevisionReto): Promise<RetoPanel> {
-    return this.actualizar('revision = $2', id, JSON.stringify(revision));
+    return this.actualizar('revision = $2, contacto_at = now()', id, JSON.stringify(revision));
   }
 
   archivar(id: string, archivado: boolean): Promise<RetoPanel> {
@@ -67,7 +67,7 @@ export class PanelService {
   /** Entrega lo revisado. El enlace se conserva si la hoja se vuelve a entregar. */
   entregar(id: string, revision: RevisionReto): Promise<RetoPanel> {
     return this.actualizar(
-      'revision = $2, hoja = $2, hoja_entregada_at = now(), hoja_token = COALESCE(hoja_token, $3)',
+      'revision = $2, hoja = $2, hoja_entregada_at = now(), contacto_at = now(), hoja_token = COALESCE(hoja_token, $3)',
       id,
       JSON.stringify(revision),
       randomBytes(24).toString('base64url'),
