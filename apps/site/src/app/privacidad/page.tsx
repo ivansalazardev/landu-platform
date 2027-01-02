@@ -219,7 +219,7 @@ export default async function Page() {
           ['Valoraciones', 'Cuentan durante un año para la nota; se conservan con el proyecto'],
           ['Enlaces para entrar y sesión', 'El enlace vale 7 días; la sesión, 14'],
           ['Registros técnicos', 'Los de errores se sustituyen al llenarse su espacio. No hay registro de visitas'],
-          ['Copias de seguridad', 'Lo que borramos puede seguir en las copias hasta 70 días, y los archivos, 30'],
+          ['Copias de seguridad', 'Lo que borramos puede seguir en las copias hasta 40 días, y los archivos, 30'],
         ]}
       />
       <p>
