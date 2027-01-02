@@ -75,7 +75,8 @@ export async function abrirFuente(ficheros: Map<string, string | Buffer>, puerto
   const servidor = http.createServer((req, res) => {
     pedidas.push(req.url!);
     const f = ficheros.get(req.url!);
-    res.writeHead(f ? 200 : 404).end(f);
+    const tipo = String(f).startsWith('<html') ? { 'content-type': 'text/html; charset=UTF-8' } : {};
+    res.writeHead(f ? 200 : 404, tipo).end(f);
   });
   await new Promise<void>((r) => servidor.listen(puerto, '127.0.0.1', r));
   return {
