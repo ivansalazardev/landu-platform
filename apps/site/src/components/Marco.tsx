@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { RUTAS } from '@/lib/rutas';
+import { LEGALES, RUTAS } from '@/lib/rutas';
 import { LanduLogo } from './LanduLogo';
 
 export function Marco({ children }: { children: ReactNode }) {
@@ -34,6 +34,11 @@ export function Marco({ children }: { children: ReactNode }) {
             <a href={RUTAS.licitaciones}>Licitaciones</a>
             <a href={RUTAS.proveedores}>Para proveedores</a>
             <a href={RUTAS.entrar}>Entrar</a>
+            {LEGALES.map(([nombre, ruta]) => (
+              <a key={ruta} href={ruta}>
+                {nombre}
+              </a>
+            ))}
           </nav>
         </div>
       </footer>

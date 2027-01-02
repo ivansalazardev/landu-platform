@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { RUTAS } from '@/lib/rutas';
+import { LEGALES, RUTAS } from '@/lib/rutas';
 import { trasEntrar } from '@/lib/conectar';
 import { ErrorZona, zonaApi } from '@/lib/zona-api';
 import { LanduLogo } from '../LanduLogo';
@@ -75,6 +75,13 @@ export function Entrar() {
           ¿Eres proveedor y todavía no tienes acceso? <a href={RUTAS.proveedores}>Pídelo aquí</a>.
         </p>
       ) : null}
+      <nav className="enlaces-legales" aria-label="Textos legales">
+        {LEGALES.map(([nombre, ruta]) => (
+          <a key={ruta} href={ruta}>
+            {nombre}
+          </a>
+        ))}
+      </nav>
     </main>
   );
 }

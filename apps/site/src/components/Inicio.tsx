@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { RUTAS } from '@/lib/rutas';
 import { Constructor } from './Constructor';
 import { Portada } from './Portada';
@@ -30,7 +31,7 @@ const DUDAS = [
   ],
 ];
 
-export function Inicio() {
+export function Inicio({ infoDatos }: { infoDatos?: ReactNode }) {
   return (
     <>
       <Portada />
@@ -56,7 +57,7 @@ export function Inicio() {
           Tu hoja se va rellenando mientras escribes. Puedes quedarte ahí. Si la envías, una persona la revisa y te la
           devuelve en 3 días laborables, con las ayudas públicas que podrían encajar.
         </p>
-        <Constructor />
+        <Constructor infoDatos={infoDatos} />
       </section>
 
       <section className="despues">

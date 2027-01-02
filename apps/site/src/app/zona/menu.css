@@ -425,3 +425,8 @@
     transition: none !important;
   }
 }
+.menu-tarjeta .enlaces-legales {
+  margin-top: 6px;
+  padding: 10px;
+  border-top: 1px solid var(--linea);
+}

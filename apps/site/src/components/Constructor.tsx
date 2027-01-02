@@ -50,7 +50,7 @@ function Campo({
   );
 }
 
-export function Constructor() {
+export function Constructor({ infoDatos }: { infoDatos?: ReactNode }) {
   const [problema, setProblema] = useState<TipoReto>('tareas');
   const [valores, setValores] = useState<Record<string, string>>({});
   const [reto, setReto] = useState<Reto>(VACIO);
@@ -388,6 +388,7 @@ export function Constructor() {
             ) : null}
           </fieldset>
 
+          {infoDatos}
           <button className="boton" type="submit" disabled={envio === 'enviando'}>
             {envio === 'enviando' ? 'Enviando…' : 'Enviar y recibir la hoja revisada'}
           </button>

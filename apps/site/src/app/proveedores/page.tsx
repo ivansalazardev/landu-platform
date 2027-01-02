@@ -1,4 +1,5 @@
 import { DatosEstructurados } from '@/components/DatosEstructurados';
+import { InfoDatos } from '@/components/InfoDatos';
 import { Marco } from '@/components/Marco';
 import { PedirAcceso } from '@/components/PedirAcceso';
 import { RUTAS } from '@/lib/rutas';
@@ -97,7 +98,7 @@ export default function Page() {
             <p className="entrada">
               ¿Ya lo tienes? <a href={RUTAS.entrar}>Entra con tu correo</a>.
             </p>
-            <PedirAcceso />
+            <PedirAcceso infoDatos={<InfoDatos para="valorar tu solicitud y responderte" />} />
           </section>
           <section aria-labelledby="publicas">
             <h2 id="publicas">Mientras tanto, licitaciones públicas</h2>
