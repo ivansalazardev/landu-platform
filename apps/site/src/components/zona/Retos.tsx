@@ -1,9 +1,9 @@
 import type { InicioZona } from '@landu/contracts';
 import type { ResumenReto } from '@landu/core';
-import { useState } from 'react';
 import type { ZonaApi } from '@/lib/zona-api';
 import { cuantos, fecha, SITUACION } from '@/lib/zona-textos';
 import { Titular } from './Ayuda';
+import { Interruptor } from './Avisos';
 import { Ir } from './contexto';
 import { Marca, Vacio } from './Piezas';
 
@@ -98,7 +98,11 @@ export function Retos({ datos, api }: { datos: InicioZona; api: ZonaApi }) {
             Ahora no hay retos nuevos. Mira las <Ir a="licitaciones">licitaciones públicas</Ir>.
           </Vacio>
         )}
-        {datos.avisarRetos === null ? null : <Avisar inicial={datos.avisarRetos} api={api} />}
+        {datos.avisos?.retos === undefined ? null : (
+          <Interruptor tipo="retos" inicial={datos.avisos.retos} api={api}>
+            Avisarme por correo de cada reto nuevo
+          </Interruptor>
+        )}
       </section>
       {tuyos.length ? (
         <section aria-label="Tus propuestas">
@@ -113,33 +117,5 @@ export function Retos({ datos, api }: { datos: InicioZona; api: ZonaApi }) {
         </section>
       ) : null}
     </>
-  );
-}
-
-function Avisar({ inicial, api }: { inicial: boolean; api: ZonaApi }) {
-  const [si, setSi] = useState(inicial);
-  const [fallo, setFallo] = useState(false);
-  return (
-    <div className="si-no">
-      <label>
-        <input
-          type="checkbox"
-          checked={si}
-          onChange={async (e) => {
-            const nuevo = e.target.checked;
-            setSi(nuevo);
-            setFallo(false);
-            try {
-              await api.ajustar({ avisarRetos: nuevo });
-            } catch {
-              setSi(!nuevo);
-              setFallo(true);
-            }
-          }}
-        />
-        Avisarme por correo de cada reto nuevo
-      </label>
-      {fallo ? <span role="alert">No se ha podido guardar.</span> : null}
-    </div>
   );
 }

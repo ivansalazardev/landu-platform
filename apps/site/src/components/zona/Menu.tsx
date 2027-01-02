@@ -53,7 +53,8 @@ export function Menu({
   inicio: string;
   principal: EntradaMenu[];
   resto?: EntradaMenu[];
-  cuenta: { titulo: string; persona?: string; salir: () => void };
+  /** `avisos`: pantalla en la que se eligen los correos. */
+  cuenta: { titulo: string; persona?: string; avisos?: string; salir: () => void };
   /** Antes de ir a otra página desde aquí, incluido el logotipo: para guardar lo que esté a medias. */
   alSalir?: (href: string, e: MouseEvent) => void;
 }) {
@@ -69,6 +70,8 @@ export function Menu({
       // Sirve para esta visita.
     }
   };
+  const { href, ir } = useContext(NavegacionCtx);
+  const { avisos } = cuenta;
   const accion = comprimido ? 'Expandir el menú' : 'Comprimir el menú';
 
   return (
@@ -147,6 +150,20 @@ export function Menu({
             <b>{cuenta.persona ?? cuenta.titulo}</b>
             {cuenta.persona ? <span>{cuenta.titulo}</span> : null}
           </p>
+          {avisos === undefined ? null : (
+            <a
+              href={href(avisos)}
+              onClick={(e) => {
+                if (!enEstaPestana(e)) return;
+                e.preventDefault();
+                yo.setAbierto(false);
+                ir(avisos);
+              }}
+            >
+              <Icono de="sobre" />
+              Qué correos recibo
+            </a>
+          )}
           <button
             type="button"
             onClick={() => {

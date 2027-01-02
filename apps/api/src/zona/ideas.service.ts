@@ -149,6 +149,7 @@ export class IdeasService {
             texto: 'Alguien de tu empresa ha propuesto una idea y espera una decisión.',
             ruta: 'ideas',
             unaVezAlDia: true,
+            tipo: 'ideas',
           },
         ]);
       return nueva.rows[0]!.id;
@@ -224,6 +225,7 @@ export class IdeasService {
         asunto,
         texto: `Idea «${i.titulo}».${i.pasos.at(-1)?.nota ? ' Dentro te contamos más.' : ''}`,
         ruta: `ideas/${i.id}`,
+        tipo: 'ideas',
       };
       await this.avisos.apuntar(c, [aviso]);
     }
@@ -254,7 +256,12 @@ export class IdeasService {
         texto,
       ]);
       const suya = i.autor.id !== null && i.autor.id === yo.personaId;
-      const aviso = { asunto: 'Te han escrito en una idea', texto: `Idea «${i.titulo}».`, ruta: `ideas/${id}` };
+      const aviso = {
+        asunto: 'Te han escrito en una idea',
+        texto: `Idea «${i.titulo}».`,
+        ruta: `ideas/${id}`,
+        tipo: 'mensajes' as const,
+      };
       if (!suya && i.autor.id) await this.avisos.apuntar(c, [{ ...aviso, para: { personaId: i.autor.id } }]);
       if (suya && yo.papel === 'equipo')
         await this.avisos.apuntar(c, [{ ...aviso, para: { empresaId: yo.empresaId } }]);

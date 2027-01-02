@@ -1,3 +1,4 @@
+import type { TipoAviso } from '@landu/contracts';
 import {
   admitePropuestas,
   cancelado,
@@ -31,6 +32,8 @@ export interface Aviso {
   ruta: string;
   /** No repetirlo si ya salió uno igual hace menos de un día. */
   unaVezAlDia?: boolean;
+  /** Si es de los que se pueden dejar de recibir. */
+  tipo?: TipoAviso;
 }
 
 const FECHA = new Intl.DateTimeFormat('es-ES', { dateStyle: 'long', timeZone: 'UTC' });
@@ -82,6 +85,7 @@ export const avisoDeLicitacion = (empresaId: string, l: Licitacion): Aviso => ({
     'Si ya no te interesa, quítala de tus guardadas y no te avisaremos más.',
   ].join('\n\n'),
   ruta: `licitaciones/${l.ruta}`,
+  tipo: 'licitaciones',
 });
 
 /** Los correos dicen qué ha pasado y dónde, sin repetir lo que se ha escrito: eso se lee dentro. */
@@ -104,6 +108,7 @@ export function avisosDeProyecto(antes: Proyecto | null, p: Proyecto, ahora: Dat
       asunto: 'Tienes un mensaje nuevo',
       texto: `Proyecto «${p.titulo}».`,
       ruta: `proyectos/${p.id}/mensajes`,
+      tipo: 'mensajes',
     });
   }
   if (antes && cancelado(p) && !cancelado(antes))
@@ -123,7 +128,8 @@ export function avisosDeReto(antes: RetoZona | null, r: RetoZona, ahora: Date, d
   const texto = `Reto «${r.titulo}».`;
   const ruta = `retos/${r.id}`;
   const lista: Aviso[] = [];
-  const pon = (para: Destino, asunto: string, mas = '') => lista.push({ para, asunto, texto: `${texto}${mas}`, ruta });
+  const pon = (para: Destino, asunto: string, mas = '', tipo?: TipoAviso) =>
+    lista.push({ para, asunto, texto: `${texto}${mas}`, ruta, tipo });
   const cliente = { empresaId: r.cliente.id };
 
   for (const t of tareasReto(r, ahora)) {
@@ -145,6 +151,7 @@ export function avisosDeReto(antes: RetoZona | null, r: RetoZona, ahora: Date, d
       { encajan: r.criterios, antes: llegaba, salvo: r.candidaturas.map((c) => c.proveedor.id) },
       'Hay un reto nuevo',
       plazo(r.proponerAntes),
+      'retos',
     );
   if (r.estado === 'abierto' && antes?.estado === 'elegido')
     pon(cliente, 'El acuerdo no ha salido adelante: puedes elegir otra propuesta');
@@ -176,8 +183,17 @@ export function avisosDeReto(antes: RetoZona | null, r: RetoZona, ahora: Date, d
         'No hemos pasado tu mensaje',
         m.de === 'cliente' ? ' Escríbelo sin datos que digan quién eres.' : ' Si hace falta, escríbelo de otra manera.',
       );
-    else if (proveedor) pon(m.de === 'cliente' ? { empresaId: proveedor } : cliente, 'Tienes un mensaje nuevo');
-    else pon(m.de === 'landu' ? cliente : 'landu', 'Tienes un mensaje nuevo');
+    else if (proveedor)
+      pon(m.de === 'cliente' ? { empresaId: proveedor } : cliente, 'Tienes un mensaje nuevo', '', 'mensajes');
+    else pon(m.de === 'landu' ? cliente : 'landu', 'Tienes un mensaje nuevo', '', 'mensajes');
   }
   return lista;
+}
+
+/** Lo que se le cuenta del reto a quien tuvo la idea, que no lo puede abrir. Que se empieza a buscar ya lo sabe. */
+export function novedadDeIdea(antes: RetoZona, r: RetoZona): string | null {
+  if (antes.estado === r.estado) return null;
+  if (r.estado === 'elegido') return 'Ya hay quien resuelva tu idea';
+  if (r.estado === 'cerrado') return 'La búsqueda para tu idea se ha cerrado';
+  return antes.estado === 'elegido' ? 'Se vuelve a buscar quien resuelva tu idea' : null;
 }
