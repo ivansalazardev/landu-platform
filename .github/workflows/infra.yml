@@ -35,6 +35,7 @@ jobs:
       - run: terraform validate -no-tests
       - run: terraform test
       - run: shellcheck -S warning -x -P servidor ./*.sh servidor/*.sh plataforma/*.sh tests/*.sh
+      - run: tests/enviar.sh
 
   servidor:
     name: Publicar, copiar y restaurar
