@@ -21,7 +21,8 @@ export function publica(p: { ruta: string; titulo: string; descripcion: string }
       siteName: 'Landu',
       locale: 'es_ES',
       type: 'website',
-      images: ['/portada.jpg'],
+      images: [{ url: '/compartir.jpg', width: 1200, height: 630, alt: 'Landu: IA, software y datos para tu empresa' }],
     },
+    twitter: { card: 'summary_large_image' },
   };
 }

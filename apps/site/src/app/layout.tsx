@@ -8,7 +8,7 @@ export const viewport: Viewport = { themeColor: '#06181c' };
 export const metadata: Metadata = {
   metadataBase: new URL(SITIO),
   title: {
-    default: 'Landu: especialistas para los retos de tu empresa',
+    default: 'Landu: proveedores de IA, software y datos para tu empresa',
     template: '%s · Landu',
   },
   description:

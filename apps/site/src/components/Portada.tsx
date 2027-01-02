@@ -25,10 +25,10 @@ export function Portada() {
         tabIndex={-1}
       />
       <div className="ancho">
-        <h1>Los mejores especialistas para tus retos más complejos</h1>
+        <h1>Los mejores especialistas en IA, software y datos para tus retos más complejos</h1>
         <p>
-          En inteligencia artificial, datos, software, ciberseguridad o lo que haga falta. Te presentamos a dos o tres
-          equipos, eliges y seguimos contigo cuando ya está en marcha.
+          Landu te presenta a dos o tres proveedores tecnológicos, también de ciberseguridad, sensores o lo que haga
+          falta. Tú eliges y seguimos contigo cuando ya está en marcha.
         </p>
         <div className="acciones">
           <a className="boton claro" href={RUTAS.calcular}>

@@ -88,6 +88,29 @@ for (const [nombre, ruta] of Object.entries(PUBLICAS)) {
   });
 }
 
+test('la portada dice qué es Landu y cómo se llama la web', async ({ page }) => {
+  await page.goto('/');
+  for (const texto of [await page.title(), await page.locator('h1').innerText()]) {
+    expect(texto).toMatch(/IA.*software.*datos/);
+  }
+  await expect(page.locator('main')).toContainText('Landu es un intermediario entre empresas');
+
+  const datos = JSON.parse(await page.locator('script[type="application/ld+json"]').innerText());
+  const web = datos['@graph'].find((d: { '@type': string }) => d['@type'] === 'WebSite');
+  expect(web).toMatchObject({ name: 'Landu', url: absoluta('/') });
+  const empresa = datos['@graph'].find((d: { '@type': string }) => d['@type'] === 'Organization');
+  for (const imagen of [empresa.logo, await meta(page, 'og:image')]) {
+    expect((await page.request.get(local(imagen))).status(), imagen).toBe(200);
+  }
+});
+
+test('los cuatro retos de ejemplo se leen sin JavaScript', async ({ page }) => {
+  await page.goto('/');
+  const soluciones = page.locator('.solucion');
+  await expect(soluciones).toHaveCount(4);
+  await expect(soluciones.filter({ visible: true })).toHaveCount(1);
+});
+
 test('títulos y descripciones no se repiten', async ({ page }) => {
   const vistos: string[] = [];
   for (const ruta of Object.values(PUBLICAS)) {

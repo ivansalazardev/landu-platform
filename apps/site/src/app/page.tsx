@@ -5,15 +5,32 @@ import { publica, SITIO } from '@/lib/seo';
 
 export const metadata = publica({
   ruta: '/',
-  titulo: 'Landu: especialistas para los retos de tu empresa',
+  titulo: 'Landu: proveedores de IA, software y datos para tu empresa',
   descripcion:
-    'Cuéntanos el reto de tu empresa. Te ayudamos a definirlo, te presentamos a dos o tres equipos y seguimos contigo cuando ya está en marcha.',
+    'Cuéntanos tu reto tecnológico. Te ayudamos a definirlo, te presentamos a dos o tres proveedores y seguimos contigo tras firmar. Sin coste para tu empresa.',
 });
+
+/** El nombre de la web en los buscadores sale de `WebSite`, y solo lo leen en la portada. */
+const LANDU = {
+  '@graph': [
+    { '@type': 'WebSite', '@id': `${SITIO}/#web`, name: 'Landu', url: `${SITIO}/`, inLanguage: 'es-ES' },
+    {
+      '@type': 'Organization',
+      '@id': `${SITIO}/#landu`,
+      name: 'Landu',
+      url: `${SITIO}/`,
+      logo: `${SITIO}/logo.png`,
+      description:
+        'Intermediario entre empresas con un reto tecnológico y los proveedores que pueden resolverlo, en toda España.',
+      areaServed: { '@type': 'Country', name: 'España' },
+    },
+  ],
+};
 
 export default function Page() {
   return (
     <Marco>
-      <DatosEstructurados datos={{ '@type': 'Organization', name: 'Landu', url: SITIO }} />
+      <DatosEstructurados datos={LANDU} />
       <Inicio />
     </Marco>
   );

@@ -218,8 +218,8 @@ p {
   padding-block: 48px;
 }
 .portada h1 {
-  max-width: 10em;
-  font-size: clamp(2.3rem, 4vw, 3.6rem);
+  max-width: 12em;
+  font-size: clamp(2.1rem, 3.8vw, 3.4rem);
 }
 .portada p {
   margin-top: 22px;
