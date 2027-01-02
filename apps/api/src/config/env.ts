@@ -8,7 +8,6 @@ export const EnvSchema = z.object({
   CORS_ORIGIN: z.string().default('http://localhost:3000'),
   DATABASE_URL: z.string().optional(),
   JWT_SECRET: z.string().min(16).default('landu-dev-jwt-secret-change-in-prod'),
-  ESCROW_PROVIDER: z.enum(['stripe_connect', 'mangopay']).default('stripe_connect'),
 });
 
 export type AppEnv = z.infer<typeof EnvSchema>;

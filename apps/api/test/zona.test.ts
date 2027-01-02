@@ -168,7 +168,7 @@ test('la zona privada contra PostgreSQL', async (t) => {
     assert.equal((await hace(cliente, { tipo: 'proponer', incidenciaId: e1, medida: 'x' })).estado, 400);
     assert.equal((await hace(cliente, { tipo: 'mensaje', texto: ' ' })).estado, 400);
 
-    // Dos aprobaciones a la vez autorizan un solo pago.
+    // Dos aprobaciones a la vez cuentan como una sola.
     const v = ((await cliente('GET', ruta)).cuerpo as ProyectoZona).proyecto.version;
     const dobles = await Promise.all([1, 2, 3].map(() => hace(cliente, { tipo: 'aprobar', entregaId: e1 }, v)));
     assert.deepEqual(dobles.map((r) => r.estado).sort(), [200, 409, 409]);
