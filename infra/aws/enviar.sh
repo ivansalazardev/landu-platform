@@ -59,7 +59,9 @@ umask 077
 mkdir -p "\$v"
 aws s3 cp --only-show-errors s3://$cubo/entregas/$version/guiones.tar.gz - | tar -C "\$v" -xz --no-same-owner
 aws s3 cp --only-show-errors s3://$cubo/entregas/$version/imagenes.tar.gz - | gunzip | docker load > /dev/null
-aws ssm get-parameter --name /plataformas/$maquina/ajustes --with-decryption --query Parameter.Value --output text > "\$v/ajustes"
+# Con «cat» en medio: Ubuntu no deja que «aws» escriba en un fichero que no ha abierto él, y quedaría vacío sin avisar.
+aws ssm get-parameter --name /plataformas/$maquina/ajustes --with-decryption --query Parameter.Value --output text | cat > "\$v/ajustes"
+grep -q '^DOMINIO=' "\$v/ajustes" || { echo 'No han llegado los ajustes.'; exit 1; }
 "\$v/publicar.sh"
 "\$v/instalar.sh"
 FIN
