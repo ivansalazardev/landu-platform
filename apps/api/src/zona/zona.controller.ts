@@ -16,6 +16,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import {
+  AceptarCondicionesSchema,
   AccionRetoSchema,
   AjustesSchema,
   AltaAccesoSchema,
@@ -130,6 +131,19 @@ export class ZonaController {
   ): Promise<void> {
     await this.zona.salir(sesionDe(cookies));
     res.header('Set-Cookie', this.cookie('', 0));
+  }
+
+  /** Lo único que se puede ver y hacer, además de salir, antes de aceptarlas. */
+  @Get('condiciones')
+  @Header('Cache-Control', 'no-store')
+  async condiciones(@Headers('cookie') cookies: string | undefined) {
+    return this.zona.condiciones(sesionDe(cookies));
+  }
+
+  @Post('condiciones')
+  @HttpCode(204)
+  async aceptarCondiciones(@Headers('cookie') cookies: string | undefined, @Body() cuerpo: unknown): Promise<void> {
+    await this.zona.aceptarCondiciones(sesionDe(cookies), leer(AceptarCondicionesSchema, cuerpo).version);
   }
 
   @Get('inicio')

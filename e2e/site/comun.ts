@@ -67,8 +67,18 @@ export async function entrarEnZona(
   const page = await (await browser.newContext({ reducedMotion: 'reduce' })).newPage();
   await page.goto(`/entrar#${enlace}`);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await aceptarSiHaceFalta(page);
   await expect(page.getByRole('heading', { name: `Hola, ${persona.split(' ')[0]}` })).toBeVisible();
   return page;
+}
+
+/** La primera persona de cada empresa acepta las condiciones; las demás entran directamente. */
+export async function aceptarSiHaceFalta(page: Page): Promise<void> {
+  const condiciones = page.getByRole('heading', { name: 'Antes de empezar' });
+  await expect(condiciones.or(page.getByRole('heading', { name: /^Hola, / }))).toBeVisible();
+  if (!(await condiciones.isVisible())) return;
+  await page.getByRole('checkbox', { name: /acepto las condiciones/ }).check();
+  await page.getByRole('button', { name: 'Aceptar y entrar' }).click();
 }
 
 export async function mesaDeLandu(browser: Browser, sesion: string): Promise<Page> {

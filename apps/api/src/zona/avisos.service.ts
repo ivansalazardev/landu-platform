@@ -210,7 +210,10 @@ export class AvisosService {
         nombre,
         titulo: a.asunto,
         parrafos,
-        boton: { texto: BOTON[a.ruta.split('/')[0]!] ?? 'Abrir Landu', url: `${this.web}/zona/${a.ruta}` },
+        // Con `/` delante, la página está fuera de la zona.
+        boton: a.ruta.startsWith('/')
+          ? { texto: 'Leer las condiciones', url: `${this.web}${a.ruta}` }
+          : { texto: BOTON[a.ruta.split('/')[0]!] ?? 'Abrir Landu', url: `${this.web}/zona/${a.ruta}` },
       },
       this.web,
     );

@@ -253,6 +253,26 @@ export interface Yo {
   /** Lo que ha contado un cliente de su empresa. `null` si falta por rellenar. */
   datos: DatosEmpresa | null;
 }
+/**
+ * Versión de las condiciones de uso: el día que figura en la página. Al cambiarla, cada empresa tiene que volver a
+ * aceptarlas para seguir en su zona, así que antes hay que avisar con el plazo que prometen. La anterior se conserva
+ * en `apps/site/src/components/condiciones`.
+ */
+export const CONDICIONES_VERSION = '2027-01-02';
+/** La versión que tenía delante quien acepta: si ya es otra, no vale. */
+export const AceptarCondicionesSchema = z.object({ version: z.string().max(10) });
+/** Lo que contesta el servicio a todo lo demás hasta que la empresa acepta las condiciones. */
+export const FALTAN_CONDICIONES = 428;
+export interface CondicionesZona {
+  version: string;
+  aceptadas: boolean;
+  empresa: string;
+  parte: Parte;
+  persona: string;
+  /** Solo un responsable acepta por la empresa. */
+  puede: boolean;
+}
+
 export interface InicioZona {
   yo: Yo;
   tareas: Tarea[];

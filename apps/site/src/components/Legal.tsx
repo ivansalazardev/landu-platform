@@ -5,17 +5,25 @@ import { DatosEstructurados } from './DatosEstructurados';
 import { Marco } from './Marco';
 
 /** Una página de texto legal: qué es, de qué fecha y el contenido. */
-export function Legal({ titulo, entrada, children }: { titulo: string; entrada: string; children: ReactNode }) {
+export function Legal({
+  titulo,
+  entrada,
+  fecha = LEGALES_AL_DIA,
+  children,
+}: {
+  titulo: string;
+  entrada: string;
+  fecha?: string;
+  children: ReactNode;
+}) {
   return (
     <Marco>
-      <DatosEstructurados
-        datos={{ '@type': 'WebPage', name: titulo, description: entrada, dateModified: LEGALES_AL_DIA }}
-      />
+      <DatosEstructurados datos={{ '@type': 'WebPage', name: titulo, description: entrada, dateModified: fecha }} />
       <article className="legal ancho">
         <h1>{titulo}</h1>
         <p className="entrada">{entrada}</p>
         <p className="legal-fecha">
-          Última actualización: <time dateTime={LEGALES_AL_DIA}>{fechaLarga(LEGALES_AL_DIA)}</time>
+          Última actualización: <time dateTime={fecha}>{fechaLarga(fecha)}</time>
         </p>
         {children}
       </article>
