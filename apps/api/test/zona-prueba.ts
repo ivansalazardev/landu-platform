@@ -10,6 +10,7 @@ import { RetosConfigSchema } from '../src/retos/config';
 import type { Aviso } from '../src/retos/correo';
 import { ArchivosService } from '../src/zona/archivos.service';
 import { AvisosService } from '../src/zona/avisos.service';
+import { RegistroService } from '../src/zona/registro.service';
 import { BorradoService } from '../src/zona/borrado.service';
 import { GuardadasService } from '../src/zona/guardadas.service';
 
@@ -74,6 +75,7 @@ export async function abrirZona(url: string, nombre: string, variables: Record<s
   };
   return {
     db,
+    registro: app.get(RegistroService),
     guardadas: app.get(GuardadasService),
     archivos: app.get(ArchivosService),
     borrado: app.get(BorradoService),
@@ -81,6 +83,16 @@ export async function abrirZona(url: string, nombre: string, variables: Record<s
     deLandu: { authorization: `Bearer ${sesion}` },
     pide,
     landu,
+    entrarCon,
+    enlaceDe: (a: Aviso) => /entrar#([\w-]{43})/.exec(a.texto)![1]!,
+    /** La última carta que ha llegado a ese correo. Vacía el buzón. */
+    async carta(correo: string) {
+      await avisos.terminar();
+      return buzon
+        .splice(0)
+        .filter((a) => a.para === correo)
+        .at(-1);
+    },
     /** Los correos enviados desde la última vez, enteros. */
     async cartas() {
       await avisos.terminar();

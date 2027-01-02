@@ -66,6 +66,8 @@ export class RetosZonaService {
     return {
       retos: todos.flatMap((r) => this.ver(yo, r) ?? []).map((r) => resumirReto(r, yo.parte, ahora)),
       tareasRetos: todos.flatMap((r) => tareasReto(r, ahora)).filter((t) => t.empresaId === yo.empresaId),
+      // Cuántos hay en total, encajen o no: contar los suyos dejaría averiguar qué piden cambiando el perfil.
+      retosEnEspera: yo.enRevision && yo.parte === 'proveedor' ? todos.length : 0,
     };
   }
 
@@ -104,7 +106,8 @@ export class RetosZonaService {
   }
 
   private ver(yo: Yo, r: RetoZona): RetoZona | null {
-    if (yo.parte === 'proveedor') return vistaProveedor(r, yo.empresaId, yo.perfil);
+    // Lo que cuenta un cliente no llega a nadie que Landu no haya admitido.
+    if (yo.parte === 'proveedor') return yo.enRevision ? null : vistaProveedor(r, yo.empresaId, yo.perfil);
     return r.cliente.id === yo.empresaId ? vistaCliente(r) : null;
   }
 
@@ -254,6 +257,8 @@ export class RetosZonaService {
           }
         }
       }
+      // Abrirle un reto es haberla mirado.
+      await c.query('UPDATE empresas SET por_revisar = FALSE WHERE id = $1', [cliente.id]);
       const nuevo = await this.repo.insertar(c, a, cliente.id, invitados);
       await this.avisos.apuntar(c, avisosDeReto(null, (await this.repo.uno(nuevo, c))!, new Date()));
       return nuevo;
@@ -310,10 +315,10 @@ export class RetosZonaService {
   }
 
   private async empresa(c: Conexion, id: string, parte: Parte): Promise<EmpresaRef> {
-    const { rows } = await c.query<EmpresaRef>('SELECT id, nombre FROM empresas WHERE id = $1 AND parte = $2', [
-      id,
-      parte,
-    ]);
+    const { rows } = await c.query<EmpresaRef>(
+      "SELECT id, nombre FROM empresas WHERE id = $1 AND parte = $2 AND NOT (por_revisar AND parte = 'proveedor')",
+      [id, parte],
+    );
     if (!rows[0]) throw new BadRequestException('Esa empresa no está dada de alta.');
     return rows[0];
   }

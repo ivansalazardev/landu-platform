@@ -22,6 +22,19 @@ const perfil: PerfilProveedor = {
   casos: [],
 };
 const datos = { sector: 'industria', provincia: 'Bizkaia' };
+test('a quien Landu aún no ha admitido no se le pide que invite', () => {
+  const pasos = (enRevision: boolean) =>
+    primerosPasos({ ...cliente, datos, enRevision }, { retos: 0, hayEquipo: false, oportunidades: 0 }).map(
+      (p) => p.que,
+    );
+  assert.deepEqual(
+    [pasos(false), pasos(true)],
+    [
+      ['empresa', 'reto', 'equipo'],
+      ['empresa', 'reto'],
+    ],
+  );
+});
 const NADA = { retos: 0, hayEquipo: false, oportunidades: 0 };
 
 test('la bienvenida pregunta solo lo que falta y acaba en algo que se puede hacer', () => {

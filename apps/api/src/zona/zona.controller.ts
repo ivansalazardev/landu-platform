@@ -41,6 +41,7 @@ import {
   NuevaIdeaSchema,
   DatosEmpresaSchema,
   PerfilSchema,
+  RegistroSchema,
   NuevaPersonaSchema,
   PeticionIdeaSchema,
   SolicitudAltaSchema,
@@ -57,6 +58,7 @@ import { AvisosService } from './avisos.service';
 import { GuardadasService } from './guardadas.service';
 import { IdeasService } from './ideas.service';
 import { PersonasService } from './personas.service';
+import { RegistroService } from './registro.service';
 import { RetosZonaService } from './retos-zona.service';
 import { SESION_MS, ZonaService } from './zona.service';
 
@@ -95,6 +97,7 @@ export class ZonaController {
     @Inject(PersonasService) private readonly personas: PersonasService,
     @Inject(ConexionService) private readonly conexion: ConexionService,
     @Inject(GuardadasService) private readonly guardadas: GuardadasService,
+    @Inject(RegistroService) private readonly altaPropia: RegistroService,
     @Inject(COOKIE_SEGURA) private readonly segura: boolean,
   ) {}
 
@@ -121,6 +124,19 @@ export class ZonaController {
     if (!this.avisos.hayCorreo) throw new ServiceUnavailableException();
     await this.personas.admitir(correo);
     await this.avisos.mandarEnlace({ correo });
+    await this.altaPropia.repetir(correo);
+  }
+
+  /** Para que la web ofrezca registrarse solo cuando se puede. */
+  @Get('registro/abierto')
+  registroAbierto() {
+    return { abierto: this.altaPropia.abierto };
+  }
+
+  @Post('registro')
+  @HttpCode(204)
+  async registrar(@Body() cuerpo: unknown): Promise<void> {
+    await this.altaPropia.pedir(leer(RegistroSchema, cuerpo));
   }
 
   @Post('salir')

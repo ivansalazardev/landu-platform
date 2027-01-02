@@ -39,6 +39,7 @@ export class PersonasService {
    */
   async invitar(yo: Yo, { nombre, correo, papel }: NuevaPersona): Promise<PersonasZona> {
     this.soloCliente(yo);
+    this.revisada(yo);
     const { rows } = await this.db.pool.query<{ id: string }>(
       `INSERT INTO personas (empresa_id, nombre, correo, papel, origen) VALUES ($1, $2, $3, $4, 'empresa')
        ON CONFLICT (empresa_id, lower(correo)) DO UPDATE
@@ -91,6 +92,7 @@ export class PersonasService {
 
   /** Solo el dominio del correo de quien lo activa: nadie abre la puerta a los de otra empresa. */
   async compartirDominio(yo: Yo, activo: boolean): Promise<PersonasZona> {
+    this.revisada(yo);
     const { dominioPosible } = await this.lista(yo);
     if (activo && !dominioPosible)
       throw new ConflictException('Hace falta entrar con un correo de vuestra empresa, no con uno personal.');
@@ -121,6 +123,15 @@ export class PersonasService {
        ON CONFLICT DO NOTHING`,
       [dominio, nombreDeCorreo(correo), correo],
     );
+  }
+
+  /**
+   * Quien se registra solo elige el nombre de su empresa. Sin que nadie lo mire, no sale en correos a otros ni se queda
+   * con el dominio de una empresa que quizá no lleva.
+   */
+  private revisada(yo: Yo): void {
+    if (yo.enRevision)
+      throw new ConflictException('Estamos revisando tu cuenta. En cuanto acabemos podrás invitar a tu equipo.');
   }
 
   private soloCliente(yo: Yo): void {

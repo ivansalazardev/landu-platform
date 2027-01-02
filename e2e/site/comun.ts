@@ -97,3 +97,16 @@ export async function mesaDeLandu(browser: Browser, sesion: string): Promise<Pag
   await mesa.goto('/panel/plataforma');
   return mesa;
 }
+
+/** El enlace que ha llegado al buzón de esa persona. */
+export async function enlaceDe(correo: string): Promise<string> {
+  let enlace = '';
+  await expect
+    .poll(async () => {
+      const carta = await (await fetch(`http://127.0.0.1:3205/?para=${encodeURIComponent(correo)}`)).text();
+      enlace = /entrar#([\w-]{43})/.exec(carta)?.[1] ?? '';
+      return enlace;
+    })
+    .not.toBe('');
+  return enlace;
+}

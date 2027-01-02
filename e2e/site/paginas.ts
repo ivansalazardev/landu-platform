@@ -24,5 +24,7 @@ export const PRIVADAS: Record<string, string> = {
   '/condiciones-aceptadas/[dia]': '/condiciones-aceptadas/2027-01-02',
   '/entrar': '/entrar',
   '/conectar': '/conectar',
+  // Mientras el registro esté cerrado. Al abrirlo, decidir si pasa a las públicas.
+  '/registro': '/registro',
   '/zona/[[...ruta]]': '/zona/retos',
 };

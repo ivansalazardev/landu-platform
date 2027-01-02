@@ -18,6 +18,7 @@ import type {
   RespuestaAsistente,
   TextoLeido,
   RetoAbierto,
+  Registro,
   SolicitudAlta,
   SolicitudConexion,
 } from '@landu/contracts';
@@ -194,4 +195,11 @@ export const zonaApi: ZonaApi = {
   guardar: (ruta, si) => pedir(si ? 'PUT' : 'DELETE', `/licitaciones/${encodeURIComponent(ruta)}`),
 };
 
+/** Si cualquiera puede registrarse. Ante la duda, no. */
+export const registroAbierto = (): Promise<boolean> =>
+  pedir<{ abierto: boolean }>('GET', '/registro/abierto').then(
+    (r) => r.abierto,
+    () => false,
+  );
+export const registrarse = (r: Registro) => pedir<void>('POST', '/registro', r);
 export const pedirAlta = (s: SolicitudAlta) => pedir<unknown>('POST', '/altas', s, '');

@@ -54,6 +54,7 @@ services:
       AVISOS_DE: ${AVISOS_DE:-}
       AVISOS_PARA: ${AVISOS_PARA:-}
       LICITACIONES_CARGA: ${LICITACIONES_CARGA:-true}
+      REGISTRO_ABIERTO: ${REGISTRO_ABIERTO:-false}
       # Las tres se encienden juntas, con la variable ARCHIVOS. Las credenciales de AWS duran una hora y las renueva
       # credenciales.sh: el servicio las vuelve a pedir solo.
       ARCHIVOS_CUBO: ${ARCHIVOS_CUBO:-}

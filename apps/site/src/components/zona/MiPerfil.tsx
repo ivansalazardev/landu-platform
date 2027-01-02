@@ -19,8 +19,8 @@ export function MiPerfil({
   perfil: PerfilProveedor | null;
   api: ZonaApi;
   alGuardar: () => Promise<unknown>;
-  /** Cuántos retos abiertos le encajan. */
-  retos: number;
+  /** Cuántos retos abiertos le encajan. `null` si aún no puede verlos. */
+  retos: number | null;
 }) {
   const [p, setP] = useState(() => {
     if (!perfil) return PERFIL_VACIO;
@@ -148,7 +148,7 @@ const FICHA = [
   ['trabajo', 'Cómo trabajas', 'manos'],
 ] as const satisfies [keyof typeof PERFIL, string, NombreIcono][];
 
-function Ver({ perfil: p, retos, cambiar }: { perfil: PerfilProveedor; retos: number; cambiar: () => void }) {
+function Ver({ perfil: p, retos, cambiar }: { perfil: PerfilProveedor; retos: number | null; cambiar: () => void }) {
   const ficha: [string, string, NombreIcono][] = [
     ...FICHA.map(([k, nombre, icono]): [string, string, NombreIcono] => [
       nombre,
@@ -204,10 +204,12 @@ function Ver({ perfil: p, retos, cambiar }: { perfil: PerfilProveedor; retos: nu
           Añadir un caso: es lo primero que mira un cliente
         </button>
       )}
-      <Ir a="retos" className="llevar">
-        <Icono de="brujula" />
-        {cuantos(retos, 'reto abierto', 'retos abiertos')} para ti
-      </Ir>
+      {retos === null ? null : (
+        <Ir a="retos" className="llevar">
+          <Icono de="brujula" />
+          {cuantos(retos, 'reto abierto', 'retos abiertos')} para ti
+        </Ir>
+      )}
     </section>
   );
 }

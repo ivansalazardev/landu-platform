@@ -5,7 +5,7 @@ import { cuantos, fecha, SITUACION } from '@/lib/zona-textos';
 import { Titular } from './Ayuda';
 import { Interruptor } from './Avisos';
 import { Ir } from './contexto';
-import { Marca, Vacio } from './Piezas';
+import { Icono, Marca, Vacio } from './Piezas';
 
 /** Las que todavía piden algo a quien mira o están en juego. */
 export const SITUACION_VIVA: ResumenReto['situacion'][] = [
@@ -75,6 +75,15 @@ export function Retos({ datos, api, alCambiar }: { datos: InicioZona; api: ZonaA
       </>
     );
   }
+  if (datos.yo.enRevision)
+    return (
+      <>
+        <Titular ayuda="Una persona de Landu revisa a cada proveedor antes de enseñarle lo que cuentan las empresas.">
+          Retos
+        </Titular>
+        <EnRevision datos={datos} />
+      </>
+    );
   const abiertos = en('invitado', 'disponible');
   const tuyos = en('devuelta', 'en_evaluacion', 'presentada');
   const anteriores = en('elegido', 'no_elegido', 'descartada', 'rechazado', 'cerrado', 'no_presentada');
@@ -121,5 +130,33 @@ export function Retos({ datos, api, alCambiar }: { datos: InicioZona; api: ZonaA
         </section>
       ) : null}
     </>
+  );
+}
+
+/** Lo que ve un proveedor mientras Landu lo revisa: que va en marcha, qué hay esperándole y qué puede hacer ya. */
+export function EnRevision({ datos }: { datos: InicioZona }) {
+  const { yo, retosEnEspera: n } = datos;
+  const falta = !yo.perfil?.casos.length;
+  return (
+    <section aria-label="Tu cuenta está en revisión" className="en-revision">
+      <Icono de="candado" />
+      <div>
+        <b>
+          {n
+            ? `${cuantos(n, 'reto abierto', 'retos abiertos')}, en cuanto te revisemos`
+            : 'Estamos revisando tu cuenta'}
+        </b>
+        <p>Te avisamos por correo. {falta ? 'Con tu perfil completo es más fácil que encajes.' : ''}</p>
+      </div>
+      {falta ? (
+        <Ir a="perfil" className="boton">
+          {yo.perfil ? 'Contar un caso resuelto' : 'Completar mi perfil'}
+        </Ir>
+      ) : (
+        <Ir a="licitaciones" className="boton">
+          Ver licitaciones
+        </Ir>
+      )}
+    </section>
   );
 }

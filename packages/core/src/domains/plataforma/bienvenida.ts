@@ -6,6 +6,8 @@ interface Quien {
   parte: Parte;
   papel: Papel;
   perfil: PerfilProveedor | null;
+  /** Landu aún no la ha admitido: no puede invitar a nadie. */
+  enRevision?: boolean;
   /** Lo que un cliente ha contado de su empresa. */
   datos: { sector: string; provincia: string } | null;
 }
@@ -48,7 +50,7 @@ export function primerosPasos(q: Quien, h: Hechos): PrimerPaso[] {
       ? [
           { que: 'empresa', hecho: conDatos(q.datos) },
           { que: 'reto', hecho: h.retos > 0 },
-          { que: 'equipo', hecho: h.hayEquipo },
+          ...(q.enRevision ? [] : [{ que: 'equipo' as const, hecho: h.hayEquipo }]),
         ]
       : [
           { que: 'perfil', hecho: Boolean(q.perfil?.habilidades.length) },

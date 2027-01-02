@@ -76,6 +76,8 @@ export default defineConfig({
         // Quien hace de Claude en las pruebas.
         CONEXION_ORIGENES: 'http://127.0.0.1:3206',
         SMTP_URL: 'smtp://127.0.0.1:3204',
+        // Apagado en producción. Las pruebas de la web lo ven cerrado; `registro.spec.ts`, abierto.
+        REGISTRO_ABIERTO: 'true',
         ARCHIVOS_DIR: join(tmpdir(), 'landu-archivos-navegador'),
         ANTIVIRUS_URL: 'tcp://127.0.0.1:3208',
         AVISOS_DE: 'landu@landu.example',

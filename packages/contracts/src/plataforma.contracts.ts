@@ -90,6 +90,14 @@ export const PedirEnlaceSchema = z.object({ correo: Correo });
 /** Los correos que cada persona puede dejar de recibir. Los demás tienen un plazo o piden una decisión. */
 export const TIPOS_AVISO = ['retos', 'mensajes', 'ideas', 'licitaciones'] as const;
 export type TipoAviso = (typeof TIPOS_AVISO)[number];
+/** Quien se da de alta solo. Lo demás se le pregunta al entrar. */
+export const RegistroSchema = z.object({
+  parte: z.enum(['cliente', 'proveedor'], 'Elige qué necesitas.'),
+  empresa: z.string().trim().min(2, 'Escribe el nombre de tu empresa.').max(160),
+  persona: z.string().trim().min(2, 'Escribe tu nombre.').max(120),
+  correo: Correo,
+});
+export type Registro = z.infer<typeof RegistroSchema>;
 export const AjustesSchema = z.object({
   avisos: z.partialRecord(z.enum(TIPOS_AVISO), z.boolean()).optional(),
   /** Como lo mandaba la web anterior, por si alguien la tiene abierta. */
@@ -262,6 +270,8 @@ export interface Yo {
   perfil: PerfilProveedor | null;
   /** Lo que ha contado un cliente de su empresa. `null` si falta por rellenar. */
   datos: DatosEmpresa | null;
+  /** Se ha registrado sola y Landu aún no la ha admitido: un proveedor no ve retos; un cliente no invita a nadie. */
+  enRevision: boolean;
 }
 /**
  * Versión de las condiciones de uso: el día que figura en la página. Al cambiarla, cada empresa tiene que volver a
@@ -304,6 +314,8 @@ export interface InicioZona {
   conexion: string | null;
   /** Si es la primera vez que entra y hay que darle la bienvenida. */
   bienvenida: boolean;
+  /** Cuántos retos hay abiertos, para el proveedor que Landu aún no ha admitido. Nada más de ellos. */
+  retosEnEspera: number;
   /** Lo que le queda por hacer para empezar. Vacío si ya está o si ha quitado la guía. */
   primerosPasos: PrimerPaso[];
 }
@@ -353,6 +365,9 @@ export interface PlataformaPanel {
   solicitudes: (Pick<SolicitudAlta, 'empresa' | 'persona' | 'correo' | 'web' | 'especialidad'> & {
     id: string;
     perfil: PerfilProveedor | null;
+    parte: Parte;
+    /** Se ha registrado sola: ya entra, con límites. */
+    registrada: boolean;
     recibidaAt: string;
   })[];
   /** Si hay correo configurado: si no, los enlaces hay que copiarlos a mano. */
