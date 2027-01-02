@@ -142,7 +142,8 @@ Resources:
                 Action: s3:PutObject
                 Resource: !Sub ${Estado.Arn}/planes/*
 
-  # Crea y cambia, solo lo que usa este montaje. En GitHub, el entorno «aws» tiene que exigir una aprobación.
+  # Crea y cambia, solo lo que usa este montaje. En GitHub, el entorno «aws-infraestructura» tiene que
+  # exigir una aprobación.
   Cambios:
     Type: AWS::IAM::Role
     Properties:
@@ -157,9 +158,9 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
-                token.actions.githubusercontent.com:sub: !Sub repo:${Repositorio}:environment:aws
+                token.actions.githubusercontent.com:sub: !Sub repo:${Repositorio}:environment:aws-infraestructura
       Policies:
-        - PolicyName: montar-y-publicar
+        - PolicyName: montar
           PolicyDocument:
             Version: '2012-10-17'
             Statement:
@@ -184,8 +185,6 @@ Resources:
                   - budgets:ListTagsForResource
                   - budgets:TagResource
                   - budgets:UntagResource
-                  - ssm:GetCommandInvocation
-                  - ssm:DescribeInstanceInformation
                 Resource: '*'
               - Effect: Allow
                 Action: sns:*
@@ -203,35 +202,18 @@ Resources:
                   - s3:TagResource
                   - s3:UntagResource
                 Resource: arn:aws:s3:::plataformas-*
-              # De lo de dentro, solo el estado y dejar entregas. Pero con aprobación da órdenes a la máquina, que sí tiene
-              # los datos: esa aprobación es lo que los protege.
+              # De lo de dentro, solo el estado.
               - Effect: Allow
                 Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
                 Resource: !Sub ${Estado.Arn}/*
-              - Effect: Allow
-                Action: s3:PutObject
-                Resource: arn:aws:s3:::plataformas-*-copias-*/entregas/*
               # Ni con aprobación.
               - Effect: Deny
                 Action: [s3:DeleteBucket, s3:DeleteObjectVersion]
                 Resource: [arn:aws:s3:::plataformas-*, arn:aws:s3:::plataformas-*/*]
-              # Publicar: dar la orden a la máquina y dejarle los ajustes.
+              # La dirección de la última imagen de Ubuntu. Es pública.
               - Effect: Allow
-                Action: ssm:SendCommand
-                Resource:
-                  - arn:aws:ssm:eu-south-2::document/AWS-RunShellScript
-                  - !Sub arn:aws:ec2:eu-south-2:${AWS::AccountId}:instance/*
-              - Effect: Allow
-                Action: [ssm:PutParameter, ssm:GetParameter]
-                Resource:
-                  - !Sub arn:aws:ssm:eu-south-2:${AWS::AccountId}:parameter/plataformas/*
-                  - arn:aws:ssm:eu-south-2::parameter/aws/service/*
-              - Effect: Allow
-                Action: [kms:Encrypt, kms:GenerateDataKey]
-                Resource: '*'
-                Condition:
-                  StringEquals:
-                    kms:ViaService: ssm.eu-south-2.amazonaws.com
+                Action: ssm:GetParameter
+                Resource: arn:aws:ssm:eu-south-2::parameter/aws/service/*
               - Sid: SoloConLimite
                 Effect: Allow
                 Action:
@@ -271,6 +253,50 @@ Resources:
                 Condition:
                   StringEquals:
                     iam:PassedToService: [ec2.amazonaws.com, dlm.amazonaws.com]
+
+  # Publica la web, sin aprobación: lleva una versión a la máquina y le da la orden. No crea, cambia ni borra nada de la
+  # cuenta. Pero lo que llega a main acaba funcionando en la máquina, que tiene los datos: lo que los protege es quién
+  # puede llegar a main. En GitHub, el entorno «aws» tiene que admitir solo main.
+  Publicar:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: plataformas-publicar
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: sts:AssumeRoleWithWebIdentity
+            Principal:
+              Federated: !Ref GitHub
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub repo:${Repositorio}:environment:aws
+      Policies:
+        - PolicyName: publicar
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [ec2:DescribeInstances, ssm:DescribeInstanceInformation, ssm:GetCommandInvocation]
+                Resource: '*'
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: arn:aws:s3:::plataformas-*-copias-*/entregas/*
+              - Effect: Allow
+                Action: ssm:SendCommand
+                Resource:
+                  - arn:aws:ssm:eu-south-2::document/AWS-RunShellScript
+                  - !Sub arn:aws:ec2:eu-south-2:${AWS::AccountId}:instance/*
+              - Effect: Allow
+                Action: ssm:PutParameter
+                Resource: !Sub arn:aws:ssm:eu-south-2:${AWS::AccountId}:parameter/plataformas/*/ajustes
+              - Effect: Allow
+                Action: [kms:Encrypt, kms:GenerateDataKey]
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    kms:ViaService: ssm.eu-south-2.amazonaws.com
 
 Outputs:
   Cuenta:

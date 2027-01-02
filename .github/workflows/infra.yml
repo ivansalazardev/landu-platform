@@ -10,6 +10,7 @@ on:
         'pnpm-lock.yaml',
         '.github/workflows/infra.yml',
         '.github/workflows/aws.yml',
+        '.github/workflows/publicar.yml',
       ]
 
 permissions:
