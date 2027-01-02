@@ -143,7 +143,15 @@ test('al año de cerrarse un reto se borran las propuestas no elegidas', { skip:
     const cancelar = { version: 0, accion: { tipo: 'cancelar', motivo: 'Sin equipo libre' } };
     assert.equal((await uno('POST', `/proyectos/${reto.proyectoId}/acciones`, cancelar)).estado, 200);
     assert.equal(await cerrado(elegido.id), false);
+    // Aunque la versión anterior del servicio dejara una fecha vieja, cuenta desde que se elige.
+    await pasa(elegido.id, '3 years');
     await elegido.hace(ana, elegir);
+    await z.borrado.alDia();
+    assert.equal(await z.cuantos('candidaturas'), 6);
+    // Y si no dejó ninguna, desde hoy.
+    await z.sql('UPDATE retos SET cerrado_at = NULL WHERE id = $1', [sinElegir.id]);
+    await z.borrado.alDia();
+    assert.equal(await cerrado(sinElegir.id), true);
 
     await pasa(elegido.id, '11 months 20 days');
     await pasa(sinElegir.id, '11 months 20 days');
@@ -193,17 +201,37 @@ test('lo demás se borra a su plazo, y lo que sigue en uso se queda', { skip: !u
           [empresa, correo, origen, hace],
         )
       )[0]!.id;
-    const enlace = (de: string, caduca: string) =>
+    const enlace = (de: string, caduca: string, usado = false) =>
       z.sql(
-        `INSERT INTO accesos (enlace_hash, empresa_id, persona, caduca_at, persona_id)
-         VALUES ($1, $2, 'Luis', now() + $3::interval, $4)`,
-        [Buffer.from(randomUUID()), empresa, caduca, de],
+        `INSERT INTO accesos (enlace_hash, empresa_id, persona, caduca_at, persona_id, usado_at)
+         VALUES ($1, $2, 'Luis', now() + $3::interval, $4, CASE WHEN $5 THEN now() - interval '1 year' END)`,
+        [Buffer.from(randomUUID()), empresa, caduca, de, usado],
       );
+    const esperando = await persona('esperando@nora.example', '31 days');
+    await z.sql("INSERT INTO avisos (persona_id, da_acceso, asunto, texto, ruta) VALUES ($1, TRUE, 'enlace', '', '')", [
+      esperando,
+    ]);
+    const invitado = await persona('invitado@nora.example', '31 days', 'empresa');
+    await enlace(invitado, '-1 hour');
+    await enlace(invitado, '-1 year', true);
     const nunca = await persona('nunca@nora.example', '31 days');
     await enlace(nunca, '-1 day');
     await enlace(await persona('otra-vez@nora.example', '31 days'), '1 day');
     await persona('reciente@nora.example', '29 days');
-    await persona('invitado@nora.example', '31 days', 'empresa');
+
+    const conexion = (
+      await z.sql<{ id: string }>(
+        "INSERT INTO conexiones (persona_id, cliente_id, nombre) VALUES ($1, 'x', 'Claude') RETURNING id",
+        [invitado],
+      )
+    )[0]!.id;
+    for (const caduca of ['-1 hour', '1 hour']) {
+      const clave = () => Buffer.from(randomUUID());
+      const vence = `now() + interval '${caduca}'`;
+      await z.sql(`INSERT INTO conexion_solicitudes VALUES ($1, '{}', ${vence})`, [clave()]);
+      await z.sql(`INSERT INTO conexion_codigos VALUES ($1, $2, '{}', ${vence})`, [clave(), conexion]);
+      await z.sql(`INSERT INTO conexion_llaves VALUES ($1, $2, 'acceso', ${vence})`, [clave(), conexion]);
+    }
 
     await z.sql(
       `INSERT INTO avisos (da_acceso, asunto, texto, ruta, creado_at, enviado_at)
@@ -223,6 +251,7 @@ test('lo demás se borra a su plazo, y lo que sigue en uso se queda', { skip: !u
     ]);
     assert.deepEqual(await lista('SELECT correo AS v FROM personas ORDER BY 1'), [
       'ana@nora.example',
+      'esperando@nora.example',
       'invitado@nora.example',
       'otra-vez@nora.example',
       'reciente@nora.example',
@@ -230,7 +259,9 @@ test('lo demás se borra a su plazo, y lo que sigue en uso se queda', { skip: !u
     assert.equal(await z.cuantos("avisos WHERE asunto = 'viejo'"), 0);
     assert.equal(await z.cuantos("avisos WHERE asunto = 'reciente'"), 1);
     assert.equal(await z.cuantos('sesiones WHERE caduca_at < now()'), 0);
-    assert.equal(await z.cuantos("accesos WHERE persona = 'Luis'"), 1, 'el enlace que aún vale se queda');
+    assert.equal(await z.cuantos("accesos WHERE persona = 'Luis' AND usado_at IS NULL"), 1, 'el que aún vale se queda');
+    assert.equal(await z.cuantos("accesos WHERE persona = 'Luis' AND usado_at IS NOT NULL"), 1, 'y el usado, también');
+    for (const t of ['solicitudes', 'codigos', 'llaves']) assert.equal(await z.cuantos(`conexion_${t}`), 1, t);
     assert.equal((await ana('GET', '/inicio')).estado, 200, 'quien está dentro sigue dentro');
   } finally {
     await z.cerrar();

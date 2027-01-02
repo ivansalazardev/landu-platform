@@ -210,7 +210,10 @@ export default async function Page() {
         titulo="Cuánto tiempo los guardamos"
         columnas={['Datos', 'Plazo']}
         filas={[
-          ['Retos de la web que no siguen adelante', '12 meses desde el último contacto'],
+          [
+            'Retos de la web que no siguen adelante',
+            '12 meses desde que llegan o desde la última vez que los revisamos',
+          ],
           ['Conversaciones de WhatsApp que no siguen adelante', '12 meses desde el último mensaje'],
           ['Solicitudes de acceso rechazadas', '6 meses'],
           [

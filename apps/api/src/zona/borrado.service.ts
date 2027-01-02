@@ -24,36 +24,38 @@ export class BorradoService {
   private readonly reglas: Record<string, () => Promise<number>> = {
     /** Con una idea o una ficha detrás, el reto ha seguido adelante: es de la cuenta de esa empresa. */
     'retos de la web': () =>
-      this.borrar(
+      this.hacer(
         `DELETE FROM retos_entrantes e WHERE contacto_at < now() - interval '${PLAZO.reto}'
            AND NOT EXISTS (SELECT 1 FROM retos r WHERE r.entrante_id = e.id)
            AND NOT EXISTS (SELECT 1 FROM ideas i WHERE i.entrante_id = e.id)`,
       ),
     'solicitudes rechazadas': () =>
-      this.borrar(
+      this.hacer(
         `DELETE FROM solicitudes_alta WHERE empresa_id IS NULL AND resuelta_at < now() - interval '${PLAZO.solicitud}'`,
       ),
     'propuestas no elegidas': () => this.propuestas(),
-    'copias de avisos': () => this.borrar(`DELETE FROM avisos WHERE creado_at < now() - interval '${PLAZO.aviso}'`),
+    'copias de avisos': () => this.hacer(`DELETE FROM avisos WHERE creado_at < now() - interval '${PLAZO.aviso}'`),
     /** Quien pidió entrar por el dominio de su empresa y nunca abrió el enlace. Si acaba de pedir otro, se espera. */
     'invitaciones sin abrir': () =>
-      this.borrar(
+      this.hacer(
         `WITH viejas AS (
            SELECT id FROM personas p WHERE origen = 'dominio' AND entro_at IS NULL AND baja_at IS NULL
              AND creada_at < now() - interval '${PLAZO.invitacion}'
              AND NOT EXISTS (SELECT 1 FROM accesos a WHERE a.persona_id = p.id AND a.caduca_at > now())
+             AND NOT EXISTS (SELECT 1 FROM avisos v WHERE v.persona_id = p.id AND v.da_acceso
+                             AND v.creado_at > now() - interval '7 days')
            FOR UPDATE SKIP LOCKED
          ), a AS (DELETE FROM avisos WHERE persona_id IN (SELECT id FROM viejas)),
          b AS (DELETE FROM accesos WHERE persona_id IN (SELECT id FROM viejas))
          DELETE FROM personas WHERE id IN (SELECT id FROM viejas)`,
       ),
     /** Los enlaces usados se quedan: dicen quién ha entrado por cada empresa. */
-    'enlaces sin usar': () => this.borrar('DELETE FROM accesos WHERE usado_at IS NULL AND caduca_at < now()'),
-    sesiones: () => this.borrar('DELETE FROM sesiones WHERE caduca_at < now()'),
+    'enlaces sin usar': () => this.hacer('DELETE FROM accesos WHERE usado_at IS NULL AND caduca_at < now()'),
+    sesiones: () => this.hacer('DELETE FROM sesiones WHERE caduca_at < now()'),
     'permisos de conexiones': async () =>
-      (await this.borrar('DELETE FROM conexion_solicitudes WHERE caduca_at < now()')) +
-      (await this.borrar('DELETE FROM conexion_codigos WHERE caduca_at < now()')) +
-      (await this.borrar('DELETE FROM conexion_llaves WHERE caduca_at < now()')),
+      (await this.hacer('DELETE FROM conexion_solicitudes WHERE caduca_at < now()')) +
+      (await this.hacer('DELETE FROM conexion_codigos WHERE caduca_at < now()')) +
+      (await this.hacer('DELETE FROM conexion_llaves WHERE caduca_at < now()')),
   };
 
   /** Si una regla falla, las demás siguen, y esa se repite la próxima vez. */
@@ -75,12 +77,16 @@ export class BorradoService {
     }
   }
 
-  private async borrar(sql: string): Promise<number> {
+  private async hacer(sql: string): Promise<number> {
     return (await this.db.pool.query(sql)).rowCount ?? 0;
   }
 
   /** Con sus pruebas y los mensajes de ese proveedor. La elegida se queda con el proyecto. */
   private async propuestas(): Promise<number> {
+    // Si los cerró la versión anterior del servicio, no lo apuntó: cuentan desde hoy.
+    await this.hacer(
+      "UPDATE retos SET cerrado_at = now() WHERE cerrado_at IS NULL AND estado IN ('elegido', 'cerrado')",
+    );
     return transaccion(this.db, async (c) => {
       // Bloqueado, nadie puede reabrirlo mientras tanto.
       const retos = await c.query<{ id: string }>(

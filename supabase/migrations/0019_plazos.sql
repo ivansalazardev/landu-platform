@@ -1,6 +1,6 @@
 -- Desde cuándo cuentan los plazos de la política de privacidad que no se podían saber.
 ALTER TABLE retos_entrantes
-    -- La última vez que Landu lo revisó o entregó su hoja. Archivarlo no cuenta.
+    -- Cuándo llegó o la última vez que Landu lo revisó o entregó su hoja. Archivarlo no cuenta.
     ADD COLUMN contacto_at TIMESTAMPTZ NOT NULL DEFAULT now();
 UPDATE retos_entrantes SET contacto_at = greatest(recibido_at, hoja_entregada_at);
 ALTER TABLE retos
