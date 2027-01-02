@@ -12,6 +12,7 @@ import {
 import { useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { Adjunto } from '@/lib/asistente';
+import { RUTAS } from '@/lib/rutas';
 import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
 import { puedeGrabar, useGrabadora } from './grabadora';
 import { Icono } from './Piezas';
@@ -39,13 +40,13 @@ export function ContarReto({
   api,
   datos: { yo, asistente, voz, archivos: seGuardan },
   contar,
-  ejemplos = [],
+  planes = false,
 }: {
   api: ZonaApi;
   datos: InicioZona;
   contar: (texto: string, adjuntos: Adjunto[]) => void;
-  /** Para quien no sabe por dónde empezar: se pulsa uno y se cambia. */
-  ejemplos?: readonly string[];
+  /** Para quien no sabe por dónde empezar: dónde ver cómo se resuelven otros retos. */
+  planes?: boolean;
 }) {
   const [texto, setTexto] = useState('');
   const [lista, setLista] = useState<EnLista[]>([]);
@@ -167,22 +168,6 @@ export function ContarReto({
         value={texto}
         onChange={(e) => setTexto(e.target.value)}
       />
-      {ejemplos.length && !texto ? (
-        <div className="contar-ejemplos" role="group" aria-label="Ejemplos">
-          {ejemplos.map((e) => (
-            <button
-              key={e}
-              type="button"
-              onClick={() => {
-                flushSync(() => setTexto(e));
-                campo.current?.focus();
-              }}
-            >
-              {e}
-            </button>
-          ))}
-        </div>
-      ) : null}
       {asistente ? (
         <div className="contar-medios">
           {grabando ? (
@@ -280,6 +265,12 @@ export function ContarReto({
           {yo.papel === 'equipo' ? ' Después lo ve un responsable de tu empresa.' : ''}
         </span>
       </div>
+      {planes ? (
+        // En otra pestaña: lo que se esté escribiendo no se pierde.
+        <a className="contar-planes" href={RUTAS.soluciones} target="_blank" rel="noreferrer">
+          Ver cómo se resuelven otros retos<span className="solo-lector"> (se abre en otra pestaña)</span>
+        </a>
+      ) : null}
     </form>
   );
 }
