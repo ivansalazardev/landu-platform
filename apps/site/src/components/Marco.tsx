@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { RUTAS } from '@/lib/rutas';
 import { LanduLogo } from './LanduLogo';
+import { BotonWhatsapp } from './BotonWhatsapp';
 
 export function Marco({ children }: { children: ReactNode }) {
   return (
@@ -37,6 +38,7 @@ export function Marco({ children }: { children: ReactNode }) {
           </nav>
         </div>
       </footer>
+      <BotonWhatsapp />
     </>
   );
 }

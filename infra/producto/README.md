@@ -60,7 +60,8 @@ falla, queda en los registros y se repite a la hora; si pasan más de tres días
 
 En la web, `API_URL`, `SITE_URL` y `PUBLICADA` se dan al construir la imagen. Al arrancar solo admite `API_INTERNA`, y
 no hace falta: es la dirección del servicio dentro del alojamiento, si la hay, para pedirle las licitaciones. Con
-`PUBLICADA=true` se abre a buscadores; hasta entonces, todo lleva `noindex`.
+`PUBLICADA=true` se abre a buscadores; hasta entonces, todo lleva `noindex`. `WHATSAPP`, opcional, es el número al que se
+escribe desde la web: sin él, el botón no sale. Cambiarlo exige construir otra imagen.
 
 El asistente necesita salir a `api.anthropic.com`. Recibe lo que la persona ve en su zona, con los nombres, correos y
 teléfonos tapados, y nunca los mensajes entre empresas. Anthropic lo conserva hasta 30 días: hay que decirlo en la

@@ -20,7 +20,10 @@ FROM codigo AS web-lista
 ARG API_URL
 ARG SITE_URL
 ARG PUBLICADA=false
+# Número al que escribe quien visita la web. Vacío, no sale el botón.
+ARG WHATSAPP=
 ENV NEXT_PUBLIC_API_URL=$API_URL NEXT_PUBLIC_SITE_URL=$SITE_URL NEXT_PUBLIC_WEB_PUBLICADA=$PUBLICADA
+ENV NEXT_PUBLIC_WHATSAPP=$WHATSAPP
 RUN test -n "$API_URL" && test -n "$SITE_URL"
 RUN pnpm turbo build --filter=@landu/site && pnpm --filter @landu/site deploy --prod --legacy /lista \
   && cp -r apps/site/.next /lista/.next && rm -rf /lista/.next/cache
