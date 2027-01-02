@@ -187,6 +187,79 @@ p {
   padding-inline: 16px;
   font-size: 0.95rem;
 }
+.cabecera .sesion-movil,
+.abrir-menu {
+  display: none;
+}
+@media (max-width: 860px) {
+  .cabecera > div {
+    gap: 8px;
+  }
+  .cabecera > div > a:first-child {
+    margin-right: auto;
+  }
+  .cabecera > div > .sesion-movil {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 1px solid rgb(255 255 255 / 0.45);
+    border-radius: 6px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .abrir-menu {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .abrir-menu svg {
+    width: 26px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  .cabecera nav {
+    display: none;
+    position: absolute;
+    inset: 100% 0 auto;
+    max-height: calc(100dvh - 68px);
+    overflow-y: auto;
+    padding: 4px 20px 24px;
+    background: var(--noche);
+    border-top: 1px solid rgb(255 255 255 / 0.14);
+    box-shadow: 0 24px 40px rgb(0 0 0 / 0.35);
+    font-size: 1.1rem;
+  }
+  .cabecera nav.abierto {
+    display: grid;
+    gap: 0;
+    align-items: stretch;
+  }
+  .cabecera nav > a:not(.boton) {
+    padding-block: 15px;
+    border-bottom: 1px solid rgb(255 255 255 / 0.14);
+  }
+  /* Ya está a la vista, justo encima. */
+  .cabecera nav > .sesion {
+    display: none;
+  }
+  .cabecera nav > .boton {
+    min-height: 50px;
+    margin-top: 20px;
+    font-size: 1.05rem;
+  }
+}
 
 .portada {
   position: relative;
@@ -1392,9 +1465,6 @@ legend {
   .cifras,
   .puertas {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .cabecera nav > a:not(.boton) {
-    display: none;
   }
   form > .boton {
     width: 100%;
