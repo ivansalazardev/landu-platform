@@ -35,6 +35,7 @@ interface Fila {
   nombre: string | null;
   correo: string | null;
   da_acceso: boolean;
+  tipo: string | null;
   asunto: string;
   texto: string;
   ruta: string;
@@ -61,6 +62,7 @@ export class AvisosService {
     if (!this.enviar) return;
     for (const a of avisos) {
       const datos = [a.asunto, a.texto, a.ruta];
+      const tipo = a.tipo ?? null;
       if (a.para === 'landu')
         await c.query('INSERT INTO avisos (da_acceso, asunto, texto, ruta) VALUES (FALSE, $1, $2, $3)', datos);
       else {
@@ -69,17 +71,37 @@ export class AvisosService {
             ? ["p.empresa_id = $4 AND p.papel = 'responsable'", a.para.empresaId]
             : 'personaId' in a.para
               ? ['p.id = $4', a.para.personaId]
-              : ['p.avisar_retos AND p.empresa_id = ANY($4)', await this.queEncajan(c, a.para)];
+              : ['p.empresa_id = ANY($4)', await this.queEncajan(c, a.para)];
         await c.query(
-          `INSERT INTO avisos (persona_id, da_acceso, asunto, texto, ruta)
-           SELECT p.id, FALSE, $1::text, $2::text, $3::text FROM personas p JOIN empresas e ON e.id = p.empresa_id WHERE ${filtro} AND p.firme
+          `INSERT INTO avisos (persona_id, da_acceso, asunto, texto, ruta, tipo)
+           SELECT p.id, FALSE, $1::text, $2::text, $3::text, $6::text FROM personas p JOIN empresas e ON e.id = p.empresa_id WHERE ${filtro} AND p.firme
+             AND ($6::text IS NULL OR $6 <> ALL(p.sin_avisos))
              AND NOT EXISTS (SELECT 1 FROM avisos x WHERE x.persona_id = p.id AND x.asunto = $1 AND x.ruta = $3
                              AND ((x.enviado_at IS NULL AND x.intentos < ${INTENTOS})
                                   OR ($5 AND x.creado_at > now() - interval '1 day')))`,
-          [...datos, valor, a.unaVezAlDia ?? false],
+          [...datos, valor, a.unaVezAlDia ?? false, tipo],
         );
       }
     }
+  }
+
+  /** A quien tuvo la idea, si no es responsable: a los responsables ya les llega lo del reto o el proyecto. */
+  async contarAlAutor(c: Pick<Conexion, 'query'>, retoId: string, asunto: string): Promise<void> {
+    const { rows } = await c.query<{ id: string; titulo: string; autor: string }>(
+      `SELECT i.id, i.titulo, i.autor_id AS autor FROM ideas i JOIN retos r ON r.entrante_id = i.entrante_id
+         JOIN personas p ON p.id = i.autor_id WHERE r.id = $1 AND p.papel = 'equipo'`,
+      [retoId],
+    );
+    await this.apuntar(
+      c,
+      rows.map((i) => ({
+        para: { personaId: i.autor },
+        asunto,
+        texto: `Idea «${i.titulo}».`,
+        ruta: `ideas/${i.id}`,
+        tipo: 'ideas',
+      })),
+    );
   }
 
   private async queEncajan(
@@ -134,7 +156,7 @@ export class AvisosService {
       const { rows } = await c.query<Fila>(
         `SELECT a.id, a.entrante_id, a.persona_id, p.empresa_id, e.nombre AS empresa,
            p.nombre, coalesce(p.correo, r.datos->>'email') AS correo,
-           a.da_acceso, a.asunto, a.texto, a.ruta
+           a.da_acceso, a.tipo, a.asunto, a.texto, a.ruta
          FROM avisos a LEFT JOIN personas p ON p.id = a.persona_id LEFT JOIN empresas e ON e.id = p.empresa_id
            LEFT JOIN retos_entrantes r ON r.id = a.entrante_id
          WHERE a.enviado_at IS NULL AND a.probar_at <= now() AND a.intentos < ${INTENTOS}
@@ -211,6 +233,7 @@ export class AvisosService {
         titulo: a.asunto,
         parrafos,
         boton: { texto: BOTON[a.ruta.split('/')[0]!] ?? 'Abrir Landu', url: `${this.web}/zona/${a.ruta}` },
+        elegir: a.tipo ? `${this.web}/zona/avisos` : undefined,
       },
       this.web,
     );

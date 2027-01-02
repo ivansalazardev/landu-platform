@@ -373,9 +373,19 @@ test('del reto anónimo al acuerdo, contra PostgreSQL', async (t) => {
     assert.deepEqual(await llegan(), []);
 
     // Quien no quiere avisos de retos nuevos no los recibe.
-    assert.equal(((await equipoUno('GET', '/inicio')).cuerpo as InicioZona).avisarRetos, true);
+    const avisa = async () => ((await equipoUno('GET', '/inicio')).cuerpo as InicioZona).avisos;
+    assert.deepEqual(await avisa(), { retos: true, mensajes: true, licitaciones: true });
+    assert.equal((await equipoUno('PUT', '/ajustes', { avisos: { inventado: false } })).estado, 400);
+    assert.equal((await equipoUno('PUT', '/ajustes', { avisos: { retos: false, mensajes: false } })).estado, 204);
+    assert.equal((await equipoUno('PUT', '/ajustes', { avisos: { mensajes: true } })).estado, 204);
+    assert.equal((await equipoUno('PUT', '/ajustes', { avisarRetos: true })).estado, 204, 'la web anterior');
+    assert.equal((await avisa())!.retos, true);
     assert.equal((await equipoUno('PUT', '/ajustes', { avisarRetos: false })).estado, 204);
-    assert.equal(((await equipoUno('GET', '/inicio')).cuerpo as InicioZona).avisarRetos, false);
+    assert.deepEqual(await avisa(), { retos: false, mensajes: true, licitaciones: true });
+    const id4 = ((await landu('POST', '/retos', { ...otro, paraTodos: true })).cuerpo as { id: string }).id;
+    await llegan();
+    await cliente('POST', `/retos/${id4}/acciones`, { tipo: 'publicar', version: 0 });
+    assert.deepEqual(await llegan(), ['marta@dos.example: Hay un reto nuevo'], 'a quien no los quiere, no');
 
     const sinProteger = await db.pool.query(
       "SELECT relname FROM pg_class WHERE relnamespace = $1::regnamespace AND relkind = 'r' AND NOT relrowsecurity",

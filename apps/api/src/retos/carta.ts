@@ -11,6 +11,8 @@ export interface Carta {
   boton?: { texto: string; url: string };
   /** Después del botón. */
   cierre?: string[];
+  /** Dónde dejar de recibir correos como este. */
+  elegir?: string;
 }
 
 const escapar = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`).replace(/\r?\n/g, '<br>');
@@ -31,6 +33,7 @@ export function componer(c: Carta, web: string): { texto: string; html: string }
     (c.datos ?? []).map(([k, v]) => `${k}: ${v}`).join('\n'),
     c.boton ? `${c.boton.texto}:\n${c.boton.url}` : '',
     ...cierre,
+    c.elegir ? `Elegir qué correos recibo:\n${c.elegir}` : '',
     `Landu\n${web}`,
   ]
     .filter(Boolean)
@@ -70,7 +73,7 @@ ${datos ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="
 ${boton}
 ${cierre.map(parrafo).join('\n')}
 </td></tr>
-<tr><td style="padding:20px 4px 0;${LETRA};font-size:13px;line-height:1.5;color:#4a525a">Landu · <a href="${escapar(web)}" style="color:#0e4d58">${escapar(web.replace(/^https?:\/\//, ''))}</a></td></tr>
+<tr><td style="padding:20px 4px 0;${LETRA};font-size:13px;line-height:1.5;color:#4a525a">Landu · <a href="${escapar(web)}" style="color:#0e4d58">${escapar(web.replace(/^https?:\/\//, ''))}</a>${c.elegir ? `<br><a href="${escapar(c.elegir)}" style="color:#0e4d58">Elegir qué correos recibo</a>` : ''}</td></tr>
 </table>
 </td></tr></table>
 </body>

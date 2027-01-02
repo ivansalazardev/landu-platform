@@ -202,6 +202,11 @@
   font-size: 0.9rem;
   overflow-wrap: anywhere;
 }
+.menu-tarjeta a {
+  color: inherit;
+  text-decoration: none;
+}
+.menu-tarjeta a,
 .menu-tarjeta button {
   width: 100%;
   display: flex;
@@ -212,6 +217,7 @@
   border-radius: 10px;
   text-align: left;
 }
+.menu-tarjeta a:hover,
 .menu-tarjeta button:hover {
   background: var(--suave);
 }

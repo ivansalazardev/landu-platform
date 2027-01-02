@@ -2,8 +2,9 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
-import type { InicioZona, PersonasZona, PlataformaPanel } from '@landu/contracts';
-import { CUALQUIERA, type Idea } from '@landu/core';
+import type { InicioZona, PersonasZona, PlataformaPanel, ProyectoZona } from '@landu/contracts';
+import { CUALQUIERA, type EstadoReto, type Idea, type RetoZona } from '@landu/core';
+import { novedadDeIdea } from '../src/zona/avisos';
 import { abrirZona } from './zona-prueba';
 
 const TEXTO = {
@@ -35,7 +36,8 @@ test('las ideas de los empleados, contra PostgreSQL', async (t) => {
     const ana = await z.acceso(nora, 'Ana Real', 'ana@nora.example');
     const sinCorreo = await z.acceso(nora, 'Pía Sin Correo');
     const otra = await z.acceso(await z.empresa('Talleres Dos'), 'Eva Otra', 'eva@gmail.com');
-    const proveedor = await z.acceso(await z.empresa('Equipo Uno', 'proveedor'), 'Marta', 'marta@uno.example');
+    const uno = await z.empresa('Equipo Uno', 'proveedor');
+    const proveedor = await z.acceso(uno, 'Marta', 'marta@uno.example');
 
     // Un empleado no entra hasta que un responsable abre la puerta a los correos de la empresa.
     assert.equal(await z.entrar('luis.gil@nora.example'), null);
@@ -148,6 +150,51 @@ test('las ideas de los empleados, contra PostgreSQL', async (t) => {
     assert.equal((await luis('GET', `/retos/${conReto.reto!.id}`)).estado, 403);
     // Los avisos del reto son para los responsables.
     assert.deepEqual(await z.llegan(), ['ana@nora.example: Tu reto está listo para que lo revises']);
+
+    // A quien la propuso le llega en qué acaba, sin nada más del reto. Puede dejar de recibirlo.
+    const actuaReto = (accion: object) => z.landu(`/retos/${conReto.reto!.id}/acciones`, accion) as Promise<unknown>;
+    await ana('POST', `/retos/${conReto.reto!.id}/acciones`, { tipo: 'publicar', version: 0 });
+    await z.llegan();
+    await actuaReto({ tipo: 'cerrar', motivo: 'Nadie encaja' });
+    assert.deepEqual(await z.llegan(), [
+      'ana@nora.example: El reto se ha cerrado',
+      'luis.gil@nora.example: La búsqueda para tu idea se ha cerrado',
+    ]);
+    // También si después hay proyecto y se cancela o se termina.
+    const entregas = [{ titulo: 'Única', importeCent: 100_000, vence: '2099-01-15', criterios: ['Funciona'] }];
+    const conProyecto = async () => {
+      const alta = { titulo: 'Partes', resumen: '', condiciones: '', clienteId: nora, proveedorId: uno, entregas };
+      await z.landu('/proyectos', alta);
+      const { rows } = await z.db.pool.query<{ id: string }>(
+        'SELECT id FROM proyectos ORDER BY creado_at DESC LIMIT 1',
+      );
+      const id = rows[0]!.id;
+      await z.db.pool.query('UPDATE retos SET proyecto_id = $2 WHERE id = $1', [conReto.reto!.id, id]);
+      const hace = async (quien: typeof ana, accion: object) => {
+        const { proyecto } = (await quien('GET', `/proyectos/${id}`)).cuerpo as ProyectoZona;
+        const r = await quien('POST', `/proyectos/${id}/acciones`, { version: proyecto.version, accion });
+        assert.equal(r.estado, 200, JSON.stringify(r.cuerpo));
+      };
+      await hace(ana, { tipo: 'aceptar_acuerdo' });
+      await hace(proveedor, { tipo: 'aceptar_acuerdo' });
+      await z.llegan();
+      const deLuis = async () => (await z.llegan()).filter((c) => c.startsWith('luis'));
+      return { id, hace, deLuis };
+    };
+    const p1 = await conProyecto();
+    await p1.hace(ana, { tipo: 'cancelar', motivo: 'Ya no hace falta' });
+    assert.deepEqual(await p1.deLuis(), []);
+    await p1.hace(proveedor, { tipo: 'contestar_cancelacion', acepta: true });
+    assert.deepEqual(await p1.deLuis(), ['luis.gil@nora.example: El proyecto de tu idea se ha cancelado']);
+
+    const suyos = async () => ((await luis('GET', '/inicio')).cuerpo as InicioZona).avisos;
+    assert.deepEqual(await suyos(), { mensajes: true, ideas: true });
+    assert.equal((await luis('PUT', '/ajustes', { avisos: { ideas: false } })).estado, 204);
+    assert.deepEqual(await suyos(), { mensajes: true, ideas: false });
+    const p2 = await conProyecto();
+    await p2.hace(ana, { tipo: 'cancelar', motivo: 'Ya no hace falta' });
+    await p2.hace(proveedor, { tipo: 'contestar_cancelacion', acepta: true });
+    assert.deepEqual(await p2.deLuis(), [], 'ya no quiere saberlo');
 
     // Otra se resuelve en casa y queda registrado cómo acabó.
     const casa = ((await ana('GET', '/ideas')).cuerpo.ideas as Idea[]).find((i) => i.titulo.startsWith('Avisos'))!;
@@ -279,4 +326,13 @@ test('las ideas de los empleados, contra PostgreSQL', async (t) => {
   } finally {
     await z.cerrar();
   }
+});
+
+test('a quien tuvo la idea se le cuenta en qué acaba el reto', () => {
+  const pasa = (de: EstadoReto, a: EstadoReto) => novedadDeIdea({ estado: de } as RetoZona, { estado: a } as RetoZona);
+  assert.equal(pasa('borrador', 'abierto'), null, 'ya lo sabía');
+  assert.equal(pasa('abierto', 'abierto'), null);
+  assert.match(pasa('abierto', 'elegido')!, /Ya hay quien/);
+  assert.match(pasa('elegido', 'abierto')!, /Se vuelve a buscar/);
+  assert.match(pasa('abierto', 'cerrado')!, /se ha cerrado/);
 });

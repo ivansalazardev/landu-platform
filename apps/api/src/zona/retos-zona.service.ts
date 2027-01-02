@@ -35,7 +35,7 @@ import {
 import type { Conexion, DbConnection } from '@landu/db';
 import { DB, type DeCliente } from '../retos/retos.service';
 import { BIENVENIDA } from './altas.service';
-import { avisosDeProyecto, avisosDeReto } from './avisos';
+import { avisosDeProyecto, avisosDeReto, novedadDeIdea } from './avisos';
 import { ArchivosService, type Abierto } from './archivos.service';
 import { AvisosService } from './avisos.service';
 import { FamaService } from './fama.service';
@@ -157,7 +157,19 @@ export class RetosZonaService {
   async reabrirDe(c: Conexion, proyectoId: string): Promise<void> {
     const id = await this.repo.delProyecto(c, proyectoId);
     const cambio = id && (await this.repo.cambiar(c, id, reabrir));
-    if (cambio) await this.avisos.apuntar(c, avisosDeReto(cambio.antes, cambio.despues, new Date()));
+    if (cambio) await this.avisar(c, cambio);
+  }
+
+  private async avisar(c: Conexion, { antes, despues }: { antes: RetoZona; despues: RetoZona }, deLandu = false) {
+    await this.avisos.apuntar(c, avisosDeReto(antes, despues, new Date(), deLandu));
+    const novedad = novedadDeIdea(antes, despues);
+    if (novedad) await this.avisos.contarAlAutor(c, despues.id, novedad);
+  }
+
+  /** A quien tuvo la idea de la que salió el proyecto, en qué ha acabado. */
+  async contarDe(c: Conexion, proyectoId: string, asunto: string): Promise<void> {
+    const id = await this.repo.delProyecto(c, proyectoId);
+    if (id) await this.avisos.contarAlAutor(c, id, asunto);
   }
 
   // ---------- Landu ----------
@@ -315,7 +327,7 @@ export class RetosZonaService {
       const r = await this.repo.transaccion(async (c) => {
         const cambio = await this.repo.cambiar(c, id, (actual) => hacer(actual, c));
         if (!cambio) throw new NotFoundException();
-        await this.avisos.apuntar(c, avisosDeReto(cambio.antes, cambio.despues, new Date(), deLandu));
+        await this.avisar(c, cambio, deLandu);
         return cambio.despues;
       });
       this.avisos.empezar();
