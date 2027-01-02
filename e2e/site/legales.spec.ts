@@ -16,7 +16,7 @@ test('los textos legales dicen quién responde y no dejan huecos sin completar',
 });
 
 test('cada formulario público dice antes de enviar quién trata los datos', async ({ page }) => {
-  for (const ruta of ['/', '/proveedores']) {
+  for (const ruta of ['/', '/proveedores', '/soluciones/pedidos-por-correo']) {
     await page.goto(ruta);
     const info = page.locator('form .info-datos');
     await expect(info).toContainText('Responsable: Titular de Prueba');

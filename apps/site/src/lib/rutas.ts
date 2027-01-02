@@ -9,6 +9,7 @@ export const RUTAS = {
   avisoLegal: '/aviso-legal',
   privacidad: '/privacidad',
   condiciones: '/condiciones',
+  plan: '/plan',
   /** El token va tras la almohadilla para que no llegue a registros ni a otras webs. */
   hoja: '/hoja#',
 } as const;

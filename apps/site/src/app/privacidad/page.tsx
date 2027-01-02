@@ -55,6 +55,10 @@ export default async function Page() {
             'Nombre, empresa, correo, teléfono si lo das, sector, provincia, tamaño, quién decide, presupuesto y lo que cuentas del reto',
           ],
           [
+            'Pides un plan de proyecto',
+            'Correo, qué plan y fecha. Si nos das permiso para enviarte novedades, cuándo lo diste y con qué texto',
+          ],
+          [
             'Pides acceso como proveedor',
             'Nombre, empresa, correo, web, provincia, años de experiencia, qué ofreces, habilidades y casos',
           ],
@@ -96,6 +100,8 @@ export default async function Page() {
             'Responder a tu reto y preparar la hoja revisada',
             'Pasos previos a un contrato, a petición tuya, o interés legítimo si escribes en nombre de una empresa',
           ],
+          ['Enviarte el plan de proyecto que pides', 'Atender tu petición'],
+          ['Enviarte novedades de Landu', 'Tu consentimiento, que puedes retirar cuando quieras'],
           [
             'Valorar tu solicitud de acceso',
             'Pasos previos a un contrato, a petición tuya, o interés legítimo si escribes en nombre de una empresa',
@@ -127,7 +133,8 @@ export default async function Page() {
         ]}
       />
       <p>
-        No enviamos boletines ni publicidad. Si algún día lo hacemos, pediremos permiso aparte cuando la ley lo exija.
+        Solo te enviamos novedades y comunicaciones comerciales si nos das permiso en la página del plan que has pedido.
+        Puedes darte de baja en esa misma página. Cada correo de novedades lleva el enlace.
       </p>
       <h2>4. Quién puede verlos</h2>
       <p>
@@ -215,6 +222,11 @@ export default async function Page() {
             '12 meses desde que llegan o desde la última vez que los revisamos',
           ],
           ['Conversaciones de WhatsApp que no siguen adelante', '12 meses desde el último mensaje'],
+          ['Correo para recibir un plan, sin permiso para novedades', '30 días'],
+          [
+            'Correo para recibir novedades',
+            'Hasta que te das de baja, y como mucho 12 meses desde que diste el permiso',
+          ],
           ['Solicitudes de acceso rechazadas', '6 meses'],
           [
             'Propuestas y pruebas no elegidas, con sus mensajes',

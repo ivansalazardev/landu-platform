@@ -1,6 +1,6 @@
 'use client';
 
-import type { RetoPanel } from '@landu/contracts';
+import { PLANES, type Interesado, type RetoPanel } from '@landu/contracts';
 import { calcularCosteAnual } from '@landu/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { euros } from '@/lib/formato';
@@ -27,6 +27,7 @@ const corta = (iso: string) =>
 export function Panel({ api = panelApi, sesionInicial = '' }: { api?: PanelApi; sesionInicial?: string }) {
   const [sesion, setSesion] = useState(sesionInicial);
   const [retos, setRetos] = useState<RetoPanel[] | null>(null);
+  const [interesados, setInteresados] = useState<Interesado[]>([]);
   const [elegido, setElegido] = useState<string | null>(null);
   const [verArchivados, setVerArchivados] = useState(false);
   const [aviso, setAviso] = useState('');
@@ -48,6 +49,7 @@ export function Panel({ api = panelApi, sesionInicial = '' }: { api?: PanelApi; 
     }
     setSesion('');
     setRetos(null);
+    setInteresados([]);
     setElegido(null);
     setAviso(motivo);
   }, []);
@@ -72,8 +74,11 @@ export function Panel({ api = panelApi, sesionInicial = '' }: { api?: PanelApi; 
   }, [api, sesion, fallo]);
 
   useEffect(() => {
-    if (sesion) void cargar();
-  }, [sesion, cargar]);
+    if (!sesion) return;
+    void cargar();
+    // Aparte: si falla, los retos se siguen atendiendo.
+    void api.interesados(sesion).then(setInteresados, () => undefined);
+  }, [api, sesion, cargar]);
 
   async function entrar(clave: string) {
     try {
@@ -170,6 +175,22 @@ export function Panel({ api = panelApi, sesionInicial = '' }: { api?: PanelApi; 
               <button type="button" className="enlace" onClick={() => setVerArchivados((v) => !v)}>
                 {verArchivados ? 'Ocultar archivados' : `Ver archivados (${archivados})`}
               </button>
+            ) : null}
+            {interesados.length > 0 ? (
+              <details className="interesados">
+                <summary>Quieren novedades ({interesados.length})</summary>
+                <p>Han pedido un plan y han dado permiso para recibir novedades.</p>
+                <ul>
+                  {interesados.map((i) => (
+                    <li key={`${i.correo}${i.desde}`}>
+                      <b>{i.correo}</b>
+                      <span>
+                        {PLANES[i.plan]}, {corta(i.desde)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
             ) : null}
           </nav>
           {actual ? (
