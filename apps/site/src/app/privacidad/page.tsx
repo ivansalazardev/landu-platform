@@ -71,6 +71,7 @@ export default async function Page() {
             'Trabajas en un proyecto',
             'Acuerdo y quién lo aceptó, entregas, mensajes, incidencias, importes y valoraciones',
           ],
+          ['Nos escribes por WhatsApp', 'Tu número, tu nombre de perfil y lo que nos cuentes'],
           [
             'Visitas la web',
             'Dirección IP y datos técnicos de la conexión, solo para atenderla y frenar abusos. No guardamos un registro de visitas',
@@ -98,6 +99,10 @@ export default async function Page() {
           [
             'Valorar tu solicitud de acceso',
             'Pasos previos a un contrato, a petición tuya, o interés legítimo si escribes en nombre de una empresa',
+          ],
+          [
+            'Contestarte si nos escribes por WhatsApp',
+            'Pasos previos a un contrato, a petición tuya, o interés legítimo en atender lo que nos preguntas',
           ],
           [
             'Dar acceso a la zona privada y prestar el servicio',
@@ -162,6 +167,13 @@ export default async function Page() {
           ['Spaceship, Inc. (Spacemail)', 'Enviar y recibir los correos de Landu', 'Estados Unidos: ver apartado 6'],
         ]}
       />
+      <p>
+        <b>WhatsApp</b> es opcional. Si nos escribes por ahí, lo presta WhatsApp Ireland Limited, del grupo Meta, que
+        trata tus datos también por su cuenta, según{' '}
+        <a href="https://www.whatsapp.com/legal/privacy-policy-eea">su política de privacidad</a>, y puede llevarlos
+        fuera de Europa. Si lo prefieres, escríbenos a <Correo />. No nos mandes por WhatsApp documentos ni datos
+        confidenciales.
+      </p>
       <p>También podemos comunicar datos a administraciones, juzgados y autoridades cuando la ley obligue.</p>
       <h2>5. Inteligencia artificial</h2>
       <p>
@@ -185,10 +197,10 @@ export default async function Page() {
       </p>
       <h2>6. Transferencias fuera de Europa</h2>
       <p>
-        Los datos de la plataforma se guardan en España. El correo es la excepción: lo presta Spaceship, Inc., que trata
-        datos en Estados Unidos. Por él pasan nuestros avisos, lo que nos escribes a <Correo /> y una copia de lo que
-        envías en los formularios públicos. Su contrato de tratamiento de datos incluye las cláusulas contractuales tipo
-        aprobadas por la Comisión Europea.
+        Los datos de la plataforma se guardan en España. El correo es una excepción: lo presta Spaceship, Inc., que
+        trata datos en Estados Unidos. Por él pasan nuestros avisos, lo que nos escribes a <Correo /> y una copia de lo
+        que envías en los formularios públicos. Su contrato de tratamiento de datos incluye las cláusulas contractuales
+        tipo aprobadas por la Comisión Europea.
       </p>
       <p>
         Puedes pedirnos una copia de estas garantías en <Correo />.
@@ -199,6 +211,7 @@ export default async function Page() {
         columnas={['Datos', 'Plazo']}
         filas={[
           ['Retos de la web que no siguen adelante', '12 meses desde el último contacto'],
+          ['Conversaciones de WhatsApp que no siguen adelante', '12 meses desde el último mensaje'],
           ['Solicitudes de acceso rechazadas', '6 meses'],
           ['Propuestas y pruebas no elegidas', '12 meses desde que se cierra el reto'],
           ['Cuenta, ideas y archivos', 'Mientras la empresa use Landu y 3 meses después'],
