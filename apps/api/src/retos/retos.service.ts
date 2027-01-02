@@ -3,10 +3,11 @@ import { calcularCosteAnual, CIFRAS_POR_TIPO } from '@landu/core';
 import type { Busqueda } from '@landu/core';
 import type { RetoEntrante } from '@landu/contracts';
 import type { Conexion, DbConnection } from '@landu/db';
-import { redactarAviso, type EnviarAviso } from './correo';
+import { CONFIRMACION, CONFIRMACIONES_AL_DIA, redactarAviso, type EnviarAviso } from './correo';
 
 export const DB = Symbol('DB');
 export const ENVIAR_AVISO = Symbol('ENVIAR_AVISO');
+export const WEB_URL = Symbol('WEB_URL');
 
 /** Lo que lleva de más un reto que viene de la zona. */
 export interface DeCliente {
@@ -24,9 +25,10 @@ export class RetosService {
   constructor(
     @Inject(DB) private readonly db: DbConnection,
     @Inject(ENVIAR_AVISO) private readonly enviarAviso: EnviarAviso | null,
+    @Inject(WEB_URL) private readonly web: string,
   ) {}
 
-  /** Guarda el reto. Repetir el mismo envío no lo duplica. */
+  /** Guarda el reto y apunta la confirmación a quien lo envía. Repetir el mismo envío no duplica nada. */
   async guardar(entrada: RetoEntrante): Promise<void> {
     const { envioId, ...reto } = entrada;
     const claves: readonly string[] = CIFRAS_POR_TIPO[reto.problema];
@@ -34,9 +36,20 @@ export class RetosService {
     // El coste se vuelve a calcular aquí: el que manda el navegador no se da por bueno.
     const datos = { ...reto, cifras, costeAnualEur: calcularCosteAnual(reto.problema, cifras) };
     await this.db.pool.query(
-      `INSERT INTO retos_entrantes (envio_id, problema, datos) VALUES ($1, $2, $3)
-       ON CONFLICT (envio_id) DO NOTHING`,
-      [envioId, reto.problema, JSON.stringify(datos)],
+      `WITH nuevo AS (
+         INSERT INTO retos_entrantes (envio_id, problema, datos) VALUES ($1, $2, $3)
+         ON CONFLICT (envio_id) DO NOTHING RETURNING id
+       )
+       INSERT INTO avisos (entrante_id, da_acceso, asunto, texto, ruta)
+       SELECT id, FALSE, $4, $5, $6 FROM nuevo
+       WHERE $7 AND (SELECT count(*) FROM avisos a JOIN retos_entrantes r ON r.id = a.entrante_id
+                     WHERE a.creado_at > now() - interval '1 day' AND lower(r.datos->>'email') = lower($8)) < $9`,
+      [
+        ...[envioId, reto.problema, JSON.stringify(datos)],
+        ...[CONFIRMACION.asunto, CONFIRMACION.texto, CONFIRMACION.ruta],
+        // Sin correo configurado no se apunta: el día que se configure saldrían todas de golpe.
+        ...[this.enviarAviso !== null, reto.email, CONFIRMACIONES_AL_DIA],
+      ],
     );
   }
 
@@ -85,7 +98,7 @@ export class RetosService {
           await cliente.query('ROLLBACK');
           return avisados;
         }
-        await this.enviarAviso(redactarAviso(fila.datos, fila.recibido_at));
+        await this.enviarAviso(redactarAviso(fila.datos, fila.recibido_at, this.web));
         await cliente.query('UPDATE retos_entrantes SET aviso_enviado_at = now() WHERE id = $1', [fila.id]);
         await cliente.query('COMMIT');
         avisados += 1;

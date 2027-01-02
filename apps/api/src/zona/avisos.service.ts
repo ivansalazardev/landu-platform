@@ -2,12 +2,12 @@ import { createHash, randomBytes } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { encaja, SIN_NOMBRE, type PerfilProveedor } from '@landu/core';
 import type { Conexion, DbConnection } from '@landu/db';
-import type { EnviarAviso } from '../retos/correo';
-import { DB, ENVIAR_AVISO } from '../retos/retos.service';
+import { componer, nombreDePila } from '../retos/carta';
+import { CONFIRMACION, type EnviarAviso } from '../retos/correo';
+import { DB, ENVIAR_AVISO, WEB_URL } from '../retos/retos.service';
 import type { Aviso, Destino } from './avisos';
 import { transaccion } from './transaccion';
 
-export const WEB_URL = Symbol('WEB_URL');
 export const ENLACE_MS = 7 * 86_400_000;
 export const huella = (secreto: string) => createHash('sha256').update(secreto).digest();
 export const secreto = () => randomBytes(32).toString('base64url');
@@ -17,8 +17,18 @@ const POR_TANDA = 50;
 /** Pedir el enlace muchas veces seguidas no llena el buzón de nadie. */
 const ESPERA_ENLACE = '2 minutes';
 
+/** Qué dice el botón, según la pantalla a la que lleva. */
+const BOTON: Record<string, string> = {
+  retos: 'Ver el reto',
+  proyectos: 'Ver el proyecto',
+  ideas: 'Ver las ideas',
+  licitaciones: 'Ver la licitación',
+};
+
 interface Fila {
   id: string;
+  /** El reto de la web que se confirma. */
+  entrante_id: string | null;
   persona_id: string | null;
   empresa_id: string | null;
   empresa: string | null;
@@ -122,8 +132,11 @@ export class AvisosService {
   private enviarUno(enviar: EnviarAviso): Promise<boolean> {
     return transaccion(this.db, async (c) => {
       const { rows } = await c.query<Fila>(
-        `SELECT a.id, a.persona_id, p.empresa_id, e.nombre AS empresa, p.nombre, p.correo, a.da_acceso, a.asunto, a.texto, a.ruta
+        `SELECT a.id, a.entrante_id, a.persona_id, p.empresa_id, e.nombre AS empresa,
+           coalesce(p.nombre, r.datos->>'nombre') AS nombre, coalesce(p.correo, r.datos->>'email') AS correo,
+           a.da_acceso, a.asunto, a.texto, a.ruta
          FROM avisos a LEFT JOIN personas p ON p.id = a.persona_id LEFT JOIN empresas e ON e.id = p.empresa_id
+           LEFT JOIN retos_entrantes r ON r.id = a.entrante_id
          WHERE a.enviado_at IS NULL AND a.probar_at <= now() AND a.intentos < ${INTENTOS}
          ORDER BY a.creado_at LIMIT 1 FOR UPDATE OF a SKIP LOCKED`,
       );
@@ -134,7 +147,7 @@ export class AvisosService {
         await enviar({
           para: a.correo ?? undefined,
           asunto: a.asunto,
-          texto: this.redactar(a, enlace),
+          ...this.redactar(a, enlace),
         });
       } catch (e) {
         // Ni a quién ni qué: solo que ha fallado.
@@ -155,18 +168,52 @@ export class AvisosService {
     });
   }
 
-  private redactar(a: Fila, enlace: string | null): string {
-    if (!a.persona_id) return [a.texto, `${this.web}/panel/plataforma`].join('\n\n');
-    return [
-      a.nombre === SIN_NOMBRE ? 'Hola:' : `Hola, ${a.nombre!.split(' ')[0]}:`,
-      a.texto,
-      enlace
-        ? `Entra en la zona de ${a.empresa} con este enlace. Sirve una vez y caduca en 7 días:\n${this.web}/entrar#${enlace}`
-        : `Míralo aquí:\n${this.web}/zona/${a.ruta}`,
-      enlace ? 'Si no lo esperabas, no hagas nada.' : '',
-      'Landu',
-    ]
-      .filter(Boolean)
-      .join('\n\n');
+  private redactar(a: Fila, enlace: string | null) {
+    const parrafos = a.texto.split('\n\n').filter(Boolean);
+    const nombre = !a.nombre || a.nombre === SIN_NOMBRE ? undefined : nombreDePila(a.nombre);
+    if (a.entrante_id)
+      return componer(
+        {
+          nombre,
+          titulo: a.asunto,
+          parrafos,
+          boton: { texto: 'Ver una hoja de ejemplo', url: `${this.web}/${a.ruta}` },
+          cierre: CONFIRMACION.cierre,
+        },
+        this.web,
+      );
+    if (!a.persona_id)
+      return componer(
+        {
+          nombre: null,
+          titulo: a.asunto,
+          parrafos,
+          boton: { texto: 'Abrir el panel', url: `${this.web}/panel/plataforma` },
+        },
+        this.web,
+      );
+    if (enlace)
+      return componer(
+        {
+          nombre,
+          titulo: a.asunto,
+          parrafos: [
+            ...parrafos,
+            `Entra en la zona de ${a.empresa} con este enlace. Sirve una vez y caduca en 7 días.`,
+          ],
+          boton: { texto: 'Entrar en Landu', url: `${this.web}/entrar#${enlace}` },
+          cierre: ['Si no lo esperabas, no hagas nada.'],
+        },
+        this.web,
+      );
+    return componer(
+      {
+        nombre,
+        titulo: a.asunto,
+        parrafos,
+        boton: { texto: BOTON[a.ruta.split('/')[0]!] ?? 'Abrir Landu', url: `${this.web}/zona/${a.ruta}` },
+      },
+      this.web,
+    );
   }
 }
