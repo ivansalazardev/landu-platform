@@ -51,7 +51,8 @@ done
 # Lo que se ejecuta en la máquina. La primera vez puede estar todavía instalándose.
 cat > "$tmp/orden" <<FIN
 set -eu
-export PATH="\$PATH:/snap/bin" AWS_REGION=$AWS_REGION
+# El idioma, para que las tildes y las eñes de los ajustes lleguen bien.
+export PATH="\$PATH:/snap/bin" AWS_REGION=$AWS_REGION LC_ALL=C.UTF-8
 for _ in \$(seq 60); do [ -f /opt/plataforma/lista ] && break; sleep 10; done
 [ -f /opt/plataforma/lista ] || { echo 'La máquina no ha terminado de instalarse.'; exit 1; }
 v=/opt/plataforma/versiones/$version
