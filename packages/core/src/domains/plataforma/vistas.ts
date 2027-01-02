@@ -53,7 +53,7 @@ export interface Pago {
   autorizadoAt: string | null;
 }
 
-/** Un pago por entrega de los proyectos firmados: primero los pendientes, por fecha; después, los autorizados. */
+/** Un pago por entrega de los proyectos firmados: primero los pendientes, por fecha; después, los aprobados. */
 export function pagosDe(proyectos: Proyecto[], parte: Parte): Pago[] {
   const lista = proyectos.filter(firmado).flatMap((p) =>
     p.entregas

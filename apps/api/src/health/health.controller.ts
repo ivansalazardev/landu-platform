@@ -10,7 +10,6 @@ export class HealthController {
       status: 'ok' as const,
       service: 'landu-api',
       region: env.DATA_RESIDENCY_REGION,
-      escrowProvider: env.ESCROW_PROVIDER,
       timestamp: new Date().toISOString(),
     };
   }

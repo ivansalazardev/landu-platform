@@ -17,7 +17,7 @@ const DUDAS = [
   ],
   [
     '¿Qué me cuesta?',
-    'Nada. Ni la hoja ni las opciones. Landu cobra una comisión al proveedor cuando hay contrato y él cobra.',
+    'Landu, nada: ni la hoja ni las opciones. Si contratas, el proveedor te factura su trabajo y se lo pagas directamente a él. Landu le cobra una comisión al proveedor cuando hay contrato y él cobra.',
   ],
   [
     '¿Quién ve mis datos?',

@@ -26,12 +26,12 @@ export function Pagos({ api, parte }: { api: ZonaApi; parte: Parte }) {
               <b>{p.entrega}</b>
               <span>
                 {p.proyecto}, con {p.con}.{' '}
-                {p.autorizadoAt ? `Autorizado el ${fecha(p.autorizadoAt)}` : `Entrega prevista: ${fecha(p.vence)}`}
+                {p.autorizadoAt ? `Aprobado el ${fecha(p.autorizadoAt)}` : `Entrega prevista: ${fecha(p.vence)}`}
               </span>
             </span>
             <span className="importe">
               <b>{dinero(p.importeCent)}</b>
-              <Marca tono={ENTREGA[p.estado][1]}>{p.estado === 'aprobada' ? 'Autorizado' : ENTREGA[p.estado][0]}</Marca>
+              <Marca tono={ENTREGA[p.estado][1]}>{p.estado === 'aprobada' ? 'Aprobado' : ENTREGA[p.estado][0]}</Marca>
             </span>
           </Ir>
         </li>
@@ -43,8 +43,8 @@ export function Pagos({ api, parte }: { api: ZonaApi; parte: Parte }) {
       <Titular
         ayuda={
           cliente
-            ? 'Cada pago se autoriza al aprobar su entrega.'
-            : 'Cada cobro se autoriza cuando el cliente aprueba la entrega.'
+            ? 'Cuando apruebas una entrega, se la pagas directamente al proveedor. Landu no cobra ni guarda ese dinero.'
+            : 'Cuando el cliente aprueba una entrega, te la paga directamente a ti. Landu no cobra ni guarda ese dinero.'
         }
       >
         {cliente ? 'Pagos' : 'Cobros'}
@@ -58,7 +58,7 @@ export function Pagos({ api, parte }: { api: ZonaApi; parte: Parte }) {
         <>
           <dl className="cifras-zona">
             <div>
-              <dt>Autorizado</dt>
+              <dt>Aprobado</dt>
               <dd>{dinero(suma(hechos))}</dd>
             </div>
             <div>
@@ -71,8 +71,8 @@ export function Pagos({ api, parte }: { api: ZonaApi; parte: Parte }) {
             {pendientes.length ? lista(pendientes) : <Vacio>No queda nada pendiente.</Vacio>}
           </section>
           {hechos.length ? (
-            <section aria-label="Autorizados">
-              <h2>Autorizados</h2>
+            <section aria-label="Aprobados">
+              <h2>Aprobados</h2>
               {lista(hechos)}
             </section>
           ) : null}
