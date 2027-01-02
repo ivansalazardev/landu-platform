@@ -327,13 +327,6 @@ export const ASI_FUNCIONA: Record<Parte | 'equipo', [icono: NombreIcono, que: st
     ['visto', 'Ves qué pasa con ella', 'Te avisamos de lo que se decida.'],
   ],
 };
-/** Problemas corrientes, para quien no sabe por dónde empezar. */
-export const EJEMPLOS_RETO = [
-  'Copiamos pedidos del correo al programa de gestión',
-  'Los presupuestos tardan una semana en salir',
-  'Juntamos cinco hojas para saber qué se ha vendido',
-  'Una máquina se para sin avisar',
-] as const;
 export const PRIMER_PASO: Record<QuePaso, { titulo: string; porque: string; ruta: string; icono: NombreIcono }> = {
   empresa: {
     titulo: 'Di cómo es tu empresa',

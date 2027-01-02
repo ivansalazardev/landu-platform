@@ -48,12 +48,14 @@ services:
       SERVICIO_URL: https://${DOMINIO_API}
       IP_HEADER: x-forwarded-for
       PANEL_CLAVE: ${PANEL_CLAVE:?}
+      # Con ella, los correos salen por Amazon SES, con las mismas credenciales de una hora que los archivos.
+      SES_REGION: ${SES_REGION:-}
       SMTP_URL: ${SMTP_URL:-}
       AVISOS_DE: ${AVISOS_DE:-}
       AVISOS_PARA: ${AVISOS_PARA:-}
       LICITACIONES_CARGA: ${LICITACIONES_CARGA:-true}
       REGISTRO_ABIERTO: ${REGISTRO_ABIERTO:-false}
-      # Las tres se encienden juntas, con la variable ARCHIVOS. Las credenciales de S3 duran una hora y las renueva
+      # Las tres se encienden juntas, con la variable ARCHIVOS. Las credenciales de AWS duran una hora y las renueva
       # credenciales.sh: el servicio las vuelve a pedir solo.
       ARCHIVOS_CUBO: ${ARCHIVOS_CUBO:-}
       ARCHIVOS_REGION: ${ARCHIVOS_REGION:-}

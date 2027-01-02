@@ -5,6 +5,8 @@
 export const PUBLICAS: Record<string, string> = {
   '/': '/',
   '/hoja-ejemplo': '/hoja-ejemplo',
+  '/soluciones': '/soluciones',
+  '/soluciones/[solucion]': '/soluciones/pedidos-por-correo',
   '/licitaciones': '/licitaciones',
   '/licitaciones/[ficha]': '/licitaciones/prediccion-meteorologica-puerto-bilbao-21193131',
   '/proveedores': '/proveedores',

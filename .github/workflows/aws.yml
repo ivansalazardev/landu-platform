@@ -18,7 +18,7 @@ env:
   TF_IN_AUTOMATION: 'true'
   TF_INPUT: 'false'
   TF_VAR_correo_alertas: ${{ secrets.CORREO_ALERTAS }}
-  TF_VAR_plataformas: '{"landu":{"dominio_api":"api.${{ vars.DOMINIO }}","tamano":"${{ vars.TAMANO || ''t4g.small'' }}"}}'
+  TF_VAR_plataformas: '{"landu":{"dominio_api":"api.${{ vars.DOMINIO }}","tamano":"${{ vars.TAMANO || ''t4g.small'' }}","dominio_correo":"${{ vars.DOMINIO_CORREO }}"}}'
 
 jobs:
   ver:

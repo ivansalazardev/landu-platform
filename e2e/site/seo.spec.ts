@@ -104,11 +104,28 @@ test('la portada dice qué es Landu y cómo se llama la web', async ({ page }) =
   }
 });
 
-test('los cuatro retos de ejemplo se leen sin JavaScript', async ({ page }) => {
+test('cada plan de la lista se lee entero sin JavaScript y dice que es orientativo', async ({ page }) => {
+  await page.goto('/soluciones');
+  const rutas = await page.locator('.planes a').evaluateAll((a) => a.map((e) => e.getAttribute('href')!));
+  expect(rutas).toHaveLength(8);
+  for (const ruta of rutas) {
+    const { estado, robots } = await abrir(page, ruta);
+    expect(estado, ruta).toBe(200);
+    expect(robots, ruta).not.toMatch(/noindex/);
+    expect((await page.title()).length, ruta).toBeLessThanOrEqual(70);
+    expect((await meta(page, 'description')).length, ruta).toBeLessThanOrEqual(200);
+    const principal = page.locator('main');
+    await expect(principal).toContainText('El proyecto, por fases');
+    await expect(principal).toContainText('son estimaciones de Landu');
+    await expect(principal).toContainText('con datos inventados');
+  }
+});
+
+test('la portada lleva a los planes desde donde se cuenta el reto', async ({ page }) => {
   await page.goto('/');
-  const soluciones = page.locator('.solucion');
-  await expect(soluciones).toHaveCount(4);
-  await expect(soluciones.filter({ visible: true })).toHaveCount(1);
+  await expect(
+    page.locator('#tu-reto').getByRole('link', { name: 'Ver cómo se resuelven otros retos' }),
+  ).toHaveAttribute('href', '/soluciones');
 });
 
 test('títulos y descripciones no se repiten', async ({ page }) => {

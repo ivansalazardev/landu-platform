@@ -206,7 +206,8 @@ export async function crearRetosApp(
 async function arrancar(): Promise<void> {
   const config = RetosConfigSchema.parse(process.env);
   const app = await crearRetosApp(config);
-  if (!config.SMTP_URL) console.warn('Correo sin configurar: los retos se guardan, pero no se avisa.');
+  if (!config.SES_REGION && !config.SMTP_URL)
+    console.warn('Correo sin configurar: los retos se guardan, pero no se avisa.');
   void app.get(RetosService).avisarPendientes();
   void app.get(GuardadasService).avisar().catch(sinAvisar);
   app.get(AvisosService).empezar();

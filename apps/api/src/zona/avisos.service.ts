@@ -3,7 +3,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { encaja, SIN_NOMBRE, type PerfilProveedor } from '@landu/core';
 import type { Conexion, DbConnection } from '@landu/db';
 import { componer, nombreDePila } from '../retos/carta';
-import { CONFIRMACION, type EnviarAviso } from '../retos/correo';
+import { CONFIRMACION, motivo, type EnviarAviso } from '../retos/correo';
 import { DB, ENVIAR_AVISO, WEB_URL } from '../retos/retos.service';
 import type { Aviso, Destino } from './avisos';
 import { transaccion } from './transaccion';
@@ -184,7 +184,7 @@ export class AvisosService {
         });
       } catch (e) {
         // Ni a quién ni qué: solo que ha fallado.
-        this.log.error(`No se ha podido enviar un aviso: ${(e as { code?: string }).code ?? 'error'}`);
+        this.log.error(`No se ha podido enviar un aviso: ${motivo(e)}`);
         await c.query(
           "UPDATE avisos SET intentos = intentos + 1, probar_at = now() + interval '5 minutes' * 2 ^ intentos WHERE id = $1",
           [a.id],
