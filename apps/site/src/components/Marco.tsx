@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { RUTAS } from '@/lib/rutas';
-import { BotonWhatsapp } from './BotonWhatsapp';
 import { LanduLogo } from './LanduLogo';
+import { BotonWhatsapp } from './BotonWhatsapp';
 
 export function Marco({ children }: { children: ReactNode }) {
   return (

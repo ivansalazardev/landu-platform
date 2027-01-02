@@ -1293,6 +1293,10 @@ legend {
     max-height: calc(100vh - 116px);
     overflow-y: auto;
   }
+  /* Termina por encima del botón, que si no le taparía la última línea. */
+  body:has(.whatsapp) .constructor > .hoja {
+    max-height: calc(100vh - 176px);
+  }
   .ejemplo-texto {
     position: sticky;
     top: 108px;

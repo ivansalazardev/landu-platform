@@ -16,7 +16,7 @@ test('sin número no hay enlace', () => {
 });
 
 test('un número mal escrito se avisa, sin repetirlo', () => {
-  for (const n of ['60000', '600 000 00a', '+34 600 000 000 000 000'])
+  for (const n of ['60000', '600 000 00a', '+34 600 000 00', '+34 600 000 0000', '+34 600 000 000 000 000'])
     assert.throws(
       () => enlaceWhatsapp(n),
       (e: Error) => !e.message.includes(n),

@@ -9,8 +9,8 @@ export function enlaceWhatsapp(numero: string | undefined): string | null {
   const cifras = numero.replace(/[\s().-]/g, '').replace(/^(\+|00)/, '');
   const completo = /^[67]\d{8}$/.test(cifras) ? `34${cifras}` : cifras;
   // El número no se escribe en el error: acabaría en registros que son públicos.
-  if (!/^[1-9]\d{9,14}$/.test(completo))
-    throw new Error('El número de WhatsApp no es válido. Ejemplo: +34 600 000 000.');
+  if (!/^(34[67]\d{8}|(?!34)[1-9]\d{9,14})$/.test(completo))
+    throw new Error('El número de WhatsApp no es válido: +34 y nueve cifras, o el prefijo de su país.');
   return `https://wa.me/${completo}?text=${encodeURIComponent(SALUDO)}`;
 }
 
