@@ -39,6 +39,8 @@ impuestos.
    | Variable                | `WEB_PUBLICADA`  | `true` para abrirla a buscadores. Hasta entonces lleva `noindex` |
    | Variable                | `TAMANO`         | `t4g.small` si no se pone. Ver «Crecer»                          |
    | Variable                | `ARCHIVOS`       | `true` para admitir adjuntos. Ver «Archivos de los clientes»     |
+   | Variable                | `DOMINIO_CORREO` | Desde el que se envía con Amazon SES. Ver «Correos»              |
+   | Variable                | `CORREO_SES`     | `true` para enviar con Amazon SES. Ver «Correos»                 |
 
 4. En GitHub, **Actions → Infraestructura de AWS**. Enseña qué va a crear y espera la aprobación. Desde aquí cuesta dinero.
    Confirmar el correo de alertas que manda AWS. El aviso de caída suena hasta que se publica por primera vez.
@@ -85,7 +87,7 @@ copia que no se ha probado no cuenta:** hay que ensayarlo en AWS antes de tener 
 ## Cuando avisa
 
 El aviso salta si la máquina o el servicio no responden, si la web o el certificado fallan, si pasan tres horas sin
-copia, si no se renuevan las credenciales de S3 o si el disco pasa del 85 %. En la máquina:
+copia, si no se renuevan las credenciales de AWS o si el disco pasa del 85 %. En la máquina:
 `sudo journalctl -u plataforma-vigilar -u plataforma-copia -n 50` y `sudo docker logs --tail 100 plataforma-servicio-1` (o
 `-web-1`, `-entrada-1`, `-db-1`). Si falló una publicación, sus registros están en `/opt/plataforma/ultimo-fallo.log`.
 
@@ -105,6 +107,27 @@ leer y quitar archivos. Un archivo quitado se puede recuperar durante 30 días y
 privacidad tiene que decirlo.
 
 El asistente y los audios no entran todavía en este montaje.
+
+## Correos
+
+Salen por `SMTP_URL`. Para que salgan por Amazon SES en España, sin ninguna clave guardada:
+
+1. Volver a subir `acceso.yml` en CloudFormation, si la cuenta se creó antes de que incluyera SES.
+2. La variable `DOMINIO_CORREO` (`ejemplo.es`) y **Actions → Infraestructura de AWS**. Al final enseña seis registros.
+3. Añadirlos donde se compró el dominio. Son nuevos: **no se cambia ni se quita ninguno**. El MX y el SPF del dominio son los
+   del buzón y siguen igual. Si ya hay un `_dmarc`, ese registro sobra.
+4. En la consola de SES, región de España: esperar a que el dominio salga verificado y pedir la salida del modo de pruebas
+   (**Request production access**, tipo transaccional). Hasta que AWS lo acepta, solo se puede escribir a direcciones
+   verificadas.
+5. Con las dos cosas, la variable `CORREO_SES` en `true` y **Actions → Publicar**. Para volver a `SMTP_URL`, se quita y se
+   publica.
+
+Después, entrar en la zona con un correo propio: si el enlace no llega, se quita la variable y se mira el registro del
+servicio, que dice el motivo.
+
+Lo que rebota llega como un correo al buzón del remitente, y SES no vuelve a escribir a esa dirección, **tampoco para
+mandarle el enlace para entrar**. Si alguien dice que no le llega nada, se quita su dirección en la consola de SES,
+**Suppression list**.
 
 ## Otra plataforma
 

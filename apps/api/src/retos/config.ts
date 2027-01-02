@@ -66,13 +66,23 @@ export const RetosConfigSchema = z
         .regex(/^tcp:\/\/[\w.-]+:\d+$/, 'ANTIVIRUS_URL tiene que ser como tcp://servidor:3310.')
         .optional(),
     ),
+    /**
+     * Región de Amazon SES para enviar los correos, con los permisos del propio servicio y sin clave guardada. Solo de la
+     * Unión Europea: llevan datos personales. Si está, se usa en vez de `SMTP_URL`.
+     */
+    SES_REGION: z.preprocess(
+      vacioEsAusente,
+      z.enum(['eu-south-2', 'eu-central-1', 'eu-west-1', 'eu-west-3']).optional(),
+    ),
+    /** Otra dirección de SES, para las pruebas. */
+    SES_URL: z.preprocess(vacioEsAusente, z.string().url().optional()),
     SMTP_URL: z.preprocess(vacioEsAusente, z.string().url().optional()),
     AVISOS_DE: z.preprocess(vacioEsAusente, z.string().email().optional()),
     AVISOS_PARA: z.preprocess(vacioEsAusente, z.string().email().optional()),
   })
   .refine(
-    (c) => [c.SMTP_URL, c.AVISOS_DE, c.AVISOS_PARA].filter(Boolean).length % 3 === 0,
-    'Para avisar por correo hacen falta SMTP_URL, AVISOS_DE y AVISOS_PARA.',
+    (c) => [c.SES_REGION ?? c.SMTP_URL, c.AVISOS_DE, c.AVISOS_PARA].filter(Boolean).length % 3 === 0,
+    'Para avisar por correo hacen falta SES_REGION o SMTP_URL, AVISOS_DE y AVISOS_PARA.',
   )
   .refine(
     (c) => Boolean(c.ARCHIVOS_CUBO) === Boolean(c.ARCHIVOS_REGION) && !(c.ARCHIVOS_CUBO && c.ARCHIVOS_DIR),

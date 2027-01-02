@@ -12,6 +12,10 @@ variable "cuenta" { type = string }
 variable "dominio_api" { type = string }
 variable "tamano" { type = string }
 variable "avisos" { type = string }
+variable "dominio_correo" {
+  type    = string
+  default = ""
+}
 
 locals {
   cubo_copias   = "plataformas-${var.nombre}-copias-${var.cuenta}"

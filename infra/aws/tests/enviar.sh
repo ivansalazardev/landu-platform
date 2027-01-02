@@ -30,7 +30,8 @@ chmod +x "$tmp/bin/"*
 export PATH="$tmp/bin:$PATH"
 
 MAQUINA=prueba CUENTA=000000000000 DOMINIO=ejemplo.test DOMINIO_API=api.ejemplo.test \
-  PANEL_CLAVE='con-$igno "raro"' TITULAR_DOMICILIO='Calle Inventada, 1, 2.º B' "$aqui/enviar.sh" v1 > /dev/null
+  PANEL_CLAVE='con-$igno "raro"' CORREO_SES=true \
+  DOMINIO_CORREO=ejemplo.test AVISOS_DE=landu@ejemplo.test TITULAR_DOMICILIO='Calle Inventada, 1, 2.º B' "$aqui/enviar.sh" v1 > /dev/null
 
 # La orden, tal cual, en una carpeta de prueba y sin llegar a publicar.
 jq -r '.commands[0]' "$FALSO/orden.json" | sed "s#/opt/plataforma#$tmp/plataforma#g" |
@@ -39,7 +40,7 @@ v=$tmp/plataforma/versiones/v1
 
 sh "$tmp/orden"
 for linea in "DOMINIO='ejemplo.test'" "DOMINIO_API='api.ejemplo.test'" "PANEL_CLAVE='con-\$igno \"raro\"'" \
-  "TITULAR_DOMICILIO='Calle Inventada, 1, 2.º B'"; do
+  "SES_REGION='eu-south-2'" "TITULAR_DOMICILIO='Calle Inventada, 1, 2.º B'"; do
   grep -qxF "$linea" "$v/ajustes" || { echo "✗ A la máquina no le llega: ${linea%%=*}" >&2; exit 1; }
 done
 [ -x "$v/publicar.sh" ] || { echo '✗ A la máquina no le llegan los guiones' >&2; exit 1; }
@@ -47,3 +48,11 @@ echo '✓ A la máquina le llegan los guiones y los ajustes'
 
 if SIN_AJUSTES=1 sh "$tmp/orden" > /dev/null; then echo '✗ Publica sin ajustes' >&2; exit 1; fi
 echo '✓ Si los ajustes no llegan, se para'
+
+export MAQUINA=prueba CUENTA=000000000000 DOMINIO=ejemplo.test
+"$aqui/enviar.sh" v2 > /dev/null
+if grep -q SES_REGION "$FALSO/ajustes"; then echo '✗ Usa Amazon SES sin pedirlo' >&2; exit 1; fi
+if CORREO_SES=true DOMINIO_CORREO=ejemplo.test AVISOS_DE=landu@otro.test "$aqui/enviar.sh" v3 > /dev/null 2>&1; then
+  echo '✗ Publica con un remitente de otro dominio' >&2; exit 1
+fi
+echo '✓ Amazon SES, solo si se pide y con un remitente de su dominio'

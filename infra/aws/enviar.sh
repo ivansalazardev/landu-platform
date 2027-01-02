@@ -16,8 +16,14 @@ if [ "${ARCHIVOS:-}" = true ]; then
   export ARCHIVOS_CUBO=plataformas-$maquina-archivos-$CUENTA ARCHIVOS_REGION=$AWS_REGION
   export ANTIVIRUS_URL=tcp://antivirus:3310 COMPOSE_PROFILES=archivos
 fi
+if [ "${CORREO_SES:-}" = true ]; then
+  # El permiso es solo para ese dominio: con otro remitente no saldría ningún correo, tampoco los enlaces para entrar.
+  [ -n "${DOMINIO_CORREO:-}" ] && [ "${AVISOS_DE##*@}" = "$DOMINIO_CORREO" ] ||
+    { echo 'Con CORREO_SES, AVISOS_DE tiene que ser una dirección de DOMINIO_CORREO.' >&2; exit 1; }
+  export SES_REGION=$AWS_REGION
+fi
 # Cada ajuste en su línea y entre comillas simples, para que un signo raro en una clave no cambie nada.
-for nombre in DOMINIO DOMINIO_API PANEL_CLAVE SMTP_URL AVISOS_DE AVISOS_PARA ARCHIVOS_CUBO ARCHIVOS_REGION \
+for nombre in DOMINIO DOMINIO_API PANEL_CLAVE SES_REGION SMTP_URL AVISOS_DE AVISOS_PARA ARCHIVOS_CUBO ARCHIVOS_REGION \
   ANTIVIRUS_URL COMPOSE_PROFILES TITULAR_NOMBRE TITULAR_NIF TITULAR_DOMICILIO TITULAR_TELEFONO; do
   valor=${!nombre:-}
   [ -n "$valor" ] || continue

@@ -7,6 +7,7 @@ import {
   CONFIRMACION,
   CONFIRMACIONES_AL_DIA,
   CONFIRMACIONES_EN_TOTAL,
+  motivo,
   redactarAviso,
   type EnviarAviso,
 } from './correo';
@@ -124,7 +125,7 @@ export class RetosService {
       } catch (e) {
         await cliente.query('ROLLBACK').catch(() => undefined);
         // Sin datos del reto en el registro.
-        this.log.error(`No se ha podido enviar un aviso: ${(e as { code?: string }).code ?? 'error'}`);
+        this.log.error(`No se ha podido enviar un aviso: ${motivo(e)}`);
         return avisados;
       } finally {
         cliente.release();
