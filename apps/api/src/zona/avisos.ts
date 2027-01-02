@@ -39,7 +39,7 @@ export const avisoDeCondiciones = (a: { personaId: string; empresa: string; vers
   para: { personaId: a.personaId },
   asunto: 'Has aceptado las condiciones de uso de Landu',
   texto: `Has aceptado las condiciones de uso de Landu en nombre de ${a.empresa}. Es la versión del ${FECHA.format(new Date(a.version))}. Ábrela para guardarla o imprimirla. Si no has sido tú, contesta a este correo.`,
-  ruta: '/condiciones',
+  ruta: `/condiciones-aceptadas/${a.version}`,
 });
 
 const TAREA: Record<Tarea['que'], string> = {

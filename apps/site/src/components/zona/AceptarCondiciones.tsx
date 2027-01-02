@@ -10,7 +10,10 @@ const COMUN = [
 ];
 /** Lo que más pesa para cada parte. No sustituye al texto entero. */
 const LO_PRINCIPAL = {
-  cliente: [...COMUN, 'Usar Landu como cliente no cuesta nada.'],
+  cliente: [
+    ...COMUN,
+    'Landu cobra su comisión al proveedor. A ti no te aplica ningún precio que no hayas aceptado antes.',
+  ],
   proveedor: [
     ...COMUN,
     'Landu cobra una comisión al proveedor por los proyectos que consigue aquí. Se la dice antes de cada acuerdo.',
@@ -25,10 +28,13 @@ const PARA_TODOS = [
 export function AceptarCondiciones({
   api,
   alAceptar,
+  alFuera,
   alSalir,
 }: {
   api: ZonaApi;
   alAceptar: () => void;
+  /** La sesión ha terminado: toca volver a entrar. */
+  alFuera: () => void;
   alSalir?: () => void;
 }) {
   const [c, setC] = useState<CondicionesZona | null>(null);
@@ -43,10 +49,11 @@ export function AceptarCondiciones({
       // Mientras tanto las ha aceptado otro responsable.
       if (nuevas.aceptadas) return alAceptar();
       setC(nuevas);
-    } catch {
+    } catch (x) {
+      if (x instanceof ErrorZona && x.estado === 401) return alFuera();
       setFallo('No hemos podido abrirlas. Prueba otra vez en un momento.');
     }
-    // `alAceptar` cambia en cada repintado de quien la usa, y eso no es motivo para volver a pedirlas.
+    // Las funciones cambian en cada repintado de quien la usa, y eso no es motivo para volver a pedirlas.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api]);
   useEffect(() => void cargar(), [cargar]);
@@ -60,8 +67,12 @@ export function AceptarCondiciones({
       await api.aceptarCondiciones(c!.version);
       alAceptar();
     } catch (x) {
-      setFallo((x instanceof ErrorZona && x.message) || 'No se ha podido guardar. Prueba otra vez en un momento.');
+      const estado = x instanceof ErrorZona ? x.estado : 0;
+      if (estado === 401) return alFuera();
       setEnviando(false);
+      // Ya no es responsable: se le explica quién puede hacerlo.
+      if (estado === 403) return void cargar();
+      setFallo((x instanceof ErrorZona && x.message) || 'No se ha podido guardar. Prueba otra vez en un momento.');
     }
   }
 

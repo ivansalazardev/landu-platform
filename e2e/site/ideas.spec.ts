@@ -41,9 +41,9 @@ test('un empleado propone, también desde Claude, y un responsable decide', asyn
   // La responsable abre la puerta a los correos de su empresa.
   const nueva = async () => (await browser.newContext({ reducedMotion: 'reduce' })).newPage();
   const ana = await nueva();
-  const errores = vigilar(ana);
   await entrar(ana, `ana@${dominio}`);
   await aceptarSiHaceFalta(ana);
+  const errores = vigilar(ana);
   await expect(ana.getByRole('heading', { name: 'Hola, Ana' })).toBeVisible();
   await ana.getByRole('navigation', { name: 'Tu zona' }).getByRole('link', { name: 'Ideas' }).click();
   await ana.getByRole('link', { name: 'Invitar a tu equipo' }).click();

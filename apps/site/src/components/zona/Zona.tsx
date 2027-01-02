@@ -163,11 +163,22 @@ export function Zona({
         <PedirEnlace api={api} />
       </Mensaje>
     );
+  const sigueDentro = noSale ? (
+    <p className="aviso mal" role="alert">
+      No se ha podido cerrar la sesión y sigues dentro. Vuelve a pulsar «Salir».
+    </p>
+  ) : null;
   if (estado === 'condiciones')
     return (
       <main className="zona-mensaje">
         <LanduLogo />
-        <AceptarCondiciones api={api} alAceptar={() => void cargar()} alSalir={() => void salir()} />
+        <AceptarCondiciones
+          api={api}
+          alAceptar={() => void cargar()}
+          alFuera={() => setEstado('fuera')}
+          alSalir={() => void salir()}
+        />
+        {sigueDentro}
       </main>
     );
   if (estado === 'error' && !datos)
@@ -233,11 +244,7 @@ export function Zona({
           cuenta={{ titulo: yo.empresa, persona: yo.persona, salir: () => void salir() }}
         />
         <main id="contenido" ref={cabeza} tabIndex={-1}>
-          {noSale ? (
-            <p className="aviso mal" role="alert">
-              No se ha podido cerrar la sesión y sigues dentro. Vuelve a pulsar «Salir».
-            </p>
-          ) : null}
+          {sigueDentro}
           {subida ? (
             <div className="subida" role="status">
               <b>¡Ya eres {TOP}!</b>

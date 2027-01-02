@@ -1,3 +1,4 @@
+import { FALTAN_CONDICIONES } from '@landu/contracts';
 import type {
   Ajustes,
   CondicionesZona,
@@ -31,6 +32,9 @@ export class ErrorZona extends Error {
     super(mensaje);
   }
 }
+
+/** Ya no se puede seguir en la zona: la sesión ha terminado o hay condiciones nuevas por aceptar. */
+export const zonaCerrada = (e: unknown) => e instanceof ErrorZona && [401, FALTAN_CONDICIONES].includes(e.estado);
 
 export interface ZonaApi {
   entrar(enlace: string): Promise<void>;

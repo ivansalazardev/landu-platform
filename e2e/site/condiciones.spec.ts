@@ -37,6 +37,10 @@ test('antes de usar la zona, un responsable acepta las condiciones por su empres
     ]);
     await expect(texto.getByRole('heading', { name: 'Condiciones de uso', level: 1 })).toBeVisible();
     await casilla.check();
+    // Si no se puede salir, se dice: la sesión sigue abierta en este ordenador.
+    await ana.route('**/zona/salir', (r) => r.abort());
+    await ana.getByRole('button', { name: 'Salir' }).click();
+    await expect(ana.getByText(/sigues dentro/)).toBeVisible();
     const errores = vigilar(ana);
     await ana.getByRole('button', { name: 'Aceptar y entrar' }).click();
     await expect(ana.getByRole('heading', { name: 'Retos', level: 1 })).toBeVisible();
@@ -47,4 +51,20 @@ test('antes de usar la zona, un responsable acepta las condiciones por su empres
     await expect(ana.getByRole('heading', { name: 'Hola, Ana' })).toBeVisible();
     await expect((await entrar('Jon Prueba')).getByRole('heading', { name: 'Hola, Jon' })).toBeVisible();
   }
+});
+
+test('si la sesión termina con las condiciones delante, se puede volver a entrar', async ({ browser }) => {
+  const { pide } = await landu();
+  const nombre = `Condiciones sin sesión ${Date.now()}`;
+  const { empresas } = await pide('/empresas', { nombre, parte: 'cliente' });
+  const empresa = empresas.find((e: { nombre: string }) => e.nombre === nombre).id as string;
+  const { enlace } = await pide(`/empresas/${empresa}/accesos`, { persona: 'Ana Prueba', correo: '' });
+  const contexto = await browser.newContext({ reducedMotion: 'reduce' });
+  const ana = await contexto.newPage();
+  await ana.goto(`/entrar#${enlace}`);
+  await ana.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await ana.getByRole('checkbox').check();
+  await contexto.clearCookies();
+  await ana.getByRole('button', { name: 'Aceptar y entrar' }).click();
+  await expect(ana.getByRole('button', { name: 'Enviarme el enlace' })).toBeVisible();
 });

@@ -255,7 +255,8 @@ export interface Yo {
 }
 /**
  * Versión de las condiciones de uso: el día que figura en la página. Al cambiarla, cada empresa tiene que volver a
- * aceptarlas para seguir en su zona, así que antes hay que avisar con el plazo que prometen.
+ * aceptarlas para seguir en su zona, así que antes hay que avisar con el plazo que prometen. La anterior se conserva
+ * en `apps/site/src/components/condiciones`.
  */
 export const CONDICIONES_VERSION = '2027-01-02';
 /** La versión que tenía delante quien acepta: si ya es otra, no vale. */

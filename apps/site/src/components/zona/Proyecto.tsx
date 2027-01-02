@@ -1,7 +1,7 @@
 import type { ProyectoZona } from '@landu/contracts';
 import { cancelado, type Accion, type Parte } from '@landu/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ErrorZona, type ZonaApi } from '@/lib/zona-api';
+import { ErrorZona, type ZonaApi, zonaCerrada } from '@/lib/zona-api';
 import { cuantos, dinero, ENTREGA, fecha, fechaHora, PARTE, plazo, tareaEn } from '@/lib/zona-textos';
 import { Ir } from './contexto';
 import { Entregas } from './Entregas';
@@ -72,7 +72,7 @@ export function Proyecto({
     } catch (e) {
       const conflicto = e instanceof ErrorZona && e.estado === 409;
       if (conflicto) await cargar();
-      else if (e instanceof ErrorZona && e.estado === 401) await alCambiar();
+      else if (zonaCerrada(e)) await alCambiar();
       setAviso((e instanceof ErrorZona && e.message) || 'No se ha podido guardar. Prueba otra vez en un momento.');
       return false;
     } finally {

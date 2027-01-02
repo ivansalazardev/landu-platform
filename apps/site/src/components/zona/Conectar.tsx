@@ -86,7 +86,7 @@ export function Conectar() {
           </div>
         </>
       ) : e === 'condiciones' ? (
-        <AceptarCondiciones api={zonaApi} alAceptar={() => void leer()} />
+        <AceptarCondiciones api={zonaApi} alAceptar={() => void leer()} alFuera={() => void leer()} />
       ) : (
         <>
           <h1>Conectar con Landu</h1>

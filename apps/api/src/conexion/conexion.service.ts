@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { ConexionZona, SolicitudConexion, Yo } from '@landu/contracts';
+import { CONDICIONES_VERSION, type ConexionZona, type SolicitudConexion, type Yo } from '@landu/contracts';
 import type { Conexion, DbConnection } from '@landu/db';
 import { z } from 'zod';
 import { DB } from '../retos/retos.service';
@@ -227,7 +227,10 @@ export class ConexionService {
     };
   }
 
-  /** Quién hay detrás de una llave. Cada vez se mira si sigue en la empresa y con qué papel. */
+  /**
+   * Quién hay detrás de una llave. Cada vez se mira si sigue en la empresa y con qué papel. Si su empresa no ha
+   * aceptado las condiciones en vigor, tampoco vale: al volver a conectar, la web se las enseña.
+   */
   async quien(llave: string | null): Promise<Yo | null> {
     if (!llave) return null;
     const { rows } = await this.db.pool.query<Yo & { conexion: string }>(
@@ -235,8 +238,9 @@ export class ConexionService {
          p.id AS "personaId", p.papel, ${DECLARADO}
        FROM conexion_llaves l JOIN conexiones x ON x.id = l.conexion_id JOIN personas p ON p.id = x.persona_id
          JOIN empresas e ON e.id = p.empresa_id
-       WHERE l.huella = $1 AND l.tipo = 'acceso' AND l.caduca_at > now() AND x.quitada_at IS NULL AND p.baja_at IS NULL`,
-      [huella(llave)],
+       WHERE l.huella = $1 AND l.tipo = 'acceso' AND l.caduca_at > now() AND x.quitada_at IS NULL AND p.baja_at IS NULL
+         AND EXISTS (SELECT 1 FROM condiciones_aceptadas c WHERE c.empresa_id = e.id AND c.version = $2)`,
+      [huella(llave), CONDICIONES_VERSION],
     );
     const f = rows[0];
     if (!f) return null;
