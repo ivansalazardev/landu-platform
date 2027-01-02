@@ -28,7 +28,9 @@ comprueba la CI; aquí está lo demás.
    pruebas. Una función grande se parte en pasos que funcionan por separado.
 3. **Probar lo que importa** (abajo) y pasar `pnpm verificar`.
 4. **Revisar según el riesgo** (abajo) y rellenar la ficha del PR en lenguaje llano.
-5. **Fusionar** con «Squash and merge», CI en verde y el sí del responsable del producto. Fusionar no es publicar: son dos permisos distintos.
+5. **Fusionar** con «Squash and merge», CI en verde y el sí del responsable del producto. **Fusionar publica:** la web se actualiza
+   sola cuando `main` pasa las pruebas, y quien pide el sí tiene que decirlo. Abrir la web a buscadores y cambiar la
+   infraestructura necesitan cada uno su propio permiso.
 
 ## Riesgo
 

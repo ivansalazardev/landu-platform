@@ -1,0 +1,107 @@
+# Publica la web sola cuando main pasa las pruebas. También a mano, para repetirlo o si cambia un ajuste.
+# No puede tocar la infraestructura: su papel en AWS solo lleva versiones a la máquina. Estos registros son públicos: aquí
+# no se escribe ninguna clave. Ver infra/aws/README.md.
+name: Publicar
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mirar:
+    name: ¿Toca publicar?
+    # «branches» solo mira el nombre de la rama, también en una copia ajena: por eso se exige un push a este repositorio.
+    if: >-
+      github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, checks: read }
+    outputs: { seguir: '${{ steps.mirar.outputs.seguir }}' }
+    steps:
+      - name: Solo lo último de main y con las pruebas en verde
+        id: mirar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          # La rama, con su nombre completo: una etiqueta también se puede llamar «main».
+          ultimo=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$COMMIT" != "$ultimo" ]; then
+            echo "::notice::Hay una versión más nueva en main: se publicará esa."
+            exit 0
+          fi
+          verde=$(gh api "repos/$GITHUB_REPOSITORY/commits/$COMMIT/check-runs?check_name=CI%20correcta&app_id=15368" \
+            --jq '.check_runs[0].conclusion')
+          [ "$verde" = success ] || { echo "Las pruebas de $COMMIT no están en verde: no se publica." >&2; exit 1; }
+          echo "seguir=true" >> "$GITHUB_OUTPUT"
+
+  publicar:
+    name: Publicar esta versión
+    needs: mirar
+    if: needs.mirar.outputs.seguir == 'true'
+    # La máquina es ARM: cuesta menos que una igual de las otras.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 75
+    # De una en una. Si llegan varias, espera solo la última. Va aquí, y no arriba, para que una que no toca publicar no
+    # quite el sitio a una que sí.
+    concurrency: { group: publicar, cancel-in-progress: false }
+    # Sin aprobación y solo para main. Aquí están las claves de la web.
+    environment: aws
+    permissions: { contents: read, id-token: write }
+    env:
+      COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+      DOMINIO: ${{ vars.DOMINIO }}
+      DOMINIO_API: api.${{ vars.DOMINIO }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ env.COMMIT }}', persist-credentials: false }
+      - name: Abierta a buscadores, solo con el aviso legal completo
+        if: vars.WEB_PUBLICADA == 'true'
+        env:
+          TITULAR_NOMBRE: ${{ secrets.TITULAR_NOMBRE }}
+          TITULAR_NIF: ${{ secrets.TITULAR_NIF }}
+          TITULAR_DOMICILIO: ${{ secrets.TITULAR_DOMICILIO }}
+        run: |
+          for dato in TITULAR_NOMBRE TITULAR_NIF TITULAR_DOMICILIO; do
+            [ -n "${!dato}" ] || { echo "Falta $dato: la web no se puede abrir a buscadores sin él." >&2; exit 1; }
+          done
+      - name: Construir las imágenes
+        env:
+          # Hasta que valga «true», la web pide a los buscadores que no la enseñen.
+          PUBLICADA: ${{ vars.WEB_PUBLICADA || 'false' }}
+        run: |
+          test -n "$DOMINIO"
+          VERSION="${COMMIT::12}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          docker build -f infra/producto/Dockerfile --target servicio -t "landu-servicio:$VERSION" .
+          docker build -f infra/producto/Dockerfile --target web -t "landu-web:$VERSION" \
+            --build-arg API_URL="https://$DOMINIO_API" --build-arg SITE_URL="https://$DOMINIO" \
+            --build-arg PUBLICADA="$PUBLICADA" .
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_CUENTA }}:role/plataformas-publicar
+          aws-region: eu-south-2
+          mask-aws-account-id: true
+      - name: Llevarlas a la máquina
+        env:
+          MAQUINA: landu
+          CUENTA: ${{ secrets.AWS_CUENTA }}
+          # Con «true», los clientes pueden adjuntar archivos. Necesita TAMANO=t4g.medium o mayor.
+          ARCHIVOS: ${{ vars.ARCHIVOS }}
+          PANEL_CLAVE: ${{ secrets.PANEL_CLAVE }}
+          SMTP_URL: ${{ secrets.SMTP_URL }}
+          AVISOS_DE: ${{ vars.AVISOS_DE }}
+          AVISOS_PARA: ${{ secrets.AVISOS_PARA }}
+          TITULAR_NOMBRE: ${{ secrets.TITULAR_NOMBRE }}
+          TITULAR_NIF: ${{ secrets.TITULAR_NIF }}
+          TITULAR_DOMICILIO: ${{ secrets.TITULAR_DOMICILIO }}
+          TITULAR_TELEFONO: ${{ secrets.TITULAR_TELEFONO }}
+        run: infra/aws/enviar.sh "$VERSION"
