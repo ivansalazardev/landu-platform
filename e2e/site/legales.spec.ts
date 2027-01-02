@@ -20,7 +20,10 @@ test('cada formulario público dice antes de enviar quién trata los datos', asy
     await page.goto(ruta);
     const info = page.locator('form .info-datos');
     await expect(info).toContainText('Responsable: Titular de Prueba');
-    await expect(info.getByRole('link', { name: 'política de privacidad' })).toHaveAttribute('href', '/privacidad');
+    const politica = info.getByRole('link', { name: 'política de privacidad' });
+    await expect(politica).toHaveAttribute('href', '/privacidad');
+    // En otra pestaña: volver atrás dejaría el formulario vacío.
+    await expect(politica).toHaveAttribute('target', '_blank');
   }
 });
 
@@ -56,7 +59,12 @@ test('los textos legales están a mano al entrar y dentro de la zona', async ({ 
   for (const width of [360, 1280]) {
     await zona.setViewportSize({ width, height: 800 });
     await zona.getByRole('button', { name: /^Tu cuenta/ }).click();
-    await expect(zona.getByRole('link', { name: 'Privacidad' })).toBeVisible();
+    const enlace = zona.getByRole('link', { name: 'Privacidad' });
+    await expect(enlace).toBeVisible();
+    // Dentro de la tarjeta de la cuenta, sin tapar el menú.
+    const [dentro, tarjeta] = [await enlace.boundingBox(), await zona.locator('.menu-tarjeta').boundingBox()];
+    expect(dentro!.y, `${width}`).toBeGreaterThan(tarjeta!.y);
+    expect(dentro!.y + dentro!.height, `${width}`).toBeLessThanOrEqual(tarjeta!.y + tarjeta!.height);
     expect(await defectos(zona), `${width}`).toEqual([]);
     await accesible(zona);
     await zona.getByRole('button', { name: /^Tu cuenta/ }).click();

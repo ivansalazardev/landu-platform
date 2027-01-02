@@ -158,13 +158,13 @@ export function Menu({
             Salir
           </button>
           {/* En otra pestaña, para no perder lo que esté a medias. */}
-          <nav className="enlaces-legales" aria-label="Textos legales">
+          <div className="enlaces-legales">
             {LEGALES.map(([nombre, ruta]) => (
               <a key={ruta} href={ruta} target="_blank" rel="noreferrer">
                 {nombre}
               </a>
             ))}
-          </nav>
+          </div>
         </div>
       </div>
     </header>

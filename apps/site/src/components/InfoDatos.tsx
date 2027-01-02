@@ -9,7 +9,11 @@ export async function InfoDatos({ para }: { para: string }) {
     <p className="info-datos">
       <b>Tus datos.</b> Responsable: {nombre}, titular de Landu. Los usamos para {para}. Puedes acceder a ellos,
       corregirlos, borrarlos u oponerte en <Correo />. Más información en la{' '}
-      <a href={RUTAS.privacidad}>política de privacidad</a>.
+      {/* En otra pestaña: irse de esta borraría lo que ya se ha escrito. */}
+      <a href={RUTAS.privacidad} target="_blank" rel="noreferrer">
+        política de privacidad
+      </a>
+      .
     </p>
   );
 }
