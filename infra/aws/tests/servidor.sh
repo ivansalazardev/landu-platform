@@ -1,6 +1,6 @@
 #!/bin/bash
 # Levanta el montaje entero en este ordenador y comprueba lo que no puede fallar: publicar, volver atrás, copiar y
-# restaurar. Necesita Docker, los puertos 80 y 443 libres, y las imágenes landu-web:v1 y landu-servicio:v1.
+# restaurar. Necesita Docker y las imágenes landu-web:v1 y landu-servicio:v1.
 set -euo pipefail
 aqui=$(cd "$(dirname "$0")/.." && pwd)
 PLATAFORMA_DIR=$(mktemp -d)
@@ -8,8 +8,21 @@ export PLATAFORMA_DIR
 cd "$PLATAFORMA_DIR"
 # El certificado de prueba dura horas.
 export MARGEN_CERTIFICADO=60
+# Las máquinas de GitHub a veces tienen ocupado el 443. Aquí se usan dos puertos libres; lo demás es igual que en la real.
+libre() { # libre DESDE
+  for p in $(seq "$1" $(($1 + 99))); do [ -n "$(ss -Htan "sport = :$p")" ] || { echo "$p"; return; }; done
+  return 1
+}
+http=$(libre 18080)
+https=$(libre 18443)
 # Deja una versión en su carpeta, como hace enviar.sh.
-preparar() { mkdir -p "versiones/$1" && cp -R "$aqui/servidor/." "versiones/$1" && cp ajustes "versiones/$1/ajustes"; }
+preparar() {
+  mkdir -p "versiones/$1" && cp -R "$aqui/servidor/." "versiones/$1" && cp ajustes "versiones/$1/ajustes"
+  sed -i "s#'80:80', '443:443', '443:443/udp'#'$http:80', '$https:443', '$https:443/udp'#" "versiones/$1/compose.yml"
+  sed -i "s#127\.0\.0\.1:443#127.0.0.1:$https#" "versiones/$1/vigilar.sh"
+  grep -q "$https:443/udp" "versiones/$1/compose.yml" && grep -q "127.0.0.1:$https" "versiones/$1/vigilar.sh" ||
+    mal 'Han cambiado los puertos del montaje: hay que ajustar esta prueba'
+}
 echo "$PLATAFORMA_DIR/cubo" > destino-copias
 cat > ajustes <<'FIN'
 DOMINIO='ejemplo.localhost'
@@ -31,7 +44,7 @@ trap terminar EXIT
 bien() { echo "✓ $1"; }
 mal() { echo "✗ $1" >&2; exit 1; }
 sql() { dc exec -T db psql -U landu landu -Atc "$1" < /dev/null; }
-pide() { curl -sS --noproxy '*' -k --resolve "$1:443:127.0.0.1" --resolve "$1:80:127.0.0.1" -o /dev/null -w '%{http_code}' "$2"; }
+pide() { curl -sS --noproxy '*' -k --connect-to "$1:443:127.0.0.1:$https" --connect-to "$1:80:127.0.0.1:$http" -o /dev/null -w '%{http_code}' "$2"; }
 espera() { # espera CÓDIGO HOST URL
   for _ in $(seq 20); do [ "$(pide "$2" "$3")" = "$1" ] && return 0; sleep 1; done
   return 1
