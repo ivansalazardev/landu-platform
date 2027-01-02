@@ -7,7 +7,7 @@ export const metadata = publica({
   ruta: '/',
   titulo: 'Landu: proveedores de IA, software y datos para tu empresa',
   descripcion:
-    'Cuéntanos tu reto tecnológico. Te ayudamos a definirlo, te presentamos a dos o tres proveedores y seguimos contigo tras firmar. Sin coste para tu empresa.',
+    'Cuéntanos tu reto tecnológico. Te ayudamos a definirlo, te presentamos a dos o tres proveedores y seguimos contigo tras firmar. Landu no te cobra comisión.',
 });
 
 /** El nombre de la web en los buscadores sale de `WebSite`, y solo lo leen en la portada. */
