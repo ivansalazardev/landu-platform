@@ -13,6 +13,10 @@ const EXIGENCIAS = [
 
 const DUDAS = [
   [
+    '¿Qué es Landu?',
+    'Landu es un intermediario entre empresas con un reto tecnológico y los proveedores que pueden resolverlo, en toda España. Ayuda a definir el reto y lo que cuesta, presenta dos o tres opciones comparables y media entre las dos partes durante el proyecto.',
+  ],
+  [
     '¿Es para empresas como la mía?',
     'Sí, sea cual sea el sector. Lo que importa es que el reto se pueda resolver con tecnología. Si no es así, o no conocemos a nadie que encaje, os lo decimos.',
   ],
@@ -72,7 +76,7 @@ export function Inicio({ infoDatos }: { infoDatos?: ReactNode }) {
       </section>
 
       <section className="ancho bloque dudas">
-        <h2>Dudas razonables</h2>
+        <h2>Preguntas frecuentes sobre Landu</h2>
         <dl>
           {DUDAS.map(([q, r]) => (
             <div key={q}>
