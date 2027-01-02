@@ -133,6 +133,8 @@ const sinCarga = () => console.error('No se ha podido empezar la carga de licita
 
 const sinAvisar = () => console.error('No se han podido preparar los avisos de licitaciones guardadas.');
 
+const sinLimpiar = () => console.error('No se han podido borrar los archivos pendientes.');
+
 export async function crearRetosApp(
   config: RetosConfig,
   enviar: EnviarAviso | null = crearEnvio(config),
@@ -173,6 +175,7 @@ export async function crearRetosApp(
   const reintento = setInterval(() => {
     void app.get(RetosService).avisarPendientes();
     void app.get(GuardadasService).avisar().catch(sinAvisar);
+    void app.get(ArchivosService).limpiar().catch(sinLimpiar);
     avisos.empezar();
   }, REINTENTO_MS);
   reintento.unref();

@@ -68,7 +68,7 @@ test('los archivos se guardan, se ven y se borran en S3', async (t) => {
     assert.equal((await sube('mal.zip', Buffer.from(EICAR))).estado, 422);
     assert.deepEqual(s3.estado.pedidos, []);
 
-    // Si S3 falla, se dice, y la lista no promete lo que no hay ni da por quitado lo que sigue.
+    // Si S3 falla, se dice, y la lista no promete lo que no hay.
     s3.estado.falla = 'PUT';
     const noGuarda = await sube('b.txt', Buffer.from('b'));
     assert.deepEqual([noGuarda.estado, /no podemos guardar/.test(dice(noGuarda))], [409, true]);
@@ -76,17 +76,53 @@ test('los archivos se guardan, se ven y se borran en S3', async (t) => {
     const noAbre = await ana('GET', `/archivos/${video.id}`, undefined, { range: 'bytes=0-1' });
     assert.deepEqual([noAbre.estado, /no podemos abrir/.test(dice(noAbre))], [409, true]);
     assert.equal(noAbre.cabeceras['content-range'], undefined);
-    s3.estado.falla = 'DELETE';
-    const noBorra = await ana('DELETE', `${ruta}/${video.id}`);
-    assert.deepEqual([noBorra.estado, /no podemos borrar/.test(dice(noBorra))], [409, true]);
     assert.deepEqual(
       (await lista()).map((a) => a.id),
       [video.id],
     );
     s3.estado.falla = null;
-    assert.equal((await ana('GET', `/archivos/${video.id}`)).estado, 200);
+    // Preguntar solo por las cabeceras no lo descarga.
+    s3.estado.pedidos.length = 0;
+    const cabeceras = await ana('HEAD', `/archivos/${video.id}`);
+    assert.deepEqual([cabeceras.estado, cabeceras.cabeceras['content-length']], [200, String(contenido.length)]);
+    assert.deepEqual(s3.estado.pedidos, []);
+
+    // Si no se puede borrar, la persona deja de verlo y se vuelve a intentar.
+    const pendientes = async () => (await z.db.pool.query('SELECT id FROM archivos_por_borrar')).rows.length;
+    s3.estado.falla = 'DELETE';
     assert.equal((await ana('DELETE', `${ruta}/${video.id}`)).estado, 200);
-    assert.deepEqual([(await lista()).length, s3.objetos.size], [0, 0]);
+    assert.deepEqual([(await lista()).length, s3.objetos.size, await pendientes()], [0, 1, 1]);
+    assert.equal((await ana('GET', `/archivos/${video.id}`)).estado, 404);
+    s3.estado.falla = null;
+    await z.archivos.limpiar();
+    assert.equal(s3.objetos.size, 1, 'lo reciente puede ser una subida que aún no ha terminado');
+    const haceRato = "UPDATE archivos_por_borrar SET at = at - interval '2 hours'";
+    await z.db.pool.query(haceRato);
+    await z.archivos.limpiar();
+    assert.deepEqual([s3.objetos.size, await pendientes()], [0, 0]);
+
+    // Una subida que se cortó antes de apuntarse también se limpia; lo que está en una idea no se toca nunca.
+    const bueno = ((await sube('bueno.txt', Buffer.from('b'))).cuerpo as Idea).archivos[0]!;
+    assert.equal(await pendientes(), 0);
+    const cortado = randomUUID();
+    s3.objetos.set(`archivos/${cortado}`, Buffer.from('x'));
+    await z.db.pool.query('INSERT INTO archivos_por_borrar (id) VALUES ($1), ($2)', [cortado, bueno.id]);
+    await z.db.pool.query(haceRato);
+    await z.archivos.limpiar();
+    assert.deepEqual([...s3.objetos.keys()], [`archivos/${bueno.id}`]);
+    await z.db.pool.query('DELETE FROM archivos_por_borrar');
+    await ana('DELETE', `${ruta}/${bueno.id}`);
+
+    // Mientras S3 no contesta, lo demás sigue.
+    const lento = ((await sube('lento.txt', Buffer.from('l'))).cuerpo as Idea).archivos[0]!;
+    s3.estado.callado = true;
+    const borrando = ana('DELETE', `${ruta}/${lento.id}`);
+    while (!s3.estado.pedidos.includes(`DELETE archivos/${lento.id}`)) await new Promise((r) => setTimeout(r, 10));
+    const dicho = await ana('POST', `/ideas/${id}/mensajes`, { texto: 'Hola' });
+    assert.equal(dicho.estado, 200);
+    s3.estado.callado = false;
+    s3.soltar();
+    assert.equal((await borrando).estado, 200);
 
     // Si al final no se puede apuntar, tampoco se queda en el cubo.
     await z.db.pool.query('ALTER TABLE idea_archivos ADD CONSTRAINT nunca CHECK (bytes < 0) NOT VALID');

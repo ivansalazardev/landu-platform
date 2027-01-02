@@ -87,6 +87,10 @@ export const RetosConfigSchema = z
     (c) => c.NODE_ENV !== 'production' || !c.SERVICIO_URL || c.SERVICIO_URL.startsWith('https://'),
     'SERVICIO_URL tiene que empezar por https://.',
   )
+  .refine(
+    (c) => c.NODE_ENV !== 'production' || !c.ARCHIVOS_S3_URL || c.ARCHIVOS_S3_URL.startsWith('https://'),
+    'ARCHIVOS_S3_URL tiene que empezar por https://.',
+  )
   .transform((c) => ({
     ...c,
     SERVICIO_URL: c.SERVICIO_URL?.replace(/\/$/, ''),

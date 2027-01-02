@@ -39,8 +39,10 @@ class Carpeta implements Almacen {
 
 const CONECTAR_MS = 5_000;
 const CONTESTAR_MS = 60_000;
-/** Al borrar hay una idea bloqueada esperando. */
+/** Quien lo ha quitado está esperando. Si no da tiempo, se borra después. */
 const BORRAR_MS = 10_000;
+/** Una descarga que nadie lee suelta su conexión. Si era un vídeo en pausa, el navegador pide el resto al seguir. */
+const PARADA_MS = 120_000;
 /** Cada persona que ve un vídeo ocupa una conexión mientras lo ve. */
 const CONEXIONES = 200;
 
@@ -50,24 +52,30 @@ const CONEXIONES = 200;
  */
 class Cubo implements Almacen {
   private readonly cliente: S3Client;
+  /** Con conexiones aparte: muchas descargas a la vez no impiden subir ni borrar. */
+  private readonly lector: S3Client;
 
   constructor(
     private readonly cubo: string,
     region: string,
     endpoint?: string,
   ) {
-    this.cliente = new S3Client({
-      region,
-      endpoint,
-      forcePathStyle: Boolean(endpoint),
-      requestHandler: {
-        connectionTimeout: CONECTAR_MS,
-        requestTimeout: CONTESTAR_MS,
-        throwOnRequestTimeout: true,
-        httpAgent: { maxSockets: CONEXIONES },
-        httpsAgent: { maxSockets: CONEXIONES },
-      },
-    });
+    const abrir = (socketTimeout?: number) =>
+      new S3Client({
+        region,
+        endpoint,
+        forcePathStyle: Boolean(endpoint),
+        requestHandler: {
+          connectionTimeout: CONECTAR_MS,
+          requestTimeout: CONTESTAR_MS,
+          throwOnRequestTimeout: true,
+          socketTimeout,
+          httpAgent: { maxSockets: CONEXIONES },
+          httpsAgent: { maxSockets: CONEXIONES },
+        },
+      });
+    this.cliente = abrir();
+    this.lector = abrir(PARADA_MS);
   }
 
   async guardar(Key: string, abrir: () => Readable, ContentLength: number): Promise<void> {
@@ -76,7 +84,7 @@ class Cubo implements Almacen {
 
   async leer(Key: string, desde: number, hasta: number): Promise<Readable> {
     const Range = `bytes=${desde}-${hasta}`;
-    return (await this.cliente.send(new GetObjectCommand({ Bucket: this.cubo, Key, Range }))).Body as Readable;
+    return (await this.lector.send(new GetObjectCommand({ Bucket: this.cubo, Key, Range }))).Body as Readable;
   }
 
   async borrar(Key: string): Promise<void> {

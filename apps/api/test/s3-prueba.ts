@@ -13,10 +13,15 @@ function juntar(cuerpo: Buffer): Buffer {
   }
 }
 
-/** Hace de Amazon S3: guarda, lee a trozos y borra. Con `falla`, ese método contesta que no puede. */
+/** Hace de Amazon S3: guarda, lee a trozos y borra. Con `falla`, ese método contesta que no puede; `callado`, no contesta hasta `soltar`. */
 export async function abrirS3() {
   const objetos = new Map<string, Buffer>();
-  const estado: { falla: 'PUT' | 'GET' | 'DELETE' | null; pedidos: string[] } = { falla: null, pedidos: [] };
+  const estado: { falla: 'PUT' | 'GET' | 'DELETE' | null; callado: boolean; pedidos: string[] } = {
+    falla: null,
+    callado: false,
+    pedidos: [],
+  };
+  const esperan: (() => void)[] = [];
   const servidor = createServer((req, res) => {
     const trozos: Buffer[] = [];
     req.on('data', (t: Buffer) => trozos.push(t));
@@ -36,7 +41,10 @@ export async function abrirS3() {
       }
       if (req.method === 'DELETE') {
         objetos.delete(clave);
-        return void res.writeHead(204).end();
+        const contesta = () => void res.writeHead(204).end();
+        if (estado.callado) esperan.push(contesta);
+        else contesta();
+        return;
       }
       const hay = objetos.get(clave);
       if (!hay) return no(404, 'NoSuchKey');
@@ -49,6 +57,7 @@ export async function abrirS3() {
     url: `http://127.0.0.1:${(servidor.address() as AddressInfo).port}`,
     objetos,
     estado,
+    soltar: () => esperan.splice(0).forEach((contesta) => contesta()),
     cerrar: () => {
       servidor.closeAllConnections();
       return new Promise((listo) => servidor.close(listo));

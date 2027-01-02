@@ -96,8 +96,9 @@ servicio, que es quien sabe a quién pertenece: el cubo no tiene enlaces ni acce
   antivirus y lo que admite el proxy.
 - **Disco:** cada archivo espera en `/tmp` mientras se revisa, y desaparece después aunque el servicio se corte. Con 1 GB
   libre basta para unos 15 vídeos a la vez.
-- Conviene tener un aviso sobre estos textos de los registros: «No se ha podido guardar un archivo» (o «abrir», o
-  «borrar») y «Se ha quedado un archivo sin dueño», que trae el nombre del que hay que borrar a mano.
+- Si al quitar un archivo el cubo no responde, o una subida se corta a medias, queda apuntado en `archivos_por_borrar` y
+  se vuelve a intentar cada cinco minutos cuando pasa una hora. Conviene tener un aviso sobre este texto de los registros:
+  «No se ha podido guardar un archivo» (o «abrir», o «borrar»).
 
 Para desarrollar sin nube, `ARCHIVOS_DIR` los guarda en una carpeta. Si ya hay archivos en una carpeta y se pasa a un
 cubo, se copian con el mismo nombre, sin subcarpetas, antes de cambiar las variables.
@@ -146,11 +147,13 @@ Para servidores ARM se añade `--platform linux/arm64` a las dos construcciones.
 ## Cambiar de alojamiento
 
 Todo lo que se despliega son dos imágenes de Docker, el antivirus, un PostgreSQL y un cubo de archivos, y toda la configuración son variables. El
-cubo puede ser de cualquier proveedor compatible con S3: su dirección se pone en `ARCHIVOS_S3_URL`. Para moverse: bajar el tiempo de vida del DNS, parar el servicio, `pg_dump` y `pg_restore`
+cubo puede ser de cualquier proveedor compatible con S3: su dirección se pone en `ARCHIVOS_S3_URL` y su clave en
+`AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY`. Antes hay que probar que admite las subidas del SDK de AWS. Para moverse: bajar el tiempo de vida del DNS, parar el servicio, `pg_dump` y `pg_restore`
 en la base nueva, copiar los archivos con el mismo nombre, arrancar las mismas imágenes con las mismas variables (revisando `IP_HEADER`), comprobar lo de
 arriba y cambiar el DNS. Si no cambia el dominio, la web no hay que volver a construirla.
 
 ## Volver atrás
 
-Se arranca la imagen anterior. Las migraciones no se deshacen: por eso los cambios que rompen van en dos pasos. Un proveedor que guarde su
+Se arranca la imagen anterior. Las de antes de `ARCHIVOS_CUBO` solo saben leer de una carpeta: para volver a una de ellas,
+primero se copia el cubo a esa carpeta, con los mismos nombres, y se pone `ARCHIVOS_DIR`. Las migraciones no se deshacen: por eso los cambios que rompen van en dos pasos. Un proveedor que guarde su
 perfil con la imagen anterior pierde los casos y las habilidades que hubiera contado, y tendrá que volver a escribirlos.
