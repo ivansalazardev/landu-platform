@@ -77,7 +77,12 @@ export async function abrirZona(url: string, nombre: string, variables: Record<s
     archivos: app.get(ArchivosService),
     pide,
     landu,
-    /** Lo que ha llegado desde la última vez, como `destinatario: asunto`. */
+    /** Los correos enviados desde la última vez, enteros. */
+    async cartas() {
+      await avisos.terminar();
+      return buzon.splice(0);
+    },
+    /** Lo mismo, como `destinatario: asunto`. */
     async llegan() {
       await avisos.terminar();
       return buzon

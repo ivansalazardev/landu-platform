@@ -40,7 +40,12 @@ test('nadie usa la zona hasta que un responsable acepta las condiciones', { skip
     await z.llegan();
     assert.equal((await ana('POST', '/condiciones', { version })).estado, 204);
     assert.equal((await ana('GET', '/inicio')).estado, 200);
-    assert.deepEqual(await z.llegan(), ['ana@nora.example: Has aceptado las condiciones de uso de Landu']);
+    const [carta, ...mas] = await z.cartas();
+    assert.equal(carta?.para, 'ana@nora.example');
+    assert.equal(carta.asunto, 'Has aceptado las condiciones de uso de Landu');
+    // La dirección fija de esa versión, no la de las condiciones vigentes.
+    for (const t of [carta.texto, carta.html]) assert.match(t ?? '', new RegExp(`/condiciones-aceptadas/${version}`));
+    assert.deepEqual(mas, []);
     assert.equal((await otra('GET', '/inicio')).estado, 428, 'cada empresa acepta las suyas');
 
     // Repetirlo no manda otro correo ni cambia quién fue.
