@@ -1937,31 +1937,71 @@ details.caso[open] > summary::after {
 .contar label {
   font: 600 1.35rem/1.2 var(--titular);
 }
-.contar textarea {
-  width: 100%;
-  padding: 12px 14px;
+/* Una sola caja: se escribe arriba y, debajo, el clip y el micrófono. */
+.contar-caja {
   border: 1px solid #8a9298;
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--blanco);
+}
+.contar-caja:has(textarea:focus-visible) {
+  outline: 3px solid var(--petroleo);
+  outline-offset: 2px;
+}
+.contar textarea {
+  display: block;
+  width: 100%;
+  min-height: 76px;
+  max-height: 45vh;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: inherit;
+  outline: none;
+  background: none;
   color: inherit;
   font: inherit;
-  resize: vertical;
+  resize: none;
+  field-sizing: content;
 }
 .contar .boton {
   display: inline-flex;
   align-items: center;
   gap: 8px;
 }
-/* La pregunta es el título; lo demás que hay dentro, texto normal. */
-.contar .contar-medios label {
-  font: inherit;
-  font-weight: 600;
-}
 .contar-medios {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 14px;
+  justify-content: flex-end;
+  gap: 4px 6px;
+  padding: 0 8px 8px;
+}
+.contar-medios > [role='status'] {
+  flex: 1 1 180px;
+  padding-left: 8px;
+  color: var(--tinta-2);
+}
+.contar-medios .enlace {
+  margin-inline: 8px;
+}
+.contar-medios .medio {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--petroleo);
+  font: inherit;
+  cursor: pointer;
+}
+.contar-medios .medio:not(:disabled, .ocupado):hover {
+  background: var(--petroleo-claro);
+}
+.contar-medios .medio:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 .contar-medios .tiempo {
   font-weight: 600;
